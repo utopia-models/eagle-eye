@@ -395,7 +395,7 @@ def apps_feed(now=None, candidate=TYLER):
         if x is not None:
             x["replies"].append(rep)
         inbound.append({**rep, "co": x["name"] if x else (r.get("company") or ""), "k": _norm(r.get("company")) or ""})
-    if not me:   # knowledge#14304: the person's own mailbox, answered by their agent (milli-scout/person_inbox.py)
+    if not me:   # knowledge#14304: the person's own mailbox, answered by their agent (the milli agent)
         for r in jl(P("/var/tmp/person-inbox", candidate + ".jsonl")):
             if not r.get("company"):
                 continue

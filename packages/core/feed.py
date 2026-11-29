@@ -937,7 +937,7 @@ def candidate_ledgers(ctx):
             c = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
             try:
                 # knowledge#14302: a family desk's "sent" is CONFIRMED submits once per job URL, the number
-                # candidate-apply.py status, milli-scout and claire-scout read (person_feed.CONFIRMED_SQL).
+                # candidate-apply.py status, milli and claire-scout read (person_feed.CONFIRMED_SQL).
                 sent = c.execute(CANDIDATE_SENT_SQL).fetchone()[0]
                 total = c.execute("select count(*) from applications").fetchone()[0]
                 since = lambda d: c.execute(CANDIDATE_SENT_SQL  # noqa: E731

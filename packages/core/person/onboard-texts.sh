@@ -2,7 +2,7 @@
 # onboard-texts.sh: text each person their own Eagle Eye link from the RAW line, once, then prove it from the
 # fleetmail actions ledger and report on the issue (knowledge#14129).
 #
-#   onboard-texts.sh ISSUE PERSON:AGENT [PERSON:AGENT ...]     e.g. 14129 claire:claire-scout osman:milli-scout
+#   onboard-texts.sh ISSUE PERSON:AGENT [PERSON:AGENT ...]     e.g. 14129 claire:claire-scout osman:milli
 #
 # Each person's number is read at send time from their agent's box config (~AGENT/.claude/state/AGENT/config.json
 # `.sms`, never git); the body is <dir>/text-<person>.txt (DIR defaults to this script's directory). The body passes
@@ -11,7 +11,7 @@
 # through a merged PR that closes ISSUE; any failure exits non-zero, so the unit's OnFailure files it on the board.
 # Run it as a one-shot timer outside quiet hours (22:00-07:00 America/Denver):
 #   systemd-run --user -u eagle-eye-onboard --on-calendar='2026-11-16 16:30:00 UTC' -E KB=<worktree> -E DIR=<spec dir> \
-#     -- bash <worktree>/packages/core/person/onboard-texts.sh 14129 claire:claire-scout osman:milli-scout
+#     -- bash <worktree>/packages/core/person/onboard-texts.sh 14129 claire:claire-scout osman:milli
 set -uo pipefail
 issue="$1"; shift
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

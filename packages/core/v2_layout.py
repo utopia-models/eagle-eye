@@ -219,7 +219,7 @@ sub("if(CFG.pipes) PIPES.splice(0, PIPES.length, ...CFG.pipes.map(p=>({...p})));
     "const VIEW = CFG.pipes ? null : await fetch('/me.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(m=>m&&m.view).catch(()=>null);\n"
     "{ const gone = new Set(CFG.drop || ['linkedin','cold_email','social', ...(VIEW && VIEW!=='tyler' ? ['upwork'] : ['network'])]); PIPES.splice(0, PIPES.length, ...PIPES.filter(p=>!gone.has(p.hk||p.rk))); }\n"
     "// knowledge#14303: on a person's Eagle Eye every lane is worked by their own agent, never Tyler's sekhmet/purser/atlas\n"
-    "{ const AG = {claire:'claire-scout', osman:'milli-scout'}[VIEW]; if(AG) for(const k in DOORS) DOORS[k] = {...DOORS[k], agent: AG}; }")
+    "{ const AG = {claire:'claire-scout', osman:'milli'}[VIEW]; if(AG) for(const k in DOORS) DOORS[k] = {...DOORS[k], agent: AG}; }")
 #    A copy with few lanes by design (a /p/<person> page, CFG.pipes) gets the one-column, larger-row layout; Tyler's,
 #    a person's home keeps the approved two-column layout however many lanes it now has.
 sub("const stack = narrow || W/H < 1.05 || PIPES.length <= 4;", "const stack = narrow || W/H < 1.05 || (CFG.pipes && PIPES.length <= 4);")

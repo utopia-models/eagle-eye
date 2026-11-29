@@ -44,11 +44,11 @@ REPLIED = {"interview", "offer", "rejected"}
 INTERVIEW = {"interview", "offer"}
 # a person's lanes: ledger `kind` -> the hunt key the page config names
 APPLY_ROOT = os.environ.get("EAGLE_CANDIDATES_ROOT") or "/home/eagle/.claude/state/sf/apply/candidates"
-AGENTS = {"claire": "claire-scout", "osman": "milli-scout"}   # the agent that works each person's roosts
+AGENTS = {"claire": "claire-scout", "osman": "milli"}   # the agent that works each person's roosts
 SENT_SQL = "outcome in ('submitted','submitted_unconfirmed')"   # feed.py SENT_SQL
 #: The "sent" a person's page shows (knowledge#14302): CONFIRMED submits, once per job URL, the same number
-#: candidate-apply.py status prints and milli-scout / claire-scout read. /p/<person> showed 34 (31 confirmed + 4
-#: unconfirmed rows) beside milli-scout's 26; one definition ends that.
+#: candidate-apply.py status prints and milli / claire-scout read. /p/<person> showed 34 (31 confirmed + 4
+#: unconfirmed rows) beside the agent's 26; one definition ends that.
 CONFIRMED_SQL = ("select count(distinct coalesce(nullif(posting_url, ''), posting_id)) from applications "
                  "where outcome = 'submitted'")
 CAMP_ROOT = os.environ.get("NET_CAMPAIGN_ROOT") or "/home/sekhmet/.local/state/net-campaigns"   # campaign.py --person ledgers
