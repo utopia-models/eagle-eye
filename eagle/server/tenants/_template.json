@@ -1,0 +1,154 @@
+{
+  "name": "",
+  "title": "",
+  "roles": [],
+  "locations": {
+    "remote": true,
+    "onsite": []
+  },
+  "filters": {
+    "clearance": true,
+    "usCitizenship": true,
+    "reason": ""
+  },
+  "resumeFolder": {
+    "name": "",
+    "driveFolderId": "",
+    "master": ""
+  },
+  "campaign": {
+    "style": "",
+    "agent": ""
+  },
+  "weekly": {
+    "built": [],
+    "next": []
+  },
+  "boards": [],
+  "resumes": {
+    "r-master": {
+      "name": "",
+      "url": ""
+    }
+  },
+  "interview": {
+    "textTo": "",
+    "phoneDevice": "",
+    "prepDefault": ""
+  },
+  "outreach": {
+    "source": "",
+    "vars": {
+      "proof": "",
+      "resumeLink": ""
+    },
+    "blockSendsWhenEmpty": [],
+    "fit": {
+      "systems engineering": "",
+      "business analyst": "",
+      "solutions architect": "",
+      "salesforce admin": "",
+      "data engineer": "",
+      "data analyst": "",
+      "analytics engineer": "",
+      "ai engineer": "",
+      "solutions engineer": "",
+      "software engineer": "",
+      "cloud engineer": "",
+      "devops engineer": "",
+      "qa engineer": "",
+      "support engineer": ""
+    },
+    "cadence": {
+      "referral_ask": "",
+      "connect": "",
+      "dm": "",
+      "cold_email": "",
+      "followUpDays": 0,
+      "followUpKinds": [],
+      "stopAfterDays": 0,
+      "timezone": "",
+      "coldEmailHour": 0
+    },
+    "limits": {
+      "linkedinInvitesPerWeek": 0,
+      "linkedinInvitesPerDay": 0,
+      "linkedinNoteMaxChars": 0,
+      "emailPerDay": 0
+    },
+    "templates": {
+      "referral_ask": {
+        "channel": "",
+        "message": ""
+      },
+      "connect": {
+        "channel": "",
+        "message": "",
+        "messageShort": "",
+        "messageShortest": ""
+      },
+      "dm": {
+        "channel": "",
+        "recruiter": "",
+        "hiring_manager": ""
+      },
+      "dm_followup": {
+        "channel": "",
+        "message": ""
+      },
+      "cold_email": {
+        "channel": "",
+        "subject": "",
+        "body": ""
+      },
+      "email_followup": {
+        "channel": "",
+        "subject": "",
+        "body": ""
+      }
+    }
+  },
+  "hunt": {
+    "boardsFile": "",
+    "maxAgeHours": 0,
+    "exclude": "",
+    "dropHosts": [],
+    "titles": {
+      "systems engineering": [],
+      "business analyst": [],
+      "solutions architect": [],
+      "salesforce admin": [],
+      "data engineer": [],
+      "data analyst": [],
+      "analytics engineer": [],
+      "ai engineer": [],
+      "solutions engineer": [],
+      "software engineer": [],
+      "cloud engineer": [],
+      "devops engineer": [],
+      "qa engineer": [],
+      "support engineer": []
+    },
+    "wide": {
+      "simplify": {
+        "url": ""
+      },
+      "workday": {
+        "sitesFile": "",
+        "concurrency": 0,
+        "terms": []
+      },
+      "jobspy": {
+        "sites": [],
+        "hoursOld": 0,
+        "resultsWanted": 0,
+        "pauseSeconds": 0,
+        "maxFailures": 0,
+        "terms": [],
+        "places": []
+      }
+    },
+    "excludeCompanies": [],
+    "roleFamilies": ""
+  }
+}

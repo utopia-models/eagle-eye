@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upwork Intro VSL</title>
+<!-- How this one-shot works (Tyler 11-22: "CLICK INTO the one-shot system and see exactly how the script / diagram / MVP is
+     being created"). Linked from the "One-shot system" chip on every Eagle Eye row and detail page.
+     Built from index.src.html + the diagram fragment of model.yaml:
+       python3 build.py   (in this folder: renders the YAML with archdiagram.py --fragment and writes index.html + diagram.html)
+     Every number is measured 2026-11-22 ~01:30 MST from: hunts/oneshots/agent/state/hunt.log, the Upwork ledger
+     (/home/upwork/.claude/state/net/upwork/ledger.jsonl), the 2350 + 5998 package folders (file times), /srv/vsl/verdicts,
+     eagle-server /api/feed timelines, and knowledge origin/main 2a898e2. Times are Mountain (MST), 11-21 unless marked. -->
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="stylesheet" href="/opt/tokens.css">
+<style>
+@font-face{font-family:Inter;src:url(/fonts/Inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Cinzel;src:url(/fonts/Cinzel-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:JBM;src:url(/fonts/JetBrainsMono-400.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink-1);color:var(--ink-12);font:400 15px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+a{color:var(--gold-11)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;height:56px;padding:0 24px;background:color-mix(in srgb,var(--ink-1) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--ink-5)}
+.top img{width:28px;height:28px}
+.top b{font:500 13px/1 Cinzel,serif;letter-spacing:.24em;color:var(--gold-11)}
+.top a.back{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--ink-6);border-radius:7px;color:var(--ink-11);text-decoration:none;font:500 13px/1 Inter,sans-serif}
+.top a.back:hover{color:var(--ink-12);border-color:var(--gold-8)}
+main{max-width:1040px;margin:0 auto;padding:28px 24px 96px}
+.kick{font:500 11px/1 Cinzel,serif;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-10)}
+h1{margin:10px 0 6px;font:500 34px/1.15 Inter,sans-serif;letter-spacing:-.02em;color:var(--gold-12)}
+h2{margin:44px 0 12px;font:600 20px/1.25 Inter,sans-serif;letter-spacing:-.01em;color:var(--ink-12);scroll-margin-top:72px}
+h3{margin:22px 0 8px;font:600 15px/1.3 Inter,sans-serif;color:var(--gold-11)}
+p{margin:8px 0}
+.lede{color:var(--ink-11);font-size:16px;max-width:760px}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+.nav a{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1px solid var(--ink-6);border-radius:999px;color:var(--ink-11);text-decoration:none;font:500 12.5px/1 Inter,sans-serif;white-space:nowrap}
+.nav a:hover{border-color:var(--gold-8);color:var(--ink-12)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 0}
+.stat{padding:14px 16px;border:1px solid var(--ink-6);border-radius:10px;background:var(--ink-2);min-width:0}
+.stat b{display:block;font:650 26px/1.1 Inter,sans-serif;letter-spacing:-.02em;color:var(--gold-12);font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:6px;font-size:13px;color:var(--ink-11)}
+.stat.bad b{color:var(--ink-12)}
+.card{margin:12px 0;padding:16px 18px;border:1px solid var(--ink-6);border-radius:10px;background:var(--ink-2)}
+ol.sinks{margin:8px 0;padding-left:22px}ol.sinks li{margin:8px 0}
+.mono{font:400 12.5px/1.5 JBM,ui-monospace,monospace;color:var(--ink-11);overflow-wrap:anywhere}
+code{font:400 12.5px/1.4 JBM,ui-monospace,monospace;color:var(--gold-12);background:var(--ink-3);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.diagram{margin:14px 0 0;border:1px solid var(--ink-6);border-radius:10px;background:#0a0907;padding:0 16px 12px;overflow:hidden}
+.diagram .ad{background:transparent}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0 0;font-size:13px;color:var(--ink-11)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.pill{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font:600 11.5px/1 Inter,sans-serif;white-space:nowrap;border:1px solid}
+.pill.live{color:var(--gold-12);border-color:var(--gold-8);background:var(--gold-3)}
+.pill.untested{color:var(--ink-11);border-color:var(--ink-8);border-style:dashed}
+.pill.missing{color:#f0a493;border-color:#a8432f;background:#2a1210}
+.art{margin:14px 0;border:1px solid var(--ink-6);border-radius:10px;background:var(--ink-2);overflow:hidden}
+.art>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;font:600 16px/1.3 Inter,sans-serif}
+.art>summary::-webkit-details-marker{display:none}
+.art>summary::before{content:"";width:8px;height:8px;border-right:1.6px solid var(--ink-10);border-bottom:1.6px solid var(--ink-10);transform:rotate(-45deg);transition:transform .15s;flex:none}
+.art[open]>summary::before{transform:rotate(45deg)}
+.art>summary .t{margin-left:auto;font:500 13px/1 Inter,sans-serif;color:var(--ink-10);font-variant-numeric:tabular-nums}
+.art .body{padding:0 18px 16px;border-top:1px solid var(--ink-5)}
+.kv{display:grid;grid-template-columns:132px minmax(0,1fr);gap:10px 16px;margin:14px 0 0}
+.kv dt{font:600 12px/1.6 Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-10)}
+.kv dd{margin:0;min-width:0}
+.kv ol{margin:0;padding-left:18px}.kv ol li{margin:4px 0}
+.kv ul{margin:0;padding-left:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--ink-5)}
+th{font:600 12px/1.4 Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-10)}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--gold-11)}
+.tw{overflow-x:auto;border:1px solid var(--ink-6);border-radius:10px;background:var(--ink-2)}
+.gap{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--ink-5)}
+.gap b.n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#e0583f;color:#0a0907;font:700 12px/1 JBM,monospace}
+.gap .own{font-size:13px;color:var(--ink-10)}
+.onepager{max-width:760px}
+.onepager ol{padding-left:20px}.onepager li{margin:6px 0}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--ink-5);font-size:12.5px;color:var(--ink-10)}
+@media (max-width:760px){
+  .top{padding:0 16px}main{padding:20px 16px 80px}
+  h1{font-size:27px}
+  .stats{grid-template-columns:1fr}
+  .kv{grid-template-columns:1fr;gap:2px}.kv dd{margin-bottom:10px}
+  .art>summary .t{margin-left:0;width:100%}
+  .diagram{padding:0 10px 10px}
+}
+</style>
+</head>
+<body>
+<header class="top"><img src="/eye.png" alt=""><b>EAGLE EYE</b><a class="back" href="/#hunts">&larr; Hunts</a></header>
+<main>
+  <div class="kick">One-shot system</div>
+  <h1>How the Upwork Intro VSL works</h1>
+  <p class="lede">One Upwork post in, one proposal out with a ~100 s video attached: Tyler's live intro, then his cloned voice walking a diagram and a working app built for that post. This page is measured from the code and the last two real jobs, not from memory.</p>
+  <nav class="nav">
+    <a href="#time">Time</a><a href="#diagram">Diagram</a><a href="#onepager">One page</a><a href="#script">Script</a><a href="#arch">Architecture diagram</a><a href="#mvp">MVP</a><a href="#take">Take + video</a><a href="#send">Send</a><a href="#run">The 2350 run</a><a href="#gaps">Gaps</a>
+  </nav>
+
+  <h2 id="time">Wall clock, last two real jobs</h2>
+  <div class="stats">
+    <div class="stat"><b>4 h 48 m</b><span>AI Engineer for Workflow Solutions (2350): found 5:49 PM → proposal sent 10:37 PM, 11-21. The only one-shot sent so far.</span></div>
+    <div class="stat bad"><b>not sent</b><span>AI Automation Architect (5998): found 3:30 PM, package built 3:52 PM (22 min), then stuck at the laptop take. 10 h+ open.</span></div>
+    <div class="stat bad"><b>0 of 6</b><span>Laptop takes usable (11-21/22). Every video sent so far is the Ra render.</span></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Top 3 time sinks (2350)</h3>
+    <ol class="sinks">
+      <li><b>Re-cutting the video on Ra: 2 h 14 m</b> (7:09 → 9:23 PM). Five cuts: first render, v2, v3 A/B, a 42 min re-voice for pronunciation, then B2 with Tyler's face intro. Each cut is serial on CPU (cloned voice ~1-2 min per line, then a real-Chrome render).</li>
+      <li><b>Review to send: 66 min</b> (recorded 9:31 → sent 10:37 PM). The show-gate critics scored the demo 6/6/6 (fail); the Architect wrote a one-video waiver (#16868) and the gate was run 4 times before it passed.</li>
+      <li><b>MVP built late and the package redone: ~1 h 17 m</b> (6:54 → 8:11 PM). The MVP config was written by hand after the first video was already rendered, and the first package missed the post's own stack (Eagle, CAD, embedded), so the diagram and script were rewritten, which forced the re-cuts above.</li>
+    </ol>
+    <p class="mono">For 5998 the sink is the laptop take: 6 tries, all RE-RECORD by the verdict watcher; the 10:53 and 11:14 PM files are 22 KB (black, silent).</p>
+  </div>
+
+  <h2 id="diagram">The system, end to end</h2>
+  <div class="legend"><span><span class="pill live">✓ live</span> ran on the 2350 job</span><span><span class="pill untested">0 … runs</span> built, never proven on a real job</span><span><span class="pill missing">red box</span> never produced a good result</span><span style="display:inline">red number = a gap (listed under the diagram and in <a href="#gaps">Gaps</a>)</span></div>
+  <div class="diagram"><!--DIAGRAM--></div>
+  <p class="mono">Rendered by archdiagram.py (Graphviz dot, fleet-doctrine architecture-diagram) from <a href="model.yaml">model.yaml</a>. <a href="diagram.html">Open full screen</a>.</p>
+
+  <h2 id="onepager">How it works, on one page</h2>
+  <div class="onepager">
+    <p><b>Takes in:</b> one Upwork job post that passes the fit filter. <b>Produces:</b> a package for that post (speaker script, architecture diagram page, working MVP page on Ra, proposal letter), then a ~100 s video attached as an MP4 to the proposal.</p>
+    <p><b>Steps, who does each, time on the last real job</b> (2350, 11-21, MT):</p>
+    <ol>
+      <li><b>Find.</b> <code>live_refresh.py</code> polls the Upwork desk feed and dev@ alerts every 120 s. Posted 5:26, found 5:49 PM: 23 min.</li>
+      <li><b>Fit filter.</b> <code>hunt.py</code>: the fit rule, the full post read in the desk Chrome, a Claude Haiku qualify call. 2 min.</li>
+      <li><b>Package build.</b> <code>hunt.py</code> runs Claude Opus once: script, diagram, demo page, run sheet, letter. 5 min (5:58 PM).</li>
+      <li><b>MVP and rewrite.</b> An agent session by hand: <code>mvp/config.json</code> → <code>oneshot-deploy</code> → served at <code>:8450/hunts/&lt;slug&gt;/mvp/</code>; diagram and script rewritten for the client's stack. 6:54 to 8:11 PM.</li>
+      <li><b>Video.</b> <code>vsl-make</code> on Ra: cloned narration, real-Chrome render, Tyler's face intro composited. 7:09 to 9:23 PM, five cuts.</li>
+      <li><b>Review.</b> Show-gate critics failed it (6/6/6); Tyler watched B2 and said send; the Architect waived the critics for that one video. 9:31 to 10:33 PM.</li>
+      <li><b>Send.</b> The upwork agent's <code>proposals.py</code> through <code>upwork_gate.py</code>, MP4 attached, $10/h, 22 connects. 10:37 PM.</li>
+      <li><b>Eagle Eye.</b> The card shows Posted → One-shot built → Recorded → VSL proposal sent (filled in after the fact; the live event push shipped later that night).</li>
+    </ol>
+    <p><b>Found to sent: 4 h 48 m.</b> Tyler's part: one face intro and one look at B2.</p>
+    <p><b>Where it fails:</b> the laptop take (0 usable of 6), so every sent video is the Ra render the VSL contract now forbids; the critics fail the demo and a waiver stands in; the first package misses the client's stack, so everything after it is redone; Ra renders one video at a time on CPU.</p>
+    <p><b>What proves it worked:</b> the ledger's <code>proposal_sent</code> row (proposal 2124376726426906625, 10:37:53 PM), <code>vsl-v3-B2-qa.json</code> with every check true, the MVP answering 200 at its Ra URL, and the Eagle Eye timeline on the card.</p>
+  </div>
+
+  <h2>Each artifact, how it is made</h2>
+  <p class="lede">Click one open. Each shows inputs → steps → who or what does each step → output → measured time → where it fails.</p>
+
+  <details class="art" id="script" open>
+    <summary>1 · The speaker script <span class="pill live">✓ live</span><span class="t">5 min inside the build · rewrite by hand</span></summary>
+    <div class="body"><dl class="kv">
+      <dt>Inputs</dt><dd>The full post (<code>post.md</code>, read by <code>read_post.py</code> in the Upwork desk Chrome); the qualify verdict (kind, task, the client's own words); reference scripts (<code>net/work/vsl/ai-automation/tyler-script.md</code>, <code>python-data-pipeline</code>); the rules in <code>script_check.py</code>; for the video cut, the Upwork VSL contract <code>net/work/vsl/contract/upwork.yaml</code> (line 1 says "my AI voice", diagram then MVP, one unconditional close, the never-spoken list, 75-90 s body).</dd>
+      <dt>Steps</dt><dd><ol>
+        <li><code>hunt.py</code> build → <code>claude -p --model opus</code> with <code>prompts/build.md</code> writes <code>script.md</code>, <code>tyler-script.md</code> (spoken lines + <code>[horus]</code> screen cues), <code>runsheet.md</code>, <code>proposal.md</code>.</li>
+        <li><code>hunt.py</code> runs <code>script_check.py</code> (client-first: their phrases spoken, you:I ≥ 2:1, one closing line, no price, no link); a failure goes back to the model.</li>
+        <li>For the video: an agent session rewrites <code>tyler-script.md</code> to the Upwork contract; <code>vsl-make</code> step <i>package</i> checks it with <code>template.py</code> → <code>contract.py</code> and refuses a break by name.</li>
+        <li><code>cues.py</code> turns it into <code>take.json</code> + <code>prompter.md</code> (Vizier's prompter text).</li>
+      </ol></dd>
+      <dt>Who</dt><dd>Claude Opus via <code>oneshot-hunt.service</code> (unattended) for v1; an agent session for the rewrite. Nobody else reviews the words; Tyler does not edit them.</dd>
+      <dt>Output</dt><dd><code>hunts/upwork/&lt;slug&gt;/tyler-script.md</code> → prompter on Vizier.</dd>
+      <dt>Time</dt><dd>v1: inside the 5 min build (5:53 → 5:58 PM). v3 rewrite: finished 8:11 PM, not logged on its own.</dd>
+      <dt>Fails</dt><dd>v1 was generic (a "weekly report" example) and missed the post's Eagle/CAD/embedded skills; it was rewritten after two videos had been cut.</dd>
+    </dl></div>
+  </details>
+
+  <details class="art" id="arch">
+    <summary>2 · The architecture diagram <span class="pill live">✓ live</span><span class="t">inside the build · re-render 1 min</span></summary>
+    <div class="body"><dl class="kv">
+      <dt>Inputs</dt><dd><code>post.md</code> + the qualify task; the model format of <code>net/work/vsl/ai-automation/architecture.yaml</code>.</dd>
+      <dt>Steps</dt><dd><ol>
+        <li>Opus writes <code>architecture.yaml</code>: 6-12 boxes, their stack named as theirs, the build named as "my recommendation", one request walked through as beats.</li>
+        <li><code>_infra/diagram-kit/animate.py architecture.yaml --check</code> lays it out with Graphviz dot and writes <code>architecture.html</code> (stepped, beat by beat), <code>.svg</code>, <code>.png</code>. The check fails on any edge crossing or overflow at 1920 and 390 px.</li>
+        <li><code>hunt.py</code> screenshots it at desktop and phone (<code>shoot.mjs</code>) into <code>evidence/</code>.</li>
+      </ol></dd>
+      <dt>Who</dt><dd>Claude Opus (model) + Graphviz (layout, deterministic).</dd>
+      <dt>Output</dt><dd><code>:8450/hunts/&lt;slug&gt;/demo/architecture/architecture.html</code> (2350 and 5998 both answer 200).</dd>
+      <dt>Time</dt><dd>Inside the 5 min build; the v3 rewrite re-rendered 7:42 → 7:43 PM.</dd>
+      <dt>Fails</dt><dd>First pass not specific to the client's stack. The D2 diagram path in <code>oneshot_runner.py</code> (#16515) did not make either job's diagram.</dd>
+    </dl></div>
+  </details>
+
+  <details class="art" id="mvp">
+    <summary>3 · The MVP (working app) <span class="pill live">✓ live on 2350</span><span class="t">~50 min, by hand</span></summary>
+    <div class="body"><dl class="kv">
+      <dt>Inputs</dt><dd><code>post.md</code>; <code>mvp/config.json</code> (title, KPIs, workflow steps, queue items with pre-written AI outputs, ask chips, log) written from the post's words; the template <code>net/work/_tools/oneshot-mvp/template</code> (React/Vite, shadcn, Tremor).</dd>
+      <dt>Steps</dt><dd><ol>
+        <li>An agent session writes <code>config.json</code> (no generator does this today).</li>
+        <li><code>vsl-make</code> step <i>mvp</i> runs <code>oneshot-deploy --no-review</code> (Vite build) and copies the build to <code>eagle-eye-spike/public/hunts/&lt;slug&gt;/mvp/</code>. <code>ra_publish.py</code> is the same publish for the runner path.</li>
+        <li><code>steps.json</code> scripts the clicks the video makes (run workflow, open queue item, approve, log, ask).</li>
+      </ol></dd>
+      <dt>Output</dt><dd><a href="/hunts/up-ai-engineer-for-workflow-solutions-2350/mvp/" target="_blank">/hunts/up-ai-engineer-for-workflow-solutions-2350/mvp/</a> (200 now).</dd>
+      <dt>"Live" means</dt><dd>Served from Ra over the tailnet and answering 200. The AI outputs are pre-written text replayed as a stream: no model call, no keys. It is not on the public internet (the Cloudflare preview needs the token that sits on nova).</dd>
+      <dt>Review</dt><dd>The WebKit pre-review (<code>prereview.cjs</code>, every button clicked) was skipped (<code>--no-review</code>). The show-gate critics scored the demo 6/6/6.</dd>
+      <dt>Time</dt><dd>6:54 PM (<code>mvp/post.json</code>) → 7:44 PM (config + build): ~50 min.</dd>
+      <dt>Fails</dt><dd>5998 has no MVP (404), only the diagram page.</dd>
+    </dl></div>
+  </details>
+
+  <details class="art" id="take">
+    <summary>4 · The intro take and the final video <span class="pill missing">laptop: 0 good takes</span><span class="pill live">Ra render ✓</span><span class="t">2 h 14 m on Ra</span></summary>
+    <div class="body"><dl class="kv">
+      <dt>Laptop path (the contract's)</dt><dd><ol>
+        <li><code>stage.sh push</code> copies <code>take.json</code> + <code>prompter.md</code> to <code>C:\vsl\queue</code>.</li>
+        <li><code>vsl-session.ps1</code> (scheduled task) opens a full-screen Chrome with the tabs, the script on Vizier, and OBS over obs-websocket.</li>
+        <li>"Eagle, start recording" → <code>stage.sh do next</code>; Tyler's intro; <code>do handoff</code>; an intro-only take ends by itself at the script's end. Recording counts only while OBS's output bytes grow.</li>
+        <li><code>stage.sh pull</code> brings the file to <code>/srv/vsl</code>; the verdict watcher (#16669) writes a verdict.</li>
+      </ol></dd>
+      <dt>Measured</dt><dd>6 laptop takes on 11-21/22, all RE-RECORD ("no script matches the transcript"); two are 22 KB (black, silent). None sent.</dd>
+      <dt>Ra path (what was sent)</dt><dd><ol>
+        <li><code>cues.py</code> → <code>take.json</code>.</li>
+        <li><code>voice/clone.py gen</code>: Tyler's cloned voice on CPU, ~1-2 min per line (first pass 6:03 → 6:24 PM; a pronunciation re-voice 8:12 → 8:54 PM).</li>
+        <li><code>proof.py</code>: real Chrome on Xvfb, human cursor, every line's click on the voice's clock.</li>
+        <li><code>jarvis.py</code>: Tyler's ~20 s face intro, then the gold orb card while the voice walks the diagram and the MVP (variant B2).</li>
+        <li>QA on the file → <code>vsl-v3-B2-qa.json</code>: length 90-115 s (102.6), intro 10-21 s (19.9), audio, no black, phone-playable, diagram first, cards clear. All true.</li>
+      </ol></dd>
+      <dt>Contract checks</dt><dd><code>template.py</code> on the script and <code>qa_file</code> on the MP4, both inside <code>vsl-make</code>. The contract's "laptop capture only" rule is not checked anywhere on the send path.</dd>
+      <dt>Time</dt><dd>First cut 7:09 PM → B2 9:23 PM: 2 h 14 m.</dd>
+    </dl></div>
+  </details>
+
+  <details class="art" id="send">
+    <summary>5 · The proposal send <span class="pill live">✓ live, once</span><span class="t">66 min recorded → sent</span></summary>
+    <div class="body"><dl class="kv">
+      <dt>Inputs</dt><dd><code>proposal.md</code> (from the build, then the v3B draft), the MP4 (B2 copied to the send folder), the job's <code>stage.json</code>.</dd>
+      <dt>Steps</dt><dd><ol>
+        <li>Ledger <code>vsl_recorded</code> row (9:31 PM).</li>
+        <li><code>upwork_gate.py check</code>: a demo with a passing critic receipt (failed, so the Architect waiver bound to the video's sha256 stood in, #16868), the video recorded and on disk, the public-copy check, the letter says the video is attached.</li>
+        <li><code>proposals.py sent</code> by the upwork agent in the desk-upwork Chrome → ledger <code>proposal_sent</code>.</li>
+        <li>Eagle Eye: <code>eagle_emit.py</code> → <code>POST /rest/events</code> moves the card forward (shipped after this send; 0 live sends through it yet).</li>
+      </ol></dd>
+      <dt>Output</dt><dd>Upwork proposal 2124376726426906625: $10/h, 22 connects, arm F (custom demo + VSL).</dd>
+      <dt>Time</dt><dd>Recorded 9:31 PM → waiver 10:33 PM → sent 10:37:53 PM: 66 min.</dd>
+      <dt>Fails</dt><dd>Without the waiver the gate refuses (the critics fail the demo).</dd>
+    </dl></div>
+  </details>
+
+  <h2 id="run">The 2350 run, minute by minute</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Time (MT, 11-21)</th><th>What happened</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td class="n">5:26 PM</td><td>Posted on Upwork</td><td class="mono">Eagle Eye timeline</td></tr>
+      <tr><td class="n">5:49 PM</td><td>Found by the Upwork desk feed (23 min lag)</td><td class="mono">foundAt</td></tr>
+      <tr><td class="n">5:51 → 5:58 PM</td><td>Post read, build started, package READY (4.1 min build)</td><td class="mono">hunt.log</td></tr>
+      <tr><td class="n">6:03 → 6:24 PM</td><td>First cloned narration</td><td class="mono">voice/takes gen.log</td></tr>
+      <tr><td class="n">6:54 → 7:44 PM</td><td>MVP config written, built, published</td><td class="mono">mvp/ file times</td></tr>
+      <tr><td class="n">7:09 / 7:32 PM</td><td>Video cuts 1 and 2 (Ra)</td><td class="mono">vsl.mp4, vsl-v2.mp4</td></tr>
+      <tr><td class="n">7:42 PM</td><td>Diagram rewritten for their stack (v3)</td><td class="mono">architecture.yaml</td></tr>
+      <tr><td class="n">8:03 / 8:06 PM</td><td>v3 A and B cuts</td><td class="mono">vsl-v3-qa.json</td></tr>
+      <tr><td class="n">8:11 → 8:54 PM</td><td>Script fix + pronunciation re-voice</td><td class="mono">tyler-script.md, redo2.log</td></tr>
+      <tr><td class="n">9:23 PM</td><td>B2 (face intro + orb) passes QA</td><td class="mono">vsl-v3-B2-qa.json</td></tr>
+      <tr><td class="n">9:31 PM</td><td>vsl_recorded</td><td class="mono">ledger</td></tr>
+      <tr><td class="n">10:33 PM</td><td>Architect waiver for that video</td><td class="mono">upwork-waivers</td></tr>
+      <tr><td class="n">10:37 PM</td><td>Proposal sent with MP4</td><td class="mono">ledger proposal_sent</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="gaps">What must be true before it can be trusted</h2>
+  <div class="gap"><b class="n">1</b><div><b>A checked laptop take.</b> One intro take recorded on the laptop, QA'd and sent. Today 0 of 6 are usable, and the contract forbids the Ra render that was sent.<div class="own">Owner: eagle (laptop) · #16887, #16846</div></div></div>
+  <div class="gap"><b class="n">2</b><div><b>Contract checked at send.</b> <code>upwork_gate.py</code> does not call <code>contract.py</code>; nothing stops a Ra-rendered video.<div class="own">Owner: upwork agent · #16893 (contract); no issue for the send-path check yet</div></div></div>
+  <div class="gap"><b class="n">3</b><div><b>One builder, no hand steps.</b> <code>hunt.py</code> built both packages; the MVP config and the stack-specific rewrite were done by hand; the #16515 runner (MVP + D2 + Horus loop) has 0 real Upwork runs, and its two test runs sit in review since 11-19.<div class="own">Owner: Architect · #16515, #16643</div></div></div>
+  <div class="gap"><b class="n">4</b><div><b>A review that passes on its own.</b> The critics failed the 2350 demo and a waiver stood in.<div class="own">Owner: Architect · #16868, #15018</div></div></div>
+  <div class="gap"><b class="n">5</b><div><b>Event-driven state proven on a live send.</b> The ledger → Eagle Eye push shipped after the only send.<div class="own">Owner: eagle-eye · #16882</div></div></div>
+  <div class="gap"><b class="n">6</b><div><b>Each step logs its own time.</b> The times above are read from file times; no step records its duration, and the OCC one-shots feed has not been written since 11-19.<div class="own">Owner: Architect · #16493</div></div></div>
+  <div class="gap"><b class="n">7</b><div><b>One copy of takeflow.</b> <code>_shots/stream-vsl/takeflow</code> still carries its own <code>templates/upwork.yaml</code> beside the knowledge <code>net/work/vsl/takeflow</code> + contract.<div class="own">Owner: Architect · no issue yet</div></div></div>
+
+  <footer>Measured 2026-11-22 ~1:30 AM MT from the code (knowledge origin/main 2a898e2, hunts/oneshots/agent), the oneshot-hunt log, the Upwork ledger, /srv/vsl/verdicts, the 2350 and 5998 package folders and the Eagle Eye feed. Diagram source: <a href="model.yaml">model.yaml</a>.</footer>
+</main>
+</body>
+</html>

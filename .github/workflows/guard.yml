@@ -1,7 +1,8 @@
 name: guard
 on: [push, pull_request]
 jobs:
-  secrets-and-pii:
+  private-data:
+    name: private-data
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,3 +14,5 @@ jobs:
           ./gitleaks detect --source . --redact --verbose
       - name: PII grep
         run: bash scripts/pii-grep.sh
+      - name: UI is tenant-agnostic
+        run: python3 eagle/ui/check_no_private_data.py

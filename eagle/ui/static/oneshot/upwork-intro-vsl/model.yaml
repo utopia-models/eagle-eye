@@ -1,0 +1,68 @@
+# Upwork Intro VSL one-shot system, end to end. Text source of the diagram on public/oneshot/upwork-intro-vsl/ (index.html, diagram.html) (fleet-doctrine
+# architecture-diagram, technical look). Measured 2026-11-22 ~01:30 MST from the code on knowledge origin/main 2a898e2,
+# the oneshot-hunt log, the Upwork ledger, /srv/vsl/verdicts and the 2350 + 5998 package folders.
+# The pill on each box is its status: LIVE = ran on the last real job (2350), UNTESTED = built, never run on a real
+# Upwork job, MISSING = nothing does it / never produced a good result. Red badge = a gap (numbered, with its issue).
+title: Upwork Intro VSL, end to end
+subtitle: "hunt found → package → review → take → checks → send → Eagle Eye · measured 11-22 from code + the 2350 run"
+view: "How the Upwork one-shot system runs today"
+note: "Pill = measured status: ✓ live = ran on the 2350 job · 0 … = built, never proven on a real job · red box = never worked. Red number = gap."
+mode: software
+paths:
+  job:  {colour: gold,  style: solid,  means: "the job moving through"}
+  vid:  {colour: sand,  style: solid,  means: "video path"}
+  fact: {colour: faint, style: dashed, means: "state fact"}
+hosts:
+  - id: upw
+    kind: cloud
+    label: "UPWORK · cloud"
+    nodes:
+      - {id: post, col: 0, kind: ext, icon: globe, title: "Job post", detail: "desk feed · dev@ alerts", change: "✓ live"}
+      - {id: send, col: 7, kind: ext, icon: mail, title: "Proposal + MP4", detail: "attached MP4 · arm F", change: "✓ live"}
+  - id: ra
+    kind: machine
+    label: "RA · 100.127.249.81"
+    groups:
+      - id: hunt
+        label: "oneshot-hunt.service · hunt.py"
+        nodes:
+          - {id: fit, col: 1, icon: gate, title: "Fit filter", detail: "fit_ok · haiku", change: "✓ live"}
+          - {id: pkg, col: 2, icon: bot, title: "Package build", detail: "opus · 4.1 min", change: "✓ live"}
+      - id: tools
+        label: "knowledge _tools · agent-run"
+        nodes:
+          - {id: diag, col: 3, icon: cpu, title: "Diagram", detail: "animate.py · Graphviz", change: "✓ live"}
+          - {id: mvp, col: 3, icon: app, title: "MVP", detail: "oneshot-mvp · Ra :8450", change: "✓ live"}
+          - {id: runner, col: 3, icon: server, title: "oneshot_runner", detail: "MVP+D2+Horus loop", change: "0 real runs", fault: "1"}
+          - {id: review, col: 4, icon: eye, title: "Review", detail: "show-gate critics", change: "✓ live", fault: "2"}
+          - {id: make, col: 5, icon: terminal, title: "Ra render", detail: "vsl-make · cloned voice", change: "✓ live"}
+          - {id: gate, col: 6, icon: lock, title: "Checks + send gate", detail: "qa.json · upwork_gate.py", change: "✓ live", fault: "3"}
+      - id: ee
+        label: "eagle-server :8798"
+        nodes:
+          - {id: events, col: 7, icon: database, title: "Eagle Eye", detail: "/rest/events facts", change: "0 live sends", fault: "4"}
+  - id: eth
+    kind: device
+    label: "ETH LAPTOP · Tyler"
+    nodes:
+      - {id: take, col: 5, icon: camera, title: "Intro take", detail: "vsl-session · OBS", change: "0 good takes", status: down, fault: "5"}
+edges:
+  - [post, fit, job]
+  - [fit, pkg, job]
+  - [pkg, diag, job]
+  - [pkg, mvp, job]
+  - [pkg, runner, job]
+  - [diag, review, job]
+  - [mvp, review, job]
+  - [review, make, vid]
+  - [review, take, vid]
+  - [make, gate, vid]
+  - [take, gate, vid]
+  - [gate, send, job]
+  - [gate, events, fact]
+faults:
+  - {n: "1", node: runner, text: "the #16515 runner (MVP + D2 + Horus loop) has never run a real Upwork post; 2350 was built by hunt.py + hand steps", fix: "#16515"}
+  - {n: "2", node: review, text: "critics scored the 2350 demo 6/6/6 (fail); the send went out on an Architect waiver", fix: "#16868"}
+  - {n: "3", node: gate, text: "contract.py (laptop capture, no Ra render) runs at build only, not at send; the sent B2 was a Ra render", fix: "#16893"}
+  - {n: "4", node: events, text: "event push shipped after the only send; no live send has moved a card yet", fix: "#16882"}
+  - {n: "5", node: take, text: "6 laptop takes 11-21/22, all RE-RECORD; no laptop take has ever been sent", fix: "#16887"}

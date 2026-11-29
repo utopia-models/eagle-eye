@@ -76,6 +76,30 @@ python3 -m http.server 8000 &
 npm run check     # 6 sizes x 3 browsers: fails on any overlap, anything off screen, or a scroll bar
 ```
 
+## Tenants and the live UI
+
+`eagle/ui/` is the live, multi-tenant Eagle Eye UI that Utopia Models runs, synced from our fleet repo by path filter
+(`tools/sync_to_eagle_eye.py` there). It is tenant-agnostic and a CI check (`private-data`) keeps any person's data out.
+
+- A **tenant** is one person's workspace. Its settings (roles, locations, filters, boards, resume versions, campaign)
+  are one JSON file; copy [`eagle/server/tenants/_template.json`](eagle/server/tenants/_template.json) to
+  `<slug>.json` and fill it in.
+- **Who sees which tenant** comes from the login. Behind Cloudflare Access, map each person's email to their tenant
+  slug; a person with one tenant gets no switcher, a person with several gets one (`?tenant=<slug>`).
+- Real tenant files and the email mapping live in a **private config repo** of yours, never in this repo or a fork of it.
+- The live server (API, database, workers) is not published yet: it is being made generic first. The demo above and
+  `eagle-eye.js` run with no server.
+
+## Fork it and pull upstream
+
+```bash
+gh repo fork utopia-models/eagle-eye --clone && cd eagle-eye
+git remote add upstream https://github.com/utopia-models/eagle-eye.git   # gh adds it for you on a fork
+git fetch upstream && git merge upstream/main
+```
+
+Changes to `eagle/ui/` are synced from upstream, so send those as a pull request here and a maintainer ports them.
+
 ## Where it comes from
 
 Eagle Eye is the screen Utopia Models watches its own fleet of Claude Code agents on, released with the UI and a

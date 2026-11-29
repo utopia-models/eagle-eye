@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upwork Intro VSL</title>
+<!-- How this one-shot works (Tyler 11-22: "CLICK INTO the one-shot system and see exactly how the script / diagram / MVP is
+     being created"). Linked from the "One-shot system" chip on every Eagle Eye row and detail page.
+     Built from index.src.html + the diagram fragment of model.yaml:
+       python3 build.py   (in this folder: renders the YAML with archdiagram.py --fragment and writes index.html + diagram.html)
+     Every number is measured 2026-11-22 ~01:30 MST from: hunts/oneshots/agent/state/hunt.log, the Upwork ledger
+     (/home/upwork/.claude/state/net/upwork/ledger.jsonl), the 2350 + 5998 package folders (file times), /srv/vsl/verdicts,
+     eagle-server /api/feed timelines, and knowledge origin/main 2a898e2. Times are Mountain (MST), 11-21 unless marked. -->
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="stylesheet" href="/opt/tokens.css">
+<style>
+@font-face{font-family:Inter;src:url(/fonts/Inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Cinzel;src:url(/fonts/Cinzel-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:JBM;src:url(/fonts/JetBrainsMono-400.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink-1);color:var(--ink-12);font:400 15px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+a{color:var(--gold-11)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;height:56px;padding:0 24px;background:color-mix(in srgb,var(--ink-1) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--ink-5)}
+.top img{width:28px;height:28px}
+.top b{font:500 13px/1 Cinzel,serif;letter-spacing:.24em;color:var(--gold-11)}
+.top a.back{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--ink-6);border-radius:7px;color:var(--ink-11);text-decoration:none;font:500 13px/1 Inter,sans-serif}
+.top a.back:hover{color:var(--ink-12);border-color:var(--gold-8)}
+main{max-width:1040px;margin:0 auto;padding:28px 24px 96px}
+.kick{font:500 11px/1 Cinzel,serif;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-10)}
+h1{margin:10px 0 6px;font:500 34px/1.15 Inter,sans-serif;letter-spacing:-.02em;color:var(--gold-12)}
+h2{margin:44px 0 12px;font:600 20px/1.25 Inter,sans-serif;letter-spacing:-.01em;color:var(--ink-12);scroll-margin-top:72px}
+h3{margin:22px 0 8px;font:600 15px/1.3 Inter,sans-serif;color:var(--gold-11)}
+p{margin:8px 0}
+.lede{color:var(--ink-11);font-size:16px;max-width:760px}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+.nav a{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1px solid var(--ink-6);border-radius:999px;color:var(--ink-11);text-decoration:none;font:500 12.5px/1 Inter,sans-serif;white-space:nowrap}
+.nav a:hover{border-color:var(--gold-8);color:var(--ink-12)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 0}
+.stat{padding:14px 16px;border:1px solid var(--ink-6);border-radius:10px;background:var(--ink-2);min-width:0}
+.stat b{display:block;font:650 26px/1.1 Inter,sans-serif;letter-spacing:-.02em;color:var(--gold-12);font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:6px;font-size:13px;color:var(--ink-11)}
+.stat.bad b{color:var(--ink-12)}
+.card{margin:12px 0;padding:16px 18px;border:1px solid var(--ink-6);border-radius:10px;background:var(--ink-2)}
+ol.sinks{margin:8px 0;padding-left:22px}ol.sinks li{margin:8px 0}
+.mono{font:400 12.5px/1.5 JBM,ui-monospace,monospace;color:var(--ink-11);overflow-wrap:anywhere}
+code{font:400 12.5px/1.4 JBM,ui-monospace,monospace;color:var(--gold-12);background:var(--ink-3);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.diagram{margin:14px 0 0;border:1px solid var(--ink-6);border-radius:10px;background:#0a0907;padding:0 16px 12px;overflow:hidden}
+.diagram .ad{background:transparent}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0 0;font-size:13px;color:var(--ink-11)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.pill{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font:600 11.5px/1 Inter,sans-serif;white-space:nowrap;border:1px solid}
+.pill.live{color:var(--gold-12);border-color:var(--gold-8);background:var(--gold-3)}
+.pill.untested{color:var(--ink-11);border-color:var(--ink-8);border-style:dashed}
+.pill.missing{color:#f0a493;border-color:#a8432f;background:#2a1210}
+.art{margin:14px 0;border:1px solid var(--ink-6);border-radius:10px;background:var(--ink-2);overflow:hidden}
+.art>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;font:600 16px/1.3 Inter,sans-serif}
+.art>summary::-webkit-details-marker{display:none}
+.art>summary::before{content:"";width:8px;height:8px;border-right:1.6px solid var(--ink-10);border-bottom:1.6px solid var(--ink-10);transform:rotate(-45deg);transition:transform .15s;flex:none}
+.art[open]>summary::before{transform:rotate(45deg)}
+.art>summary .t{margin-left:auto;font:500 13px/1 Inter,sans-serif;color:var(--ink-10);font-variant-numeric:tabular-nums}
+.art .body{padding:0 18px 16px;border-top:1px solid var(--ink-5)}
+.kv{display:grid;grid-template-columns:132px minmax(0,1fr);gap:10px 16px;margin:14px 0 0}
+.kv dt{font:600 12px/1.6 Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-10)}
+.kv dd{margin:0;min-width:0}
+.kv ol{margin:0;padding-left:18px}.kv ol li{margin:4px 0}
+.kv ul{margin:0;padding-left:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--ink-5)}
+th{font:600 12px/1.4 Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-10)}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--gold-11)}
+.tw{overflow-x:auto;border:1px solid var(--ink-6);border-radius:10px;background:var(--ink-2)}
+.gap{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--ink-5)}
+.gap b.n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#e0583f;color:#0a0907;font:700 12px/1 JBM,monospace}
+.gap .own{font-size:13px;color:var(--ink-10)}
+.onepager{max-width:760px}
+.onepager ol{padding-left:20px}.onepager li{margin:6px 0}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--ink-5);font-size:12.5px;color:var(--ink-10)}
+@media (max-width:760px){
+  .top{padding:0 16px}main{padding:20px 16px 80px}
+  h1{font-size:27px}
+  .stats{grid-template-columns:1fr}
+  .kv{grid-template-columns:1fr;gap:2px}.kv dd{margin-bottom:10px}
+  .art>summary .t{margin-left:0;width:100%}
+  .diagram{padding:0 10px 10px}
+}
+</style>
+</head>
+<body>
+<header class="top"><img src="/eye.png" alt=""><b>EAGLE EYE</b><a class="back" href="/#hunts">&larr; Hunts</a></header>
+<main>
+  <div class="kick">One-shot system</div>
+  <h1>How the Upwork Intro VSL works</h1>
+  <p class="lede">One Upwork post in, one proposal out with a ~100 s video attached: Tyler's live intro, then his cloned voice walking a diagram and a working app built for that post. This page is measured from the code and the last two real jobs, not from memory.</p>
+  <nav class="nav">
+    <a href="#time">Time</a><a href="#diagram">Diagram</a><a href="#onepager">One page</a><a href="#script">Script</a><a href="#arch">Architecture diagram</a><a href="#mvp">MVP</a><a href="#take">Take + video</a><a href="#send">Send</a><a href="#run">The 2350 run</a><a href="#gaps">Gaps</a>
+  </nav>
+
+  <h2 id="time">Wall clock, last two real jobs</h2>
+  <div class="stats">
+    <div class="stat"><b>4 h 48 m</b><span>AI Engineer for Workflow Solutions (2350): found 5:49 PM → proposal sent 10:37 PM, 11-21. The only one-shot sent so far.</span></div>
+    <div class="stat bad"><b>not sent</b><span>AI Automation Architect (5998): found 3:30 PM, package built 3:52 PM (22 min), then stuck at the laptop take. 10 h+ open.</span></div>
+    <div class="stat bad"><b>0 of 6</b><span>Laptop takes usable (11-21/22). Every video sent so far is the Ra render.</span></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Top 3 time sinks (2350)</h3>
+    <ol class="sinks">
+      <li><b>Re-cutting the video on Ra: 2 h 14 m</b> (7:09 → 9:23 PM). Five cuts: first render, v2, v3 A/B, a 42 min re-voice for pronunciation, then B2 with Tyler's face intro. Each cut is serial on CPU (cloned voice ~1-2 min per line, then a real-Chrome render).</li>
+      <li><b>Review to send: 66 min</b> (recorded 9:31 → sent 10:37 PM). The show-gate critics scored the demo 6/6/6 (fail); the Architect wrote a one-video waiver (#16868) and the gate was run 4 times before it passed.</li>
+      <li><b>MVP built late and the package redone: ~1 h 17 m</b> (6:54 → 8:11 PM). The MVP config was written by hand after the first video was already rendered, and the first package missed the post's own stack (Eagle, CAD, embedded), so the diagram and script were rewritten, which forced the re-cuts above.</li>
+    </ol>
+    <p class="mono">For 5998 the sink is the laptop take: 6 tries, all RE-RECORD by the verdict watcher; the 10:53 and 11:14 PM files are 22 KB (black, silent).</p>
+  </div>
+
+  <h2 id="diagram">The system, end to end</h2>
+  <div class="legend"><span><span class="pill live">✓ live</span> ran on the 2350 job</span><span><span class="pill untested">0 … runs</span> built, never proven on a real job</span><span><span class="pill missing">red box</span> never produced a good result</span><span style="display:inline">red number = a gap (listed under the diagram and in <a href="#gaps">Gaps</a>)</span></div>
+  <div class="diagram"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+.ad{--ink:#0a0907;--rule:#2e271b;--fg:#f3ead6;--sub:#a89d85;--gold:#d4a94e;--red:#e0583f;color-scheme:dark;background:var(--ink);color:var(--fg);font:16px/1.45 "Archivo",system-ui,sans-serif}
+.ad *{box-sizing:border-box}
+.ad-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:18px 0 14px;border-bottom:1px solid var(--rule)}
+.ad-head h1{margin:0;font:700 26px "Archivo",sans-serif;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.ad-head .ad-sub{color:var(--sub);font:500 14px "JetBrains Mono",monospace}
+.ad-legend{display:flex;flex-wrap:wrap;gap:8px 18px;padding:12px 0;font:500 13px "JetBrains Mono",monospace;color:var(--sub)}
+.ad-legend span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ad-legend i{display:inline-block;width:26px;height:0}
+.ad-legend i.bx{width:18px;height:12px;border:1.6px solid #3a3122;border-radius:3px}
+.ad-legend i.bx.hw{border-color:#a89d85} .ad-legend i.bx.ext{border:1.4px dashed #7a705c}
+.ad-legend i.bx.chg{border:2px solid var(--gold)} .ad-legend i.bx.dn{border:2px solid var(--red);background:#2a1210}
+.ad-legend b.f{display:inline-block;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:var(--ink);font:700 12px/20px "JetBrains Mono",monospace;text-align:center}
+.ad-legend b.f.fx{background:#13110d;color:#a89d85;border:1.6px solid #7a705c;line-height:17px}
+.ad-legend i.bx.ps{border-color:#e6dcc4}
+.ad-legend i.bd{width:22px;height:13px;border-radius:4px;border:2px solid #5a4826} .ad-legend i.bd.dv{border:1.6px solid #a89d85}
+.ad-legend i.bd.cl{border:1.4px dashed #7a705c} .ad-legend i.bd.gr{border:1px dashed #3a3122}
+.ad-legend b.pt{font:500 11px/16px "JetBrains Mono",monospace;color:#f0d28a;border:1px solid #5a4826;border-radius:4px;padding:0 5px}
+.ad-legend b.pl{font:700 11px/16px "JetBrains Mono",monospace;color:#f0d28a;border:1.4px solid var(--gold);border-radius:9px;padding:0 6px;margin-left:-2px}
+.ad-view{margin:18px 0 8px}
+.ad-kicker{font:700 13px "JetBrains Mono",monospace;letter-spacing:.16em;color:var(--gold);text-transform:uppercase;margin:0 0 6px}
+.ad-split{display:flex;gap:14px;align-items:flex-start}.ad-split .ad-fig{flex:1;min-width:0}
+.ad-stack{flex:0 0 300px;border:1px solid var(--rule);border-radius:12px;background:#13110d;padding:12px 14px}
+.ad-stack h2{margin:0 0 8px;font:700 13px/1 "JetBrains Mono",monospace;color:var(--gold);text-transform:uppercase;letter-spacing:.08em}
+.ad-stack table{border-collapse:collapse;width:100%}.ad-stack th{text-align:left;font:600 14px/1.3 "Archivo",sans-serif;color:var(--fg);padding:6px 8px 2px 0;display:block}
+.ad-stack td{display:block;padding:0 0 8px;border-bottom:1px solid #3a3122}.ad-stack td span.ch{background:#d4a94e;color:#0a0907;border-color:#d4a94e;font-weight:700}.ad-stack td span{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border:1px solid var(--rule);border-radius:999px;font:400 12px/1.4 "JetBrains Mono",monospace;color:#f0d28a}
+@media(max-width:900px){.ad-split{flex-direction:column;align-items:stretch}.ad-stack{flex:none;width:100%;box-sizing:border-box}}
+.ad-note{color:var(--sub);margin:0 0 10px;font-size:15px}
+.ad-fig{margin:0;border:1px solid var(--rule);border-radius:12px;background:var(--ink);padding:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.ad-fig svg{display:block;width:100%;height:auto;min-width:var(--ad-mw)}
+.ad-fig svg text{font-family:"Archivo",sans-serif} .ad-fig svg text[font-family*="Mono"]{font-family:"JetBrains Mono",monospace}
+.ad-hint{display:none;color:var(--sub);font:12px "JetBrains Mono",monospace;margin:6px 0 0}
+.ad-faults{width:100%;border-collapse:collapse;margin:12px 0 0;font-size:14px}
+.ad-faults td{border-top:1px solid var(--rule);padding:7px 10px 7px 0;vertical-align:top}
+.ad-faults td:first-child{width:34px} .ad-faults td.fx{color:var(--sub);font:13px "JetBrains Mono",monospace;white-space:nowrap}
+.ad-foot{color:var(--sub);font:12px "JetBrains Mono",monospace;border-top:1px solid var(--rule);padding:10px 0 16px;margin-top:18px}
+@media (max-width:760px){.ad-hint{display:block}.ad-head h1{font-size:20px}.ad-faults td.fx{white-space:normal}}
+</style>
+<div class="ad"><header class="ad-head"><h1>Upwork Intro VSL, end to end</h1><span class="ad-sub">hunt found → package → review → take → checks → send → Eagle Eye · measured 11-22 from code + the 2350 run</span></header><div class="ad-legend" aria-label="legend"><span><i style="border-top:3px solid #d4a94e"></i>the job moving through</span><span><i style="border-top:3px solid #e6dcc4"></i>video path</span><span><i style="border-top:3px dashed #7a705c"></i>state fact</span><span><i class="bd mc"></i>machine</span><span><i class="bd dv"></i>device</span><span><i class="bd cl"></i>cloud service</span><span><i class="bd gr"></i>user / process</span><span><i class="bx"></i>software</span><span><i class="bx ext"></i>external service</span><span><i class="bx chg"></i><b class="pl">✓ live</b>status, measured</span><span><i class="bx dn"></i>failing</span><span><b class="f">1</b>fault, ranked</span></div><section class="ad-view"><p class="ad-kicker">How the Upwork one-shot system runs today</p><p class="ad-note">Pill = measured status: ✓ live = ran on the 2350 job · 0 … = built, never proven on a real job · red box = never worked. Red number = gap.</p><figure class="ad-fig" style="--ad-mw:1882px"><svg class="ad-svg" preserveAspectRatio="xMidYMid meet" role="img"
+ viewBox="0.00 0.00 2291.00 792.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="ad0-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 770.6)">
+
+<polygon fill="#0a0907" stroke="none" points="-21.6,21.6 -21.6,-770.6 2269.33,-770.6 2269.33,21.6 -21.6,21.6"/>
+<g id="ad0-clust1" class="cluster">
+
+<path fill="#0a0907" stroke="#7a705c" stroke-width="1.4" stroke-dasharray="5,2" d="M20,-605C20,-605 2216.23,-605 2216.23,-605 2222.23,-605 2228.23,-611 2228.23,-617 2228.23,-617 2228.23,-729 2228.23,-729 2228.23,-735 2222.23,-741 2216.23,-741 2216.23,-741 20,-741 20,-741 14,-741 8,-735 8,-729 8,-729 8,-617 8,-617 8,-611 14,-605 20,-605"/>
+
+
+</g>
+<g id="ad0-clust2" class="cluster">
+
+<path fill="#0a0907" stroke="#5a4826" stroke-width="2" d="M303.56,-152C303.56,-152 2227.73,-152 2227.73,-152 2233.73,-152 2239.73,-158 2239.73,-164 2239.73,-164 2239.73,-585 2239.73,-585 2239.73,-591 2233.73,-597 2227.73,-597 2227.73,-597 303.56,-597 303.56,-597 297.56,-597 291.56,-591 291.56,-585 291.56,-585 291.56,-164 291.56,-164 291.56,-158 297.56,-152 303.56,-152"/>
+
+
+</g>
+<g id="ad0-clust3" class="cluster">
+
+<path fill="#0a0907" stroke="#3a3122" stroke-dasharray="5,2" d="M321.56,-365C321.56,-365 753.43,-365 753.43,-365 759.43,-365 765.43,-371 765.43,-377 765.43,-377 765.43,-474 765.43,-474 765.43,-480 759.43,-486 753.43,-486 753.43,-486 321.56,-486 321.56,-486 315.56,-486 309.56,-480 309.56,-474 309.56,-474 309.56,-377 309.56,-377 309.56,-371 315.56,-365 321.56,-365"/>
+
+</g>
+<g id="ad0-clust4" class="cluster">
+
+<path fill="#0a0907" stroke="#3a3122" stroke-dasharray="5,2" d="M811.43,-170C811.43,-170 1920.67,-170 1920.67,-170 1926.67,-170 1932.67,-176 1932.67,-182 1932.67,-182 1932.67,-539 1932.67,-539 1932.67,-545 1926.67,-551 1920.67,-551 1920.67,-551 811.43,-551 811.43,-551 805.43,-551 799.43,-545 799.43,-539 799.43,-539 799.43,-182 799.43,-182 799.43,-176 805.43,-170 811.43,-170"/>
+
+</g>
+<g id="ad0-clust5" class="cluster">
+
+<path fill="#0a0907" stroke="#3a3122" stroke-dasharray="5,2" d="M1979.17,-170C1979.17,-170 2209.73,-170 2209.73,-170 2215.73,-170 2221.73,-176 2221.73,-182 2221.73,-182 2221.73,-279 2221.73,-279 2221.73,-285 2215.73,-291 2209.73,-291 2209.73,-291 1979.17,-291 1979.17,-291 1973.17,-291 1967.17,-285 1967.17,-279 1967.17,-279 1967.17,-182 1967.17,-182 1967.17,-176 1973.17,-170 1979.17,-170"/>
+
+</g>
+<g id="ad0-clust6" class="cluster">
+
+<path fill="#0a0907" stroke="#a89d85" stroke-width="1.6" d="M1352.8,-8C1352.8,-8 1598.36,-8 1598.36,-8 1604.36,-8 1610.36,-14 1610.36,-20 1610.36,-20 1610.36,-132 1610.36,-132 1610.36,-138 1604.36,-144 1598.36,-144 1598.36,-144 1352.8,-144 1352.8,-144 1346.8,-144 1340.8,-138 1340.8,-132 1340.8,-132 1340.8,-20 1340.8,-20 1340.8,-14 1346.8,-8 1352.8,-8"/>
+
+
+</g>
+
+<g id="ad0-node1" class="node">
+
+<path fill="#13110d" stroke="#d4a94e" stroke-width="2.4" stroke-dasharray="5,2" d="M251.56,-695.02C251.56,-695.02 38,-695.02 38,-695.02 32,-695.02 26,-689.02 26,-683.02 26,-683.02 26,-634.98 26,-634.98 26,-628.98 32,-622.98 38,-622.98 38,-622.98 251.56,-622.98 251.56,-622.98 257.56,-622.98 263.56,-628.98 263.56,-634.98 263.56,-634.98 263.56,-683.02 263.56,-683.02 263.56,-689.02 257.56,-695.02 251.56,-695.02"/>
+<text xml:space="preserve" text-anchor="start" x="57.28" y="-652.77" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="78.28" y="-664.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#f3ead6">Job post</text>
+<text xml:space="preserve" text-anchor="start" x="78.28" y="-641.45" font-family="Archivo" font-size="14.00" fill="#a89d85">desk feed · dev@ alerts</text>
+</g>
+
+<g id="ad0-node3" class="node">
+
+<path fill="#191510" stroke="#d4a94e" stroke-width="2.4" d="M470.62,-449.02C470.62,-449.02 333.56,-449.02 333.56,-449.02 327.56,-449.02 321.56,-443.02 321.56,-437.02 321.56,-437.02 321.56,-388.98 321.56,-388.98 321.56,-382.98 327.56,-376.98 333.56,-376.98 333.56,-376.98 470.62,-376.98 470.62,-376.98 476.62,-376.98 482.62,-382.98 482.62,-388.98 482.62,-388.98 482.62,-437.02 482.62,-437.02 482.62,-443.02 476.62,-449.02 470.62,-449.02"/>
+<text xml:space="preserve" text-anchor="start" x="352.84" y="-406.77" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="373.84" y="-418.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#f3ead6">Fit filter</text>
+<text xml:space="preserve" text-anchor="start" x="373.84" y="-395.45" font-family="Archivo" font-size="14.00" fill="#a89d85">fit_ok · haiku</text>
+</g>
+
+<g id="ad0-edge1" class="edge">
+
+<path fill="none" stroke="#d4a94e" stroke-width="2.2" d="M264.6,-671.01C331.59,-671.01 401.73,-671.01 401.73,-671.01 401.73,-671.01 401.73,-460.8 401.73,-460.8"/>
+<polygon fill="#d4a94e" stroke="#d4a94e" stroke-width="2.2" points="404.36,-460.8 401.73,-453.3 399.11,-460.8 404.36,-460.8"/>
+</g>
+
+<g id="ad0-node2" class="node">
+
+<path fill="#13110d" stroke="#d4a94e" stroke-width="2.4" stroke-dasharray="5,2" d="M2198.23,-695.02C2198.23,-695.02 1990.67,-695.02 1990.67,-695.02 1984.67,-695.02 1978.67,-689.02 1978.67,-683.02 1978.67,-683.02 1978.67,-634.98 1978.67,-634.98 1978.67,-628.98 1984.67,-622.98 1990.67,-622.98 1990.67,-622.98 2198.23,-622.98 2198.23,-622.98 2204.23,-622.98 2210.23,-628.98 2210.23,-634.98 2210.23,-634.98 2210.23,-683.02 2210.23,-683.02 2210.23,-689.02 2204.23,-695.02 2198.23,-695.02"/>
+<text xml:space="preserve" text-anchor="start" x="2009.95" y="-652.77" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="2030.95" y="-664.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#f3ead6">Proposal + MP4</text>
+<text xml:space="preserve" text-anchor="start" x="2030.95" y="-641.45" font-family="Archivo" font-size="14.00" fill="#a89d85">attached MP4 · arm F</text>
+</g>
+
+<g id="ad0-node4" class="node">
+
+<path fill="#191510" stroke="#d4a94e" stroke-width="2.4" d="M741.43,-449.02C741.43,-449.02 552.62,-449.02 552.62,-449.02 546.62,-449.02 540.62,-443.02 540.62,-437.02 540.62,-437.02 540.62,-388.98 540.62,-388.98 540.62,-382.98 546.62,-376.98 552.62,-376.98 552.62,-376.98 741.43,-376.98 741.43,-376.98 747.43,-376.98 753.43,-382.98 753.43,-388.98 753.43,-388.98 753.43,-437.02 753.43,-437.02 753.43,-443.02 747.43,-449.02 741.43,-449.02"/>
+<text xml:space="preserve" text-anchor="start" x="571.9" y="-406.77" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="592.9" y="-418.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#f3ead6">Package build</text>
+<text xml:space="preserve" text-anchor="start" x="592.9" y="-395.45" font-family="Archivo" font-size="14.00" fill="#a89d85">opus · 4.1 min</text>
+</g>
+
+<g id="ad0-edge2" class="edge">
+
+<path fill="none" stroke="#d4a94e" stroke-width="2.2" d="M483.65,-413C483.65,-413 528.84,-413 528.84,-413"/>
+<polygon fill="#d4a94e" stroke="#d4a94e" stroke-width="2.2" points="528.84,-415.63 536.34,-413 528.84,-410.38 528.84,-415.63"/>
+</g>
+
+<g id="ad0-node5" class="node">
+
+<path fill="#191510" stroke="#d4a94e" stroke-width="2.4" d="M1039.49,-254.02C1039.49,-254.02 823.93,-254.02 823.93,-254.02 817.93,-254.02 811.93,-248.02 811.93,-242.02 811.93,-242.02 811.93,-193.98 811.93,-193.98 811.93,-187.98 817.93,-181.98 823.93,-181.98 823.93,-181.98 1039.49,-181.98 1039.49,-181.98 1045.49,-181.98 1051.49,-187.98 1051.49,-193.98 1051.49,-193.98 1051.49,-242.02 1051.49,-242.02 1051.49,-248.02 1045.49,-254.02 1039.49,-254.02"/>
+<text xml:space="preserve" text-anchor="start" x="843.21" y="-211.78" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="864.21" y="-223.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#f3ead6">Diagram</text>
+<text xml:space="preserve" text-anchor="start" x="864.21" y="-200.45" font-family="Archivo" font-size="14.00" fill="#a89d85">animate.py · Graphviz</text>
+</g>
+
+<g id="ad0-edge3" class="edge">
+
+<path fill="none" stroke="#d4a94e" stroke-width="2.2" d="M646.73,-375.86C646.73,-319.29 646.73,-218 646.73,-218 646.73,-218 800.02,-218 800.02,-218"/>
+<polygon fill="#d4a94e" stroke="#d4a94e" stroke-width="2.2" points="800.02,-220.63 807.52,-218 800.02,-215.38 800.02,-220.63"/>
+</g>
+
+<g id="ad0-node6" class="node">
+
+<path fill="#191510" stroke="#d4a94e" stroke-width="2.4" d="M1039.99,-384.02C1039.99,-384.02 823.43,-384.02 823.43,-384.02 817.43,-384.02 811.43,-378.02 811.43,-372.02 811.43,-372.02 811.43,-323.98 811.43,-323.98 811.43,-317.98 817.43,-311.98 823.43,-311.98 823.43,-311.98 1039.99,-311.98 1039.99,-311.98 1045.99,-311.98 1051.99,-317.98 1051.99,-323.98 1051.99,-323.98 1051.99,-372.02 1051.99,-372.02 1051.99,-378.02 1045.99,-384.02 1039.99,-384.02"/>
+<text xml:space="preserve" text-anchor="start" x="842.71" y="-341.77" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="863.71" y="-353.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#f3ead6">MVP</text>
+<text xml:space="preserve" text-anchor="start" x="863.71" y="-330.45" font-family="Archivo" font-size="14.00" fill="#a89d85">oneshot&#45;mvp · Ra :8450</text>
+</g>
+
+<g id="ad0-edge4" class="edge">
+
+<path fill="none" stroke="#d4a94e" stroke-width="2.2" d="M754.25,-380.5C754.25,-380.5 799.43,-380.5 799.43,-380.5"/>
+<polygon fill="#d4a94e" stroke="#d4a94e" stroke-width="2.2" points="799.43,-383.13 806.93,-380.5 799.43,-377.88 799.43,-383.13"/>
+</g>
+
+<g id="ad0-node7" class="node">
+
+<path fill="#191510" stroke="#d4a94e" stroke-width="2.4" d="M1039.49,-514.02C1039.49,-514.02 823.93,-514.02 823.93,-514.02 817.93,-514.02 811.93,-508.02 811.93,-502.02 811.93,-502.02 811.93,-453.98 811.93,-453.98 811.93,-447.98 817.93,-441.98 823.93,-441.98 823.93,-441.98 1039.49,-441.98 1039.49,-441.98 1045.49,-441.98 1051.49,-447.98 1051.49,-453.98 1051.49,-453.98 1051.49,-502.02 1051.49,-502.02 1051.49,-508.02 1045.49,-514.02 1039.49,-514.02"/>
+<text xml:space="preserve" text-anchor="start" x="843.21" y="-471.77" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="864.21" y="-483.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#f3ead6">oneshot_runner</text>
+<text xml:space="preserve" text-anchor="start" x="864.21" y="-460.45" font-family="Archivo" font-size="14.00" fill="#a89d85">MVP+D2+Horus loop</text>
+</g>
+
+<g id="ad0-edge5" class="edge">
+
+<path fill="none" stroke="#d4a94e" stroke-width="2.2" d="M754.25,-445.5C754.25,-445.5 799.91,-445.5 799.91,-445.5"/>
+<polygon fill="#d4a94e" stroke="#d4a94e" stroke-width="2.2" points="799.91,-448.13 807.41,-445.5 799.91,-442.88 799.91,-448.13"/>
+</g>
+
+<g id="ad0-node8" class="node">
+
+<path fill="#191510" stroke="#d4a94e" stroke-width="2.4" d="M1288.3,-254.02C1288.3,-254.02 1121.99,-254.02 1121.99,-254.02 1115.99,-254.02 1109.99,-248.02 1109.99,-242.02 1109.99,-242.02 1109.99,-193.98 1109.99,-193.98 1109.99,-187.98 1115.99,-181.98 1121.99,-181.98 1121.99,-181.98 1288.3,-181.98 1288.3,-181.98 1294.3,-181.98 1300.3,-187.98 1300.3,-193.98 1300.3,-193.98 1300.3,-242.02 1300.3,-242.02 1300.3,-248.02 1294.3,-254.02 1288.3,-254.02"/>
+<text xml:space="preserve" text-anchor="start" x="1141.27" y="-211.78" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="1162.27" y="-223.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#f3ead6">Review</text>
+<text xml:space="preserve" text-anchor="start" x="1162.27" y="-200.45" font-family="Archivo" font-size="14.00" fill="#a89d85">show&#45;gate critics</text>
+</g>
+
+<g id="ad0-edge6" class="edge">
+
+<path fill="none" stroke="#d4a94e" stroke-width="2.2" d="M1052.44,-218C1052.44,-218 1098.03,-218 1098.03,-218"/>
+<polygon fill="#d4a94e" stroke="#d4a94e" stroke-width="2.2" points="1098.03,-220.63 1105.53,-218 1098.03,-215.38 1098.03,-220.63"/>
+</g>
+
+<g id="ad0-edge7" class="edge">
+
+<path fill="none" stroke="#d4a94e" stroke-width="2.2" d="M1053.05,-348C1125.97,-348 1204.73,-348 1204.73,-348 1204.73,-348 1204.73,-265.73 1204.73,-265.73"/>
+<polygon fill="#d4a94e" stroke="#d4a94e" stroke-width="2.2" points="1207.36,-265.73 1204.73,-258.23 1202.11,-265.73 1207.36,-265.73"/>
+</g>
+
+<g id="ad0-node9" class="node">
+
+<path fill="#191510" stroke="#d4a94e" stroke-width="2.4" d="M1580.86,-254.02C1580.86,-254.02 1370.3,-254.02 1370.3,-254.02 1364.3,-254.02 1358.3,-248.02 1358.3,-242.02 1358.3,-242.02 1358.3,-193.98 1358.3,-193.98 1358.3,-187.98 1364.3,-181.98 1370.3,-181.98 1370.3,-181.98 1580.86,-181.98 1580.86,-181.98 1586.86,-181.98 1592.86,-187.98 1592.86,-193.98 1592.86,-193.98 1592.86,-242.02 1592.86,-242.02 1592.86,-248.02 1586.86,-254.02 1580.86,-254.02"/>
+<text xml:space="preserve" text-anchor="start" x="1389.58" y="-211.78" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="1410.58" y="-223.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#f3ead6">Ra render</text>
+<text xml:space="preserve" text-anchor="start" x="1410.58" y="-200.45" font-family="Archivo" font-size="14.00" fill="#a89d85">vsl&#45;make · cloned voice</text>
+</g>
+
+<g id="ad0-edge8" class="edge">
+
+<path fill="none" stroke="#e6dcc4" stroke-width="2.2" d="M1301.25,-218C1301.25,-218 1346.7,-218 1346.7,-218"/>
+<polygon fill="#e6dcc4" stroke="#e6dcc4" stroke-width="2.2" points="1346.7,-220.63 1354.2,-218 1346.7,-215.38 1346.7,-220.63"/>
+</g>
+
+<g id="ad0-node12" class="node">
+
+<path fill="#2a1210" stroke="#e0583f" stroke-width="2.6" d="M1580.36,-98.02C1580.36,-98.02 1370.8,-98.02 1370.8,-98.02 1364.8,-98.02 1358.8,-92.02 1358.8,-86.02 1358.8,-86.02 1358.8,-37.98 1358.8,-37.98 1358.8,-31.98 1364.8,-25.98 1370.8,-25.98 1370.8,-25.98 1580.36,-25.98 1580.36,-25.98 1586.36,-25.98 1592.36,-31.98 1592.36,-37.98 1592.36,-37.98 1592.36,-86.02 1592.36,-86.02 1592.36,-92.02 1586.36,-98.02 1580.36,-98.02"/>
+<text xml:space="preserve" text-anchor="start" x="1390.08" y="-55.77" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="1411.08" y="-67.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#ffd6d0">Intro take</text>
+<text xml:space="preserve" text-anchor="start" x="1411.08" y="-44.45" font-family="Archivo" font-size="14.00" fill="#f0a493">vsl&#45;session · OBS</text>
+</g>
+
+<g id="ad0-edge9" class="edge">
+
+<path fill="none" stroke="#e6dcc4" stroke-width="2.2" d="M1204.73,-181.03C1204.73,-134.9 1204.73,-62 1204.73,-62 1204.73,-62 1346.74,-62 1346.74,-62"/>
+<polygon fill="#e6dcc4" stroke="#e6dcc4" stroke-width="2.2" points="1346.74,-64.63 1354.24,-62 1346.74,-59.38 1346.74,-64.63"/>
+</g>
+
+<g id="ad0-node10" class="node">
+
+<path fill="#191510" stroke="#d4a94e" stroke-width="2.4" d="M1908.67,-254.02C1908.67,-254.02 1662.86,-254.02 1662.86,-254.02 1656.86,-254.02 1650.86,-248.02 1650.86,-242.02 1650.86,-242.02 1650.86,-193.98 1650.86,-193.98 1650.86,-187.98 1656.86,-181.98 1662.86,-181.98 1662.86,-181.98 1908.67,-181.98 1908.67,-181.98 1914.67,-181.98 1920.67,-187.98 1920.67,-193.98 1920.67,-193.98 1920.67,-242.02 1920.67,-242.02 1920.67,-248.02 1914.67,-254.02 1908.67,-254.02"/>
+<text xml:space="preserve" text-anchor="start" x="1682.14" y="-211.78" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="1703.14" y="-223.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#f3ead6">Checks + send gate</text>
+<text xml:space="preserve" text-anchor="start" x="1703.14" y="-200.45" font-family="Archivo" font-size="14.00" fill="#a89d85">qa.json · upwork_gate.py</text>
+</g>
+
+<g id="ad0-edge10" class="edge">
+
+<path fill="none" stroke="#e6dcc4" stroke-width="2.2" d="M1593.73,-218C1593.73,-218 1638.95,-218 1638.95,-218"/>
+<polygon fill="#e6dcc4" stroke="#e6dcc4" stroke-width="2.2" points="1638.95,-220.63 1646.45,-218 1638.95,-215.38 1638.95,-220.63"/>
+</g>
+
+<g id="ad0-edge12" class="edge">
+
+<path fill="none" stroke="#d4a94e" stroke-width="2.2" d="M1785.73,-254.95C1785.73,-359.01 1785.73,-646.99 1785.73,-646.99 1785.73,-646.99 1966.91,-646.99 1966.91,-646.99"/>
+<polygon fill="#d4a94e" stroke="#d4a94e" stroke-width="2.2" points="1966.91,-649.62 1974.41,-646.99 1966.91,-644.37 1966.91,-649.62"/>
+</g>
+
+<g id="ad0-node11" class="node">
+
+<path fill="#191510" stroke="#d4a94e" stroke-width="2.4" d="M2197.73,-254.02C2197.73,-254.02 1991.17,-254.02 1991.17,-254.02 1985.17,-254.02 1979.17,-248.02 1979.17,-242.02 1979.17,-242.02 1979.17,-193.98 1979.17,-193.98 1979.17,-187.98 1985.17,-181.98 1991.17,-181.98 1991.17,-181.98 2197.73,-181.98 2197.73,-181.98 2203.73,-181.98 2209.73,-187.98 2209.73,-193.98 2209.73,-193.98 2209.73,-242.02 2209.73,-242.02 2209.73,-248.02 2203.73,-254.02 2197.73,-254.02"/>
+<text xml:space="preserve" text-anchor="start" x="2010.45" y="-211.78" font-family="Archivo" font-size="18.00" fill="#f3ead6"> </text>
+<text xml:space="preserve" text-anchor="start" x="2031.45" y="-223.4" font-family="Archivo" font-weight="bold" font-size="18.00" fill="#f3ead6">Eagle Eye</text>
+<text xml:space="preserve" text-anchor="start" x="2031.45" y="-200.45" font-family="Archivo" font-size="14.00" fill="#a89d85">/rest/events facts</text>
+</g>
+
+<g id="ad0-edge13" class="edge">
+
+<path fill="none" stroke="#7a705c" stroke-width="2.2" stroke-dasharray="5,2" d="M1921.61,-218C1921.61,-218 1967.52,-218 1967.52,-218"/>
+<polygon fill="#7a705c" stroke="#7a705c" stroke-width="2.2" points="1967.52,-220.63 1975.02,-218 1967.52,-215.38 1967.52,-220.63"/>
+</g>
+
+<g id="ad0-edge11" class="edge">
+
+<path fill="none" stroke="#e6dcc4" stroke-width="2.2" d="M1593.28,-62C1681.02,-62 1785.73,-62 1785.73,-62 1785.73,-62 1785.73,-170.2 1785.73,-170.2"/>
+<polygon fill="#e6dcc4" stroke="#e6dcc4" stroke-width="2.2" points="1783.11,-170.2 1785.73,-177.7 1788.36,-170.2 1783.11,-170.2"/>
+</g>
+<g class="ad-labels"><rect class="ad-kl" data-c="upw" x="13.0" y="-737.5" width="131.4" height="19.5" rx="3" fill="#13110d"/><text xml:space="preserve" text-anchor="start" x="16.0" y="-722.8" font-family="Archivo" font-weight="bold" font-size="16.00" fill="#d4a94e">UPWORK · cloud</text><rect class="ad-kl" data-c="ra" x="410.6" y="-593.5" width="176.2" height="19.5" rx="3" fill="#13110d"/><text xml:space="preserve" text-anchor="start" x="413.6" y="-578.8" font-family="Archivo" font-weight="bold" font-size="16.00" fill="#d4a94e">RA · 100.127.249.81</text><rect class="ad-kl" data-c="hunt" x="405.5" y="-481.6" width="232.8" height="16.5" rx="3" fill="#13110d"/><text xml:space="preserve" text-anchor="middle" x="521.9" y="-469.2" font-family="Archivo" font-size="13.50" fill="#e6dcc4">oneshot&#45;hunt.service · hunt.py</text><rect class="ad-kl" data-c="tools" x="795.3" y="-546.6" width="217.7" height="16.5" rx="3" fill="#13110d"/><text xml:space="preserve" text-anchor="middle" x="904.2" y="-534.2" font-family="Archivo" font-size="13.50" fill="#e6dcc4">knowledge _tools · agent&#45;run</text><rect class="ad-kl" data-c="ee" x="1966.8" y="-286.6" width="142.1" height="16.5" rx="3" fill="#13110d"/><text xml:space="preserve" text-anchor="middle" x="2037.8" y="-274.2" font-family="Archivo" font-size="13.50" fill="#e6dcc4">eagle&#45;server :8798</text><rect class="ad-kl" data-c="eth" x="1345.8" y="-140.5" width="167.3" height="19.5" rx="3" fill="#13110d"/><text xml:space="preserve" text-anchor="start" x="1348.8" y="-125.8" font-family="Archivo" font-weight="bold" font-size="16.00" fill="#d4a94e">ETH LAPTOP · Tyler</text></g><svg class="ad-icon" x="39.0" y="-671.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a94e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><g class="ad-pill"><rect x="203.6" y="-706.0" width="62" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="234.6" y="-691.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">✓ live</text></g><svg class="ad-icon" x="334.6" y="-425.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a94e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4"/><path d="M17 12h4"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg><g class="ad-pill"><rect x="422.6" y="-460.0" width="62" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="453.6" y="-445.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">✓ live</text></g><svg class="ad-icon" x="1991.7" y="-671.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a94e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><g class="ad-pill"><rect x="2150.2" y="-706.0" width="62" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="2181.2" y="-691.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">✓ live</text></g><svg class="ad-icon" x="553.6" y="-425.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a94e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><path d="M8 16h.01"/><path d="M16 16h.01"/></svg><g class="ad-pill"><rect x="693.4" y="-460.0" width="62" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="724.4" y="-445.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">✓ live</text></g><svg class="ad-icon" x="824.9" y="-230.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a94e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg><g class="ad-pill"><rect x="991.5" y="-265.0" width="62" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="1022.5" y="-250.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">✓ live</text></g><svg class="ad-icon" x="824.4" y="-360.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a94e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20"/><path d="M6 4v4"/></svg><g class="ad-pill"><rect x="992.0" y="-395.0" width="62" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="1023.0" y="-380.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">✓ live</text></g><svg class="ad-icon" x="824.9" y="-490.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a94e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></svg><g class="ad-pill"><rect x="951.5" y="-525.0" width="102" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="1002.5" y="-510.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">0 real runs</text></g><g class="ad-badge"><rect x="921.5" y="-525.0" width="22" height="22" rx="11" fill="#e0583f"/><text x="932.5" y="-509.6" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="13" fill="#0a0907">1</text></g><svg class="ad-icon" x="1123.0" y="-230.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a94e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><g class="ad-pill"><rect x="1240.3" y="-265.0" width="62" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="1271.3" y="-250.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">✓ live</text></g><g class="ad-badge"><rect x="1210.3" y="-265.0" width="22" height="22" rx="11" fill="#e0583f"/><text x="1221.3" y="-249.6" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="13" fill="#0a0907">2</text></g><svg class="ad-icon" x="1371.3" y="-230.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a94e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg><g class="ad-pill"><rect x="1532.9" y="-265.0" width="62" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="1563.9" y="-250.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">✓ live</text></g><svg class="ad-icon" x="1371.8" y="-74.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e0583f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><g class="ad-pill"><rect x="1484.4" y="-109.0" width="110" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="1539.4" y="-94.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">0 good takes</text></g><g class="ad-badge"><rect x="1454.4" y="-109.0" width="22" height="22" rx="11" fill="#e0583f"/><text x="1465.4" y="-93.6" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="13" fill="#0a0907">5</text></g><svg class="ad-icon" x="1663.9" y="-230.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a94e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><g class="ad-pill"><rect x="1860.7" y="-265.0" width="62" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="1891.7" y="-250.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">✓ live</text></g><g class="ad-badge"><rect x="1830.7" y="-265.0" width="22" height="22" rx="11" fill="#e0583f"/><text x="1841.7" y="-249.6" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="13" fill="#0a0907">3</text></g><svg class="ad-icon" x="1992.2" y="-230.0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a94e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg><g class="ad-pill"><rect x="2101.7" y="-265.0" width="110" height="20" rx="10" fill="#0a0907" stroke="#d4a94e" stroke-width="1.4"/><text x="2156.7" y="-250.5" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" fill="#f0d28a">0 live sends</text></g><g class="ad-badge"><rect x="2071.7" y="-265.0" width="22" height="22" rx="11" fill="#e0583f"/><text x="2082.7" y="-249.6" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="13" fill="#0a0907">4</text></g><g class="ad-elabels"></g></g>
+</svg>
+</figure><p class="ad-hint">scroll the diagram sideways →</p><table class="ad-faults"><tr><td><b style="display:inline-block;min-width:22px;height:22px;border-radius:11px;background:#e0583f;color:#0a0907;font:700 12px/22px JetBrains Mono,monospace;text-align:center">1</b></td><td><b>oneshot_runner</b> — the #16515 runner (MVP + D2 + Horus loop) has never run a real Upwork post; 2350 was built by hunt.py + hand steps</td><td class="fx">#16515</td></tr><tr><td><b style="display:inline-block;min-width:22px;height:22px;border-radius:11px;background:#e0583f;color:#0a0907;font:700 12px/22px JetBrains Mono,monospace;text-align:center">2</b></td><td><b>Review</b> — critics scored the 2350 demo 6/6/6 (fail); the send went out on an Architect waiver</td><td class="fx">#16868</td></tr><tr><td><b style="display:inline-block;min-width:22px;height:22px;border-radius:11px;background:#e0583f;color:#0a0907;font:700 12px/22px JetBrains Mono,monospace;text-align:center">3</b></td><td><b>Checks + send gate</b> — contract.py (laptop capture, no Ra render) runs at build only, not at send; the sent B2 was a Ra render</td><td class="fx">#16893</td></tr><tr><td><b style="display:inline-block;min-width:22px;height:22px;border-radius:11px;background:#e0583f;color:#0a0907;font:700 12px/22px JetBrains Mono,monospace;text-align:center">4</b></td><td><b>Eagle Eye</b> — event push shipped after the only send; no live send has moved a card yet</td><td class="fx">#16882</td></tr><tr><td><b style="display:inline-block;min-width:22px;height:22px;border-radius:11px;background:#e0583f;color:#0a0907;font:700 12px/22px JetBrains Mono,monospace;text-align:center">5</b></td><td><b>Intro take</b> — 6 laptop takes 11-21/22, all RE-RECORD; no laptop take has ever been sent</td><td class="fx">#16887</td></tr></table></section><footer class="ad-foot">Rendered by archdiagram.py (Graphviz dot, fleet-doctrine skill architecture-diagram) from model.yaml</footer></div>
+</div>
+  <p class="mono">Rendered by archdiagram.py (Graphviz dot, fleet-doctrine architecture-diagram) from <a href="model.yaml">model.yaml</a>. <a href="diagram.html">Open full screen</a>.</p>
+
+  <h2 id="onepager">How it works, on one page</h2>
+  <div class="onepager">
+    <p><b>Takes in:</b> one Upwork job post that passes the fit filter. <b>Produces:</b> a package for that post (speaker script, architecture diagram page, working MVP page on Ra, proposal letter), then a ~100 s video attached as an MP4 to the proposal.</p>
+    <p><b>Steps, who does each, time on the last real job</b> (2350, 11-21, MT):</p>
+    <ol>
+      <li><b>Find.</b> <code>live_refresh.py</code> polls the Upwork desk feed and dev@ alerts every 120 s. Posted 5:26, found 5:49 PM: 23 min.</li>
+      <li><b>Fit filter.</b> <code>hunt.py</code>: the fit rule, the full post read in the desk Chrome, a Claude Haiku qualify call. 2 min.</li>
+      <li><b>Package build.</b> <code>hunt.py</code> runs Claude Opus once: script, diagram, demo page, run sheet, letter. 5 min (5:58 PM).</li>
+      <li><b>MVP and rewrite.</b> An agent session by hand: <code>mvp/config.json</code> → <code>oneshot-deploy</code> → served at <code>:8450/hunts/&lt;slug&gt;/mvp/</code>; diagram and script rewritten for the client's stack. 6:54 to 8:11 PM.</li>
+      <li><b>Video.</b> <code>vsl-make</code> on Ra: cloned narration, real-Chrome render, Tyler's face intro composited. 7:09 to 9:23 PM, five cuts.</li>
+      <li><b>Review.</b> Show-gate critics failed it (6/6/6); Tyler watched B2 and said send; the Architect waived the critics for that one video. 9:31 to 10:33 PM.</li>
+      <li><b>Send.</b> The upwork agent's <code>proposals.py</code> through <code>upwork_gate.py</code>, MP4 attached, $10/h, 22 connects. 10:37 PM.</li>
+      <li><b>Eagle Eye.</b> The card shows Posted → One-shot built → Recorded → VSL proposal sent (filled in after the fact; the live event push shipped later that night).</li>
+    </ol>
+    <p><b>Found to sent: 4 h 48 m.</b> Tyler's part: one face intro and one look at B2.</p>
+    <p><b>Where it fails:</b> the laptop take (0 usable of 6), so every sent video is the Ra render the VSL contract now forbids; the critics fail the demo and a waiver stands in; the first package misses the client's stack, so everything after it is redone; Ra renders one video at a time on CPU.</p>
+    <p><b>What proves it worked:</b> the ledger's <code>proposal_sent</code> row (proposal 2124376726426906625, 10:37:53 PM), <code>vsl-v3-B2-qa.json</code> with every check true, the MVP answering 200 at its Ra URL, and the Eagle Eye timeline on the card.</p>
+  </div>
+
+  <h2>Each artifact, how it is made</h2>
+  <p class="lede">Click one open. Each shows inputs → steps → who or what does each step → output → measured time → where it fails.</p>
+
+  <details class="art" id="script" open>
+    <summary>1 · The speaker script <span class="pill live">✓ live</span><span class="t">5 min inside the build · rewrite by hand</span></summary>
+    <div class="body"><dl class="kv">
+      <dt>Inputs</dt><dd>The full post (<code>post.md</code>, read by <code>read_post.py</code> in the Upwork desk Chrome); the qualify verdict (kind, task, the client's own words); reference scripts (<code>net/work/vsl/ai-automation/tyler-script.md</code>, <code>python-data-pipeline</code>); the rules in <code>script_check.py</code>; for the video cut, the Upwork VSL contract <code>net/work/vsl/contract/upwork.yaml</code> (line 1 says "my AI voice", diagram then MVP, one unconditional close, the never-spoken list, 75-90 s body).</dd>
+      <dt>Steps</dt><dd><ol>
+        <li><code>hunt.py</code> build → <code>claude -p --model opus</code> with <code>prompts/build.md</code> writes <code>script.md</code>, <code>tyler-script.md</code> (spoken lines + <code>[horus]</code> screen cues), <code>runsheet.md</code>, <code>proposal.md</code>.</li>
+        <li><code>hunt.py</code> runs <code>script_check.py</code> (client-first: their phrases spoken, you:I ≥ 2:1, one closing line, no price, no link); a failure goes back to the model.</li>
+        <li>For the video: an agent session rewrites <code>tyler-script.md</code> to the Upwork contract; <code>vsl-make</code> step <i>package</i> checks it with <code>template.py</code> → <code>contract.py</code> and refuses a break by name.</li>
+        <li><code>cues.py</code> turns it into <code>take.json</code> + <code>prompter.md</code> (Vizier's prompter text).</li>
+      </ol></dd>
+      <dt>Who</dt><dd>Claude Opus via <code>oneshot-hunt.service</code> (unattended) for v1; an agent session for the rewrite. Nobody else reviews the words; Tyler does not edit them.</dd>
+      <dt>Output</dt><dd><code>hunts/upwork/&lt;slug&gt;/tyler-script.md</code> → prompter on Vizier.</dd>
+      <dt>Time</dt><dd>v1: inside the 5 min build (5:53 → 5:58 PM). v3 rewrite: finished 8:11 PM, not logged on its own.</dd>
+      <dt>Fails</dt><dd>v1 was generic (a "weekly report" example) and missed the post's Eagle/CAD/embedded skills; it was rewritten after two videos had been cut.</dd>
+    </dl></div>
+  </details>
+
+  <details class="art" id="arch">
+    <summary>2 · The architecture diagram <span class="pill live">✓ live</span><span class="t">inside the build · re-render 1 min</span></summary>
+    <div class="body"><dl class="kv">
+      <dt>Inputs</dt><dd><code>post.md</code> + the qualify task; the model format of <code>net/work/vsl/ai-automation/architecture.yaml</code>.</dd>
+      <dt>Steps</dt><dd><ol>
+        <li>Opus writes <code>architecture.yaml</code>: 6-12 boxes, their stack named as theirs, the build named as "my recommendation", one request walked through as beats.</li>
+        <li><code>_infra/diagram-kit/animate.py architecture.yaml --check</code> lays it out with Graphviz dot and writes <code>architecture.html</code> (stepped, beat by beat), <code>.svg</code>, <code>.png</code>. The check fails on any edge crossing or overflow at 1920 and 390 px.</li>
+        <li><code>hunt.py</code> screenshots it at desktop and phone (<code>shoot.mjs</code>) into <code>evidence/</code>.</li>
+      </ol></dd>
+      <dt>Who</dt><dd>Claude Opus (model) + Graphviz (layout, deterministic).</dd>
+      <dt>Output</dt><dd><code>:8450/hunts/&lt;slug&gt;/demo/architecture/architecture.html</code> (2350 and 5998 both answer 200).</dd>
+      <dt>Time</dt><dd>Inside the 5 min build; the v3 rewrite re-rendered 7:42 → 7:43 PM.</dd>
+      <dt>Fails</dt><dd>First pass not specific to the client's stack. The D2 diagram path in <code>oneshot_runner.py</code> (#16515) did not make either job's diagram.</dd>
+    </dl></div>
+  </details>
+
+  <details class="art" id="mvp">
+    <summary>3 · The MVP (working app) <span class="pill live">✓ live on 2350</span><span class="t">~50 min, by hand</span></summary>
+    <div class="body"><dl class="kv">
+      <dt>Inputs</dt><dd><code>post.md</code>; <code>mvp/config.json</code> (title, KPIs, workflow steps, queue items with pre-written AI outputs, ask chips, log) written from the post's words; the template <code>net/work/_tools/oneshot-mvp/template</code> (React/Vite, shadcn, Tremor).</dd>
+      <dt>Steps</dt><dd><ol>
+        <li>An agent session writes <code>config.json</code> (no generator does this today).</li>
+        <li><code>vsl-make</code> step <i>mvp</i> runs <code>oneshot-deploy --no-review</code> (Vite build) and copies the build to <code>eagle-eye-spike/public/hunts/&lt;slug&gt;/mvp/</code>. <code>ra_publish.py</code> is the same publish for the runner path.</li>
+        <li><code>steps.json</code> scripts the clicks the video makes (run workflow, open queue item, approve, log, ask).</li>
+      </ol></dd>
+      <dt>Output</dt><dd><a href="/hunts/up-ai-engineer-for-workflow-solutions-2350/mvp/" target="_blank">/hunts/up-ai-engineer-for-workflow-solutions-2350/mvp/</a> (200 now).</dd>
+      <dt>"Live" means</dt><dd>Served from Ra over the tailnet and answering 200. The AI outputs are pre-written text replayed as a stream: no model call, no keys. It is not on the public internet (the Cloudflare preview needs the token that sits on nova).</dd>
+      <dt>Review</dt><dd>The WebKit pre-review (<code>prereview.cjs</code>, every button clicked) was skipped (<code>--no-review</code>). The show-gate critics scored the demo 6/6/6.</dd>
+      <dt>Time</dt><dd>6:54 PM (<code>mvp/post.json</code>) → 7:44 PM (config + build): ~50 min.</dd>
+      <dt>Fails</dt><dd>5998 has no MVP (404), only the diagram page.</dd>
+    </dl></div>
+  </details>
+
+  <details class="art" id="take">
+    <summary>4 · The intro take and the final video <span class="pill missing">laptop: 0 good takes</span><span class="pill live">Ra render ✓</span><span class="t">2 h 14 m on Ra</span></summary>
+    <div class="body"><dl class="kv">
+      <dt>Laptop path (the contract's)</dt><dd><ol>
+        <li><code>stage.sh push</code> copies <code>take.json</code> + <code>prompter.md</code> to <code>C:\vsl\queue</code>.</li>
+        <li><code>vsl-session.ps1</code> (scheduled task) opens a full-screen Chrome with the tabs, the script on Vizier, and OBS over obs-websocket.</li>
+        <li>"Eagle, start recording" → <code>stage.sh do next</code>; Tyler's intro; <code>do handoff</code>; an intro-only take ends by itself at the script's end. Recording counts only while OBS's output bytes grow.</li>
+        <li><code>stage.sh pull</code> brings the file to <code>/srv/vsl</code>; the verdict watcher (#16669) writes a verdict.</li>
+      </ol></dd>
+      <dt>Measured</dt><dd>6 laptop takes on 11-21/22, all RE-RECORD ("no script matches the transcript"); two are 22 KB (black, silent). None sent.</dd>
+      <dt>Ra path (what was sent)</dt><dd><ol>
+        <li><code>cues.py</code> → <code>take.json</code>.</li>
+        <li><code>voice/clone.py gen</code>: Tyler's cloned voice on CPU, ~1-2 min per line (first pass 6:03 → 6:24 PM; a pronunciation re-voice 8:12 → 8:54 PM).</li>
+        <li><code>proof.py</code>: real Chrome on Xvfb, human cursor, every line's click on the voice's clock.</li>
+        <li><code>jarvis.py</code>: Tyler's ~20 s face intro, then the gold orb card while the voice walks the diagram and the MVP (variant B2).</li>
+        <li>QA on the file → <code>vsl-v3-B2-qa.json</code>: length 90-115 s (102.6), intro 10-21 s (19.9), audio, no black, phone-playable, diagram first, cards clear. All true.</li>
+      </ol></dd>
+      <dt>Contract checks</dt><dd><code>template.py</code> on the script and <code>qa_file</code> on the MP4, both inside <code>vsl-make</code>. The contract's "laptop capture only" rule is not checked anywhere on the send path.</dd>
+      <dt>Time</dt><dd>First cut 7:09 PM → B2 9:23 PM: 2 h 14 m.</dd>
+    </dl></div>
+  </details>
+
+  <details class="art" id="send">
+    <summary>5 · The proposal send <span class="pill live">✓ live, once</span><span class="t">66 min recorded → sent</span></summary>
+    <div class="body"><dl class="kv">
+      <dt>Inputs</dt><dd><code>proposal.md</code> (from the build, then the v3B draft), the MP4 (B2 copied to the send folder), the job's <code>stage.json</code>.</dd>
+      <dt>Steps</dt><dd><ol>
+        <li>Ledger <code>vsl_recorded</code> row (9:31 PM).</li>
+        <li><code>upwork_gate.py check</code>: a demo with a passing critic receipt (failed, so the Architect waiver bound to the video's sha256 stood in, #16868), the video recorded and on disk, the public-copy check, the letter says the video is attached.</li>
+        <li><code>proposals.py sent</code> by the upwork agent in the desk-upwork Chrome → ledger <code>proposal_sent</code>.</li>
+        <li>Eagle Eye: <code>eagle_emit.py</code> → <code>POST /rest/events</code> moves the card forward (shipped after this send; 0 live sends through it yet).</li>
+      </ol></dd>
+      <dt>Output</dt><dd>Upwork proposal 2124376726426906625: $10/h, 22 connects, arm F (custom demo + VSL).</dd>
+      <dt>Time</dt><dd>Recorded 9:31 PM → waiver 10:33 PM → sent 10:37:53 PM: 66 min.</dd>
+      <dt>Fails</dt><dd>Without the waiver the gate refuses (the critics fail the demo).</dd>
+    </dl></div>
+  </details>
+
+  <h2 id="run">The 2350 run, minute by minute</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Time (MT, 11-21)</th><th>What happened</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td class="n">5:26 PM</td><td>Posted on Upwork</td><td class="mono">Eagle Eye timeline</td></tr>
+      <tr><td class="n">5:49 PM</td><td>Found by the Upwork desk feed (23 min lag)</td><td class="mono">foundAt</td></tr>
+      <tr><td class="n">5:51 → 5:58 PM</td><td>Post read, build started, package READY (4.1 min build)</td><td class="mono">hunt.log</td></tr>
+      <tr><td class="n">6:03 → 6:24 PM</td><td>First cloned narration</td><td class="mono">voice/takes gen.log</td></tr>
+      <tr><td class="n">6:54 → 7:44 PM</td><td>MVP config written, built, published</td><td class="mono">mvp/ file times</td></tr>
+      <tr><td class="n">7:09 / 7:32 PM</td><td>Video cuts 1 and 2 (Ra)</td><td class="mono">vsl.mp4, vsl-v2.mp4</td></tr>
+      <tr><td class="n">7:42 PM</td><td>Diagram rewritten for their stack (v3)</td><td class="mono">architecture.yaml</td></tr>
+      <tr><td class="n">8:03 / 8:06 PM</td><td>v3 A and B cuts</td><td class="mono">vsl-v3-qa.json</td></tr>
+      <tr><td class="n">8:11 → 8:54 PM</td><td>Script fix + pronunciation re-voice</td><td class="mono">tyler-script.md, redo2.log</td></tr>
+      <tr><td class="n">9:23 PM</td><td>B2 (face intro + orb) passes QA</td><td class="mono">vsl-v3-B2-qa.json</td></tr>
+      <tr><td class="n">9:31 PM</td><td>vsl_recorded</td><td class="mono">ledger</td></tr>
+      <tr><td class="n">10:33 PM</td><td>Architect waiver for that video</td><td class="mono">upwork-waivers</td></tr>
+      <tr><td class="n">10:37 PM</td><td>Proposal sent with MP4</td><td class="mono">ledger proposal_sent</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="gaps">What must be true before it can be trusted</h2>
+  <div class="gap"><b class="n">1</b><div><b>A checked laptop take.</b> One intro take recorded on the laptop, QA'd and sent. Today 0 of 6 are usable, and the contract forbids the Ra render that was sent.<div class="own">Owner: eagle (laptop) · #16887, #16846</div></div></div>
+  <div class="gap"><b class="n">2</b><div><b>Contract checked at send.</b> <code>upwork_gate.py</code> does not call <code>contract.py</code>; nothing stops a Ra-rendered video.<div class="own">Owner: upwork agent · #16893 (contract); no issue for the send-path check yet</div></div></div>
+  <div class="gap"><b class="n">3</b><div><b>One builder, no hand steps.</b> <code>hunt.py</code> built both packages; the MVP config and the stack-specific rewrite were done by hand; the #16515 runner (MVP + D2 + Horus loop) has 0 real Upwork runs, and its two test runs sit in review since 11-19.<div class="own">Owner: Architect · #16515, #16643</div></div></div>
+  <div class="gap"><b class="n">4</b><div><b>A review that passes on its own.</b> The critics failed the 2350 demo and a waiver stood in.<div class="own">Owner: Architect · #16868, #15018</div></div></div>
+  <div class="gap"><b class="n">5</b><div><b>Event-driven state proven on a live send.</b> The ledger → Eagle Eye push shipped after the only send.<div class="own">Owner: eagle-eye · #16882</div></div></div>
+  <div class="gap"><b class="n">6</b><div><b>Each step logs its own time.</b> The times above are read from file times; no step records its duration, and the OCC one-shots feed has not been written since 11-19.<div class="own">Owner: Architect · #16493</div></div></div>
+  <div class="gap"><b class="n">7</b><div><b>One copy of takeflow.</b> <code>_shots/stream-vsl/takeflow</code> still carries its own <code>templates/upwork.yaml</code> beside the knowledge <code>net/work/vsl/takeflow</code> + contract.<div class="own">Owner: Architect · no issue yet</div></div></div>
+
+  <footer>Measured 2026-11-22 ~1:30 AM MT from the code (knowledge origin/main 2a898e2, hunts/oneshots/agent), the oneshot-hunt log, the Upwork ledger, /srv/vsl/verdicts, the 2350 and 5998 package folders and the Eagle Eye feed. Diagram source: <a href="model.yaml">model.yaml</a>.</footer>
+</main>
+</body>
+</html>
