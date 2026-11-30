@@ -4,9 +4,10 @@ After=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/dev/eagle-eye/packages/core
+# this repo's main, kept by the deploy automation (never edited by hand): a merge under packages/core restarts this unit
+WorkingDirectory=/srv/eagle-eye-app/packages/core
 Environment=EE_DATA=/srv/eagle-eye/data EE_CONFIG=/srv/eagle-eye/config
-ExecStart=/bin/bash %h/dev/eagle-eye/packages/core/push-kv.sh
+ExecStart=/bin/bash /srv/eagle-eye-app/packages/core/push-kv.sh
 Restart=always
 RestartSec=10
 

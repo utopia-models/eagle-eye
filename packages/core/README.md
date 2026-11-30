@@ -3,7 +3,8 @@
 > **Home: `packages/core` of utopia-models/eagle-eye** (moved out of knowledge `net/work/_tools/eagle-eye`, knowledge#19365). Per-deployment
 > config (people, sender, mailboxes, prospect logos and stills) is the private overlay `utopia-models/eagle-eye-utopia`, checked out at
 > `$EE_CONFIG` (`/srv/eagle-eye/config`; read through `eeconf.py`); runtime data is `$EE_DATA` (`/srv/eagle-eye/data`), never git. The feed on Ra
-> runs from a clone of this repo: `bash packages/core/install.sh`. Code that reads knowledge's data stores finds the checkout at `$EAGLE_KB`.
+> runs from `/srv/eagle-eye-app`, a checkout of this repo's main: a merge under `packages/core` is live within 5 minutes (the
+> deploy automation pulls, restarts the unit and files a board task if it does not stay up). Code that reads knowledge's data stores finds the checkout at `$EAGLE_KB`.
 
 The numbers behind https://eagle.utopiamodels.ai: every Hunt's `{sent, answered}` and every Roost's rows, measured
 live from the stores, or an honest empty state that names the store. Spec: `net/work/specs/eagle-eye-data/spec.md`.
@@ -11,9 +12,9 @@ live from the stores, or an honest empty state that names the store. Spec: `net/
 | file | runs where | what |
 |---|---|---|
 | `feed.py` | novaserver, as horus (piped over ssh) | reads the stores read-only, prints one JSON object; `--self-test` is offline |
-| `refresh-data.py` | Ra, `~horus/dev/eagle-eye` | runs `feed.py` over ssh, writes `data.json` + `cold-apps.json` atomically; a failed measure writes nothing |
-| `push-kv.sh` | Ra, unit `eagle-eye-feed.service` (horus `--user`, lingering) | every 30 s: measure, then PUT `data` + `cold-apps` + `lanes` into KV `eagle-eye-data` |
-| `install.sh` | novaserver | copies the three files + the unit to Ra and restarts it |
+| `refresh-data.py` | Ra, `/srv/eagle-eye-app` | runs `feed.py` over ssh, writes `data.json` + `cold-apps.json` atomically; a failed measure writes nothing |
+| `push-kv.sh` | Ra, unit `eagle-eye-feed.service` (eagle `--user`, lingering) | every 30 s: measure, then PUT `data` + `cold-apps` + `lanes` into KV `eagle-eye-data` |
+| `install.sh` | novaserver | updates the feed's config overlay on Ra and restarts it (code and unit deploy on merge) |
 | `deploy-worker.py` | novaserver | puts named page files (e.g. `/home-v2c.js`) into the LIVE `eagle-eye` Worker, keeping every other asset, the handler and the KV binding (knowledge#13174) |
 | `v2_layout.py` · `oss_build.py` | novaserver | live `home-live.js` → the v2 page (`/v2.html`) → the open-source build (knowledge#13617) |
 | `lane.html` · `lane_page.py` | novaserver | the lane pages `/hunt/<key>`, `/roost/<key>`: last 24 h, by company, target tiers, from `/lanes.json` (KV `lanes`, `feed.py` `lanes_detail`) (knowledge#13617) |
