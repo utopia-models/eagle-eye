@@ -15,7 +15,20 @@ export type RoostRow = {
   id: string; kind: "item" | "roost"; name: string; company: string | null; type: string; origin: string | null;
   status: string; next: NextStep | null; last: { said: string | null; at: string | null; channel: string | null } | null;
   itemId: string | null; roostId: string | null;
+  // the PEOPLE model (card 11-30): lifecycle + relationship live on the person; opportunities are the paid offers
+  lifecycle: Lifecycle; relationship: string | null; notes: string | null; opportunities: Opportunity[];
 };
+export type Lifecycle = "roost" | "engaged" | "customer" | "advocate";
+export type Opportunity = { id: string; offer: string; stage: string; amountCents: number | null };
+/** Roosts view = roost + engaged; Clients view = customer + advocate. One list, two filters. */
+export const VIEW_OF: Record<Lifecycle, "roosts" | "clients"> = { roost: "roosts", engaged: "roosts", customer: "clients", advocate: "clients" };
+const LIFECYCLES = ["roost", "engaged", "customer", "advocate"];
+/** A stored lifecycle wins; otherwise a client roost is a customer, any other roost row is engaged, an unroosted replier is a roost. */
+export function lifecycleOf(stored: string | null | undefined, kind: "item" | "roost", roostKind?: string | null): Lifecycle {
+  if (stored && LIFECYCLES.includes(stored)) return stored as Lifecycle;
+  if (kind === "roost") return roostKind === "client" ? "customer" : "engaged";
+  return "roost";
+}
 
 export function short(s: string | null | undefined, n = 90) {
   if (!s) return null;
@@ -52,8 +65,13 @@ export async function roostRows(tx: Tx): Promise<RoostRow[]> {
   const lastOut = async (col: "item_id" | "roost_id") => new Map((await tx.query(`select ${col} as k, max(sent_at) as at from touches
       where ${col} is not null and status = 'sent' group by ${col}`)).rows.map(r => [r.k, r.at as Date]));
 
+  const opps = new Map<string, Opportunity[]>();
+  for (const o of (await tx.query(`select id, person_id, offer, stage, amount_cents from opportunities where deleted_at is null order by created_at`)).rows)
+    opps.set(o.person_id, [...(opps.get(o.person_id) ?? []), { id: o.id, offer: o.offer, stage: o.stage, amountCents: o.amount_cents == null ? null : Number(o.amount_cents) }]);
+
   const out: RoostRow[] = [];
   const items = (await tx.query(`select i.id, i.target, i.hunt_type, i.reply_status, i.stage, i.backend_agent, p.full_name, c.name as company,
+        p.id as person_id, p.lifecycle, p.relationship, p.notes,
         (select outcome from replies r where r.item_id = i.id and r.outcome is not null order by received_at desc limit 1) as outcome
       from hunt_items i left join people p on p.id = i.person_id left join companies c on c.id = i.company_id
       where i.deleted_at is null and i.roost_id is null and i.reply_status in ('replied','booked','won')`)).rows
@@ -63,10 +81,12 @@ export async function roostRows(tx: Tx): Promise<RoostRow[]> {
     const said = iSaid.get(i.id), inn = iIn.get(i.id);
     out.push({ id: i.id, kind: "item", name: i.full_name || i.target, company: i.company || (i.full_name ? i.target : null), type: i.hunt_type, origin: i.hunt_type,
       status: i.reply_status, itemId: i.id, roostId: null,
+      lifecycle: lifecycleOf(i.lifecycle, "item"), relationship: i.relationship ?? null, notes: i.notes ?? null, opportunities: opps.get(i.person_id) ?? [],
       next: stepOf.get(i.id) ?? deriveNext({ replyStatus: i.reply_status, lastIn: inn?.at ?? null, lastOut: iOut.get(i.id) ?? null, owner: i.backend_agent || "eagle" }),
       last: { said: short(said?.body), at: iso(said?.received_at ?? inn?.at), channel: said?.channel ?? inn?.channel ?? null } });
   }
-  const roosts = (await tx.query(`select r.id, r.kind, r.stage, r.origin, r.status, p.full_name, c.name as company
+  const roosts = (await tx.query(`select r.id, r.kind, r.stage, r.origin, r.status, p.full_name, c.name as company,
+        p.id as person_id, p.lifecycle, p.relationship, coalesce(p.notes, r.notes) as notes
       from roosts r left join people p on p.id = r.person_id left join companies c on c.id = r.company_id where r.deleted_at is null`)).rows;
   const rSaid = await lastSaid("roost_id"), rIn = await lastIn("roost_id"), rOut = await lastOut("roost_id");
   for (const r of roosts) {
@@ -74,6 +94,7 @@ export async function roostRows(tx: Tx): Promise<RoostRow[]> {
     const owner = r.origin === "upwork" ? "upwork" : "tyler";
     out.push({ id: r.id, kind: "roost", name: r.full_name || r.company, company: r.full_name ? r.company : null, type: r.kind, origin: r.origin,
       status: String(r.stage || r.status).split(":")[0], itemId: null, roostId: r.id,
+      lifecycle: lifecycleOf(r.lifecycle, "roost", r.kind), relationship: r.relationship ?? r.kind, notes: r.notes ?? null, opportunities: opps.get(r.person_id) ?? [],
       next: stepOf.get(r.id) ?? deriveNext({ replyStatus: "replied", lastIn: inn?.at ?? null, lastOut: rOut.get(r.id) ?? null, owner }),
       last: said || inn ? { said: short(said?.body), at: iso(said?.received_at ?? inn?.at), channel: said?.channel ?? inn?.channel ?? null } : null });
   }

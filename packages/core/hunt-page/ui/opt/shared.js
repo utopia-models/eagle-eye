@@ -285,8 +285,10 @@ const EE = (() => {
 
   // one controller for all three options: tabs, filters, popovers, open/close, ask
   function app(o) {
-    let view = location.hash.includes("roosts") ? "roosts" : "hunts", rowEl = null;
-    const rowsFor = () => view === "hunts" ? DATA.rows.filter(match) : DATA.roosts;
+    let view = /roosts|people|clients/.test(location.hash) ? "roosts" : "hunts", rowEl = null;
+    if (window.EERoosts) EERoosts.setView(/clients/.test(location.hash) ? "clients" : /roosts/.test(location.hash) ? "roosts" : "all");   // People: one list, two filtered views (card 11-30)
+    const people = () => window.EERoosts ? EERoosts.shown(DATA.roosts) : DATA.roosts;
+    const rowsFor = () => view === "hunts" ? DATA.rows.filter(match) : people();
     const find = id => DATA.rows.concat(DATA.roosts).find(r => r.id === id);
     function paint(anim) {
       document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === view));
@@ -297,7 +299,7 @@ const EE = (() => {
     function open(id, el) {
       const r = find(id); if (!r) return;
       rowEl = el || o.list.querySelector(`[data-row="${id}"]`);
-      const list = view === "hunts" ? DATA.rows.filter(match) : DATA.roosts;
+      const list = view === "hunts" ? DATA.rows.filter(match) : people();
       o.page.innerHTML = o.renderDetail(r, {view, idx: list.findIndex(x => x.id === id) + 1, n: list.length, prev: list[list.findIndex(x => x.id === id) - 1]?.id, next: list[list.findIndex(x => x.id === id) + 1]?.id});
       openFrom(rowEl, o.page);
       history.replaceState(null, "", "#" + view + "/" + id);
@@ -306,6 +308,8 @@ const EE = (() => {
     document.addEventListener("click", e => {
       const t = e.target.closest("[data-tab]");
       if (t) { view = t.dataset.tab; close(o.page, null); history.replaceState(null, "", "#" + view); paint(true); return; }
+      const pf = e.target.closest("[data-pf]");
+      if (pf && window.EERoosts) { EERoosts.setView(pf.dataset.pf); history.replaceState(null, "", "#" + (pf.dataset.pf === "all" ? "people" : pf.dataset.pf)); paint(true); return; }
       const pop = e.target.closest("[data-pop]");
       document.querySelectorAll("[data-popbody]").forEach(b => { if (!pop || b.dataset.popbody !== pop.dataset.pop) b.hidden = true; });
       if (pop) { const b = document.querySelector(`[data-popbody="${pop.dataset.pop}"]`); if (b) b.hidden = !b.hidden; return; }
@@ -330,7 +334,7 @@ const EE = (() => {
     (async () => {
       await load();
       paint(true);
-      const m = location.hash.match(/#(?:hunts|roosts)\/([\w-]+)/);
+      const m = location.hash.match(/#(?:hunts|roosts|people|clients)\/([\w-]+)/);
       if (m) setTimeout(() => open(m[1]), 500);
     })();
     // LIVE, NO POLLING (chief 11-22; Tyler: live updates, no polling, no manual refresh). The server pushes every write
@@ -347,7 +351,7 @@ const EE = (() => {
         DATA = next;
         live.refreshes++; live.at = Date.now();
         if (o.page && !o.page.hidden) return;
-        const list = view === "hunts" ? next.rows.filter(match) : next.roosts;
+        const list = view === "hunts" ? next.rows.filter(match) : (window.EERoosts ? EERoosts.shown(next.roosts) : next.roosts);
         const fresh = list.filter(r => !old.has(r.id)), changed = list.some(r => old.has(r.id) && old.get(r.id) !== sig(r));
         if (view === "roosts" || changed || !o.addRows) { if (fresh.length || changed) paint(false); return; }   // in place
         if (fresh.length) o.addRows(view, fresh);

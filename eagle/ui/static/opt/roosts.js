@@ -2,7 +2,7 @@
 // then the owner (Tyler or an agent), who it is, and the last thing they said; sorted by due soonest (the API sorts).
 // Data: GET /api/roosts on the Eagle Eye v2 server (replies, bookings, next_steps). No rows -> the empty-state component.
 const EERoosts = (() => {
-  const API = "/api/roosts";
+  const API = "/api/people";
   let SELF = "";   // the tenant whose roosts these are (the API names it): a next step owned by that person, not an agent, gets the person style
   const css = `
 .rrow{position:relative;display:grid;grid-template-columns:236px 104px minmax(0,1fr) minmax(0,1.25fr) 112px;align-items:center;column-gap:16px;min-height:72px;
@@ -83,22 +83,32 @@ const EERoosts = (() => {
     return `<div data-row="${esc(x.id)}" class="rrow">
       <div class="nx">${next}</div>
       ${owner}
-      <div class="who"><span class="tgt">${esc(r.name)}</span><div class="chips"><span class="tb ${esc(x.type)}">${icon(ICON[x.type] || "client")}${esc(TYPE_ALL[x.type] || x.type)}</span>${r.status && !(r.person && r.person.classification === r.status) ? `<span class="sub">${esc(r.status)}</span>` : ""}${crmChips(r)}${r.origin && r.origin !== x.type && r.origin !== r.status ? `<span class="sub">${esc(r.origin)}</span>` : ""}</div></div>
+      <div class="who"><span class="tgt">${esc(r.name)}</span><div class="chips"><span class="tb ${esc(x.type)}">${icon(ICON[x.type] || "client")}${esc(TYPE_ALL[x.type] || x.type)}</span>${r.status && !(r.person && r.person.classification === r.status) ? `<span class="sub">${esc(r.status)}</span>` : ""}${crmChips(r)}${r.lifecycle ? `<span class="sub" data-life="${esc(r.lifecycle)}">${esc(LIFE[r.lifecycle] || r.lifecycle)}</span>` : ""}${r.relationship && r.relationship !== r.lifecycle ? `<span class="sub" data-rel>${esc(r.relationship)}</span>` : ""}${(r.opportunities || []).map(o => `<span class="sub" data-opp title="${esc(o.offer)}">${esc(o.offer)} · ${esc(o.stage)}${o.amountCents != null ? " · " + esc(money(o.amountCents)) : ""}</span>`).join("")}${r.origin && r.origin !== x.type && r.origin !== r.status ? `<span class="sub">${esc(r.origin)}</span>` : ""}</div></div>
       <div class="said">${said}</div>
       <span class="age">${since ? `<b>${esc(since)}</b><span>${esc(EE.day(r.last.at))}</span>` : ""}</span>
     </div>`;
   }
   function list(rows) {
-    if (!rows.length) return `<div class="empty">${EE.icon("client")}No roosts</div>`;
+    if (!rows.length) return `<div class="empty">${EE.icon("client")}No people</div>`;
     return `<div class="rhead"><span>Next</span><span>Owner</span><span>Who</span><span>Last said</span><span>Last</span></div>` + rows.map(row).join("");
   }
+  // PEOPLE (card 11-30): one list, the lifecycle on the person; Roosts (roost, engaged) and Clients (customer, advocate) are two filters of it
+  const VIEW_OF = {roost: "roosts", engaged: "roosts", customer: "clients", advocate: "clients"};
+  const LIFE = {roost: "Roost", engaged: "Engaged", customer: "Customer", advocate: "Advocate"};
+  let PV = "all";
+  const setView = v => { PV = v === "roosts" || v === "clients" ? v : "all"; };
+  const shown = rows => PV === "all" ? rows : rows.filter(x => VIEW_OF[x.roost?.lifecycle] === PV);
+  const money = c => c == null ? "" : "$" + (c / 100).toLocaleString();
   function bar(rows) {
     const {icon} = EE, due = rows.filter(r => r.roost.next?.due && Date.parse(r.roost.next.due) - Date.now() < day).length;
-    return `<span class="inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2 text-[13px] text-mute">${icon("client", "!w-3.5 !h-3.5")}<b class="text-ink font-semibold">${rows.length}</b></span>
+    const n = v => rows.filter(r => v === "all" || VIEW_OF[r.roost.lifecycle] === v).length;
+    const pf = (v, l) => `<button data-pf="${v}" aria-pressed="${PV === v}" class="inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[13px] ${PV === v ? "border-gold/60 text-pale" : "border-line text-mute"} hover:bg-gold/10">${l}<b class="font-semibold">${n(v)}</b></button>`;
+    return pf("all", "People") + pf("roosts", "Roosts") + pf("clients", "Clients") + `<span class="mx-1 h-4 w-px bg-line"></span>
+      <span class="inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2 text-[13px] text-mute">${icon("client", "!w-3.5 !h-3.5")}<b class="text-ink font-semibold">${shown(rows).length}</b></span>
       <span class="inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2 text-[13px] text-mute">${icon("rec", "!w-3.5 !h-3.5")}<b class="text-pale font-semibold">${due}</b>24 h</span>
       <span class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] text-dim">${icon("down", "!w-3.5 !h-3.5")}Due</span>`;
   }
   setInterval(() => document.querySelectorAll(".due[data-due]").forEach(el => { el.className = "due " + dueClass(el.dataset.due); }), 30000);
-  return {load, list, row, bar, map};
+  return {load, list, row, bar, map, setView, shown};
 })();
 window.EERoosts = EERoosts;

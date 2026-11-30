@@ -7,7 +7,7 @@ import { RESOURCES, list, getOne, groupBy, write, patch, softDelete, type Resour
 import { upsertHuntItem, huntItemDetail, assertOneShotSystem } from "./hunts.ts";
 import { applyFact } from "./events.ts";
 import { buildFeed } from "./feed.ts";
-import { buildRoosts } from "./roosts.ts";
+import { buildRoosts, VIEW_OF } from "./roosts.ts";
 import { subscribe, replay, subscriberCount, type StreamMsg } from "./stream.ts";
 import { viewerRoutes, serveFile } from "./viewer.ts";
 import { sendFileUrl, SEND_DIR } from "./feed.ts";
@@ -89,7 +89,13 @@ export function buildApp() {
   app.get("/api/feed", async c => { const { ws } = await readWorkspace(c); return c.json(await buildFeed(ws)); });
   // the sent VSL file itself (knowledge#18576): one data path for the hunt detail page; only a *.mp4 that sits in the sender's own folder
   app.get("/api/vsl/:file", async c => { const u = sendFileUrl(c.req.param("file")); if (!u) throw new HttpError(404, "not found"); return serveFile(c, join(SEND_DIR, u.slice("/api/vsl/".length))); });
-  app.get("/api/roosts", async c => { const { ws } = await readWorkspace(c); return c.json(await buildRoosts(ws)); });
+  // PEOPLE (card 11-30): one list; ?view=roosts|clients filters it by lifecycle. /api/roosts stays as the same list (older UI builds).
+  const peopleList = async (c: any) => {
+    const { ws } = await readWorkspace(c); const out = await buildRoosts(ws), view = c.req.query("view");
+    return c.json(view === "roosts" || view === "clients" ? { ...out, rows: out.rows.filter(r => VIEW_OF[r.lifecycle] === view) } : out);
+  };
+  app.get("/api/people", peopleList);
+  app.get("/api/roosts", peopleList);
   app.get("/api/items", async c => {
     const { ws } = await readWorkspace(c);
     const limit = Math.min(Number(c.req.query("limit")) || 100, 500);

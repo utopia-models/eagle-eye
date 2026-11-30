@@ -73,3 +73,20 @@ test("ingest: a client's dated milestone + the CRM tasks WE own become next step
   ]);
   assert.equal(stepLabel("Write and send the detailed AI-automation proposal: live stock"), "Write and send the detailed AI-automation proposal");
 });
+
+test("people: one list, two views; lifecycle on the person; opportunities separate (card 11-30)", async () => {
+  const p = (await api(tok, "POST", "/rest/people?upsert=true", { fullName: "Resul", lifecycle: "customer", relationship: "client", notes: "n" })).body.data.createPerson;
+  await api(tok, "POST", "/rest/roosts?upsert=true", { personId: p.id, kind: "client", stage: "contract", origin: "upwork" });
+  const o = await api(tok, "POST", "/rest/opportunities?upsert=true", { personId: p.id, offer: "Bot build", stage: "won", amountCents: 500000, sourceKey: "t:resul" });
+  assert.equal(o.status, 201, JSON.stringify(o.body));
+  const f = (await api(tok, "POST", "/rest/huntItems?upsert=true", item({ externalId: "~021000000000000000000c", target: "Friend Co", backendAgent: "eagle" }))).body.data.createHuntItem;
+  await api(tok, "PATCH", `/rest/huntItems/${f.id}`, { stage: "replied", replyStatus: "replied" });
+  await api(tok, "POST", "/rest/replies", { itemId: f.id, channel: "email", body: "hello", receivedAt: "2026-11-21T22:00:00Z", providerId: "r-c" });
+  const all = (await api(null, "GET", "/api/people?workspace=tyler")).body.rows;
+  assert.equal(all.filter((r: any) => r.name === "Resul").length, 1, "once in People");
+  const clients = (await api(null, "GET", "/api/people?workspace=tyler&view=clients")).body.rows;
+  const roosts = (await api(null, "GET", "/api/people?workspace=tyler&view=roosts")).body.rows;
+  assert.ok(clients.some((r: any) => r.name === "Resul") && !roosts.some((r: any) => r.name === "Resul"));
+  assert.ok(roosts.some((r: any) => r.name === "Friend Co") && !clients.some((r: any) => r.name === "Friend Co"));
+  assert.deepEqual(clients.find((r: any) => r.name === "Resul").opportunities.map((x: any) => [x.offer, x.stage, x.amountCents]), [["Bot build", "won", 500000]]);
+});

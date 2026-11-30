@@ -21,6 +21,8 @@ export const RESOURCES: Record<string, Resource> = {
                lookup: b => b.domain ? null : ["name"] } },
   roosts: { table: "roosts", singular: "roost", plural: "roosts", noun: "roost", softDelete: true,
     natural: { conflict: b => b.person_id ? "(workspace_id, person_id) where person_id is not null and deleted_at is null" : null } },
+  opportunities: { table: "opportunities", singular: "opportunity", plural: "opportunities", noun: "opportunity", softDelete: true,
+    natural: { conflict: b => b.source_key ? "(workspace_id, source_key)" : null } },
   oneShots: { table: "one_shots", singular: "oneShot", plural: "oneShots", noun: "one_shot", softDelete: true,
     natural: { lookup: b => b.item_id && b.kind ? ["item_id", "kind"] : null },
     eventFor: (v, r, b) => (r.status === "ready" && b?.status !== "ready") ? "one_shot.ready" : `one_shot.${v}` },
