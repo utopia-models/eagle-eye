@@ -18,7 +18,7 @@ from pathlib import Path
 EXT = {".md", ".yaml", ".yml", ".txt", ".tsv"}
 SKIP = {"index.json", "llms.txt", "library_index.py"}
 DB = "index.sqlite"
-PRIVATE_MARKERS = ("Private course content", "Do not publish", "learn.clientascension.com")
+PRIVATE_MARKERS = ()  # Fazio playbook is ours to publish (Tyler, 12-02)
 PRIVATE_PATHS = ("_private",)
 
 
