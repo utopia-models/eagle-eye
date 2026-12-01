@@ -13,8 +13,7 @@ Our own write-up, in our words, of five free videos on his YouTube channel
 below links to the place in the video. Every number is his own claim and we have not verified it. Not affiliated with
 or endorsed by Daniel Fazio or Client Ascension.
 
-**Not here:** the paid AI-Assisted Agency course. Nothing on this page comes from it. We have no permission from its
-rights holder to republish it. Buy it from its author: <https://www.clientascension.com>.
+**Agency playbook:** LLM-augmented agency playbook built by Max from course notes; ours to publish (Tyler, 12-02).
 
 ## 1. The offer a stranger will buy
 - A buyer who already follows you will accept a vague offer; a stranger will not. Without an audience you need a
@@ -105,6 +104,5 @@ A cold buyer is offered one specific result with the risk moved off them.
 | targeted outreach | Dream 100 |
 
 ## "Run it like Fazio"
-A System follows this page. If you hold the course, put your own copy in a private overlay at `library/sources/fazio/`
-and point `EE_KIT_OVERLAY` at that `library/` folder; the System then reads your copy too. Without it, the System does
-not claim to know what the lessons say.
+A System follows this page. The playbook copy sits in an overlay at `library/sources/fazio/`
+and point `EE_KIT_OVERLAY` at that `library/` folder; the System then reads it too.

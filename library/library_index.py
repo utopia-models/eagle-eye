@@ -19,7 +19,7 @@ EXT = {".md", ".yaml", ".yml", ".txt", ".tsv"}
 SKIP = {"index.json", "llms.txt", "library_index.py"}
 DB = "index.sqlite"
 PRIVATE_MARKERS = ("Private course content", "Do not publish", "learn.clientascension.com")
-PRIVATE_PATHS = ("sources/fazio", "_private")
+PRIVATE_PATHS = ("_private",)
 
 
 def front(text, whole=False):
