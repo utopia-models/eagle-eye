@@ -21,7 +21,7 @@ Shape:
 - Start the demo on the most valuable screen. Walk one workflow from their post; leave out any term you could not explain (research/technical-buyer-outreach.md).
 - Name one failure and what the system does about it. Say a number only when the brief gives it from the build.
 - Never read a UI label, tab name or button text aloud: say what the thing does.
-- Open by saying what you noticed in THEIR post, using their own words, then what you made, then what they get ("I noticed ..., so I made you ..., so that you can ...").
+- Open with Tyler's one approved line: "Hi, I'm Tyler. You're looking for <their need, in their words>, so I built a working version to show you how I'd approach it." Never "I noticed ..., so I made you ...". Everything after it is reasoned for this post (write the thesis first: listener, what they want, why the demo proves it, the technical details you will say).
 - 45 to 75 seconds at 2.4 words a second (about 110 to 180 words). Do not pad to reach it.
 - Never use: "I just built this for you", "first version", "for whoever runs this job", basically, amazing, super, "a bunch of", "I think", "seems like".
 - No question and no price in the video; the terms live in the message that carries it.
