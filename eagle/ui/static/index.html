@@ -124,7 +124,7 @@
 <script type="module" src="/opt/intro.js"></script>
 <header class="top">
   <div class="brand"><img id="mark" src="/eye.png" alt="Eagle Eye"><div class="word"><b>EAGLE EYE</b><span>the networking machine</span></div></div>
-  <nav class="tabs" role="tablist"><button data-tab="hunts" aria-selected="true">Hunts</button><button data-tab="roosts" aria-selected="false">People</button></nav>
+  <nav class="tabs" role="tablist"><button data-tab="hunts" aria-selected="true">Hunts</button><button data-tab="roosts" aria-selected="false">People</button><button data-tab="plan" aria-selected="false">Plan</button></nav>
   <div id="who" class="ml-auto flex items-center pr-6" hidden></div>
 </header>
 <div id="bar" class="sticky top-16 z-10 flex h-11 items-center gap-2 border-b border-line bg-bg/95 px-6 backdrop-blur"></div>
@@ -135,6 +135,7 @@
 <script src="/opt/shared.js"></script>
 <script src="/opt/detail.js"></script>
 <script src="/opt/roosts.js"></script>
+<script src="/opt/plan.js"></script>
 <script src="/opt/arch.js"></script>
 <script>
 const {esc, ago, day, exact, icon, ICON, TYPE_ALL, VSL, VSL_L, STATUS, F} = EE;
@@ -320,6 +321,7 @@ function paceChip() {
     <span data-built="${built24}" title="sprint 2.5: the fleet builds 20-30 ready one-shots a day (One-shot built, last 24 h)" class="${built24 >= 20 ? "text-dim" : "text-[#e08a72]"}">· built 24 h: ${built24} of 20</span></span>`;
 }
 function renderBar(view) {
+  if (view === "plan") return window.EEPlan ? EEPlan.bar() : "";
   if (view === "roosts") return window.EERoosts ? EERoosts.bar(EE.data?.roosts || []) : "";
   const on = Object.entries(F).filter(([k, v]) => v);
   const lab = {type: "Type", status: "Status", vsl: "VSL"};
@@ -344,6 +346,7 @@ function renderBar(view) {
 }
 
 function renderList(view, rows) {
+  if (view === "plan" && window.EEPlan) return EEPlan.list();
   if (view === "roosts" && window.EERoosts) return EERoosts.list(rows);
   if (view === "hunts" && SHOW_REJECTED) return rejectedHTML();
   NEWEST = Math.max(0, ...rows.map(r => r.ts ? Date.parse(r.ts) : 0));

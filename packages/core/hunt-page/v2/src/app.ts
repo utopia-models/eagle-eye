@@ -8,6 +8,7 @@ import { upsertHuntItem, huntItemDetail, assertOneShotSystem } from "./hunts.ts"
 import { applyFact } from "./events.ts";
 import { buildFeed } from "./feed.ts";
 import { buildRoosts, VIEW_OF } from "./roosts.ts";
+import { buildPlan } from "./plan.ts";
 import { subscribe, replay, subscriberCount, type StreamMsg } from "./stream.ts";
 import { viewerRoutes, serveFile } from "./viewer.ts";
 import { sendFileUrl, SEND_DIR } from "./feed.ts";
@@ -96,6 +97,8 @@ export function buildApp() {
   };
   app.get("/api/people", peopleList);
   app.get("/api/roosts", peopleList);
+  // PLAN tab (UTO-4447): goals with live numbers, today's videos, the brand hub probes, people in numbers
+  app.get("/api/plan", async c => { const { ws } = await readWorkspace(c); return c.json(await buildPlan(ws)); });
   app.get("/api/items", async c => {
     const { ws } = await readWorkspace(c);
     const limit = Math.min(Number(c.req.query("limit")) || 100, 500);

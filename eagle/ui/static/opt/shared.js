@@ -291,14 +291,15 @@ const EE = (() => {
 
   // one controller for all three options: tabs, filters, popovers, open/close, ask
   function app(o) {
-    let view = /roosts|people|clients/.test(location.hash) ? "roosts" : "hunts", rowEl = null;
+    let view = /^#plan/.test(location.hash) ? "plan" : /roosts|people|clients/.test(location.hash) ? "roosts" : "hunts", rowEl = null;
     if (window.EERoosts) EERoosts.setView(/clients/.test(location.hash) ? "clients" : /roosts/.test(location.hash) ? "roosts" : "all");   // People: one list, two filtered views (card 11-30)
     const people = () => window.EERoosts ? EERoosts.shown(DATA.roosts) : DATA.roosts;
-    const rowsFor = () => view === "hunts" ? DATA.rows.filter(match) : people();
+    const rowsFor = () => view === "hunts" ? DATA.rows.filter(match) : view === "plan" ? [] : people();
     const find = id => DATA.rows.concat(DATA.roosts).find(r => r.id === id);
     function paint(anim) {
       document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === view));
       o.list.innerHTML = o.renderList(view, rowsFor());
+      if (view === "plan" && window.EEPlan && anim) EEPlan.open();   // measure on entering the Plan tab
       if (o.bar) o.bar.innerHTML = o.renderBar(view);
       if (anim) streamIn(o.list.querySelectorAll("[data-row]"));
     }
@@ -359,7 +360,7 @@ const EE = (() => {
         if (o.page && !o.page.hidden) return;
         const list = view === "hunts" ? next.rows.filter(match) : (window.EERoosts ? EERoosts.shown(next.roosts) : next.roosts);
         const fresh = list.filter(r => !old.has(r.id)), changed = list.some(r => old.has(r.id) && old.get(r.id) !== sig(r));
-        if (view === "roosts" || changed || !o.addRows) { if (fresh.length || changed) paint(false); return; }   // in place
+        if (view === "roosts" || view === "plan" || changed || !o.addRows) { if (fresh.length || changed) paint(false); return; }   // in place
         if (fresh.length) o.addRows(view, fresh);
       } catch (e) {}
     }
