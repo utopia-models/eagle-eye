@@ -1,32 +1,76 @@
-# Eagle Eye
+# Eagle Eye: one screen for everything your agents send out and everything that comes back
 
 ![Eagle Eye drawing the demo feed](docs/eagle-eye.gif)
 
-## The #1 Open-Source Networking Machine
+The open alternative to Apollo and Clay, designed for AI agents. What you send out sits on the outer ring (**hunts**:
+applications, proposals, cold email, posts); what came back sits on the inner ring (**roosts**: replies, clients, your
+network). It reads one JSON feed and redraws every 5 seconds, on a phone, a laptop or a wall.
 
-The open alternative to Apollo and Clay, designed for AI agents. Eagle Eye puts your whole
-network on one screen: what you send out sits on the outer ring (**hunts**: applications, proposals, cold email, posts), and what came
-back sits on the inner ring (**roosts**: replies, clients, your network). It reads one JSON feed and redraws every 5
-seconds, on a phone, a laptop or a wall.
+**Guide:** [docs/guide.md](docs/guide.md) · **Video:** [Eagle Eye in 100 Seconds](https://www.youtube.com/@pharaohlivetv) · **Docs:** [eagleeye.sh/docs](https://eagleeye.sh/docs) · **Live demo:** [eagleeye.sh/demo](https://eagleeye.sh/demo/)
+
+## Quick start
 
 ```bash
-curl -fsSL eagleeye.sh/install | sh
+curl -fsSL eagleeye.sh/install | sh      # downloads into ./eagle-eye and serves the demo on http://localhost:8000
 ```
 
-That downloads Eagle Eye into `./eagle-eye` and serves the demo on http://localhost:8000. Site: [eagleeye.sh](https://eagleeye.sh). Docs: [eagleeye.sh/docs](https://eagleeye.sh/docs).
-Live demo: [eagleeye.sh/demo](https://eagleeye.sh/demo/). Want it run for you, server and agents included?
-[See what's included](https://services.utopiamodels.ai/#eagle-eye).
+## Why
 
-It fits whatever screen it is on, with no scroll bar: a phone, a laptop, a 1080p wall, an ultrawide, or half of a
-desk. At every size HUNTS and ROOSTS sit side by side on top, and the eye takes the room below them.
+- **No build, no dependencies, no account.** A static page and one JSON feed; `python3 -m http.server` serves it.
+- **Fits any screen with no scroll bar.** Checked on 6 sizes in 3 browsers by `npm run check`, which fails on any overlap, anything off screen or a scroll bar.
+- **Agent-shaped.** Agents append rows to a ledger or write the feed; there is nothing to click through.
 
 ![Eagle Eye at 1920x1080 on the demo feed](docs/eagle-eye-1920.png)
+
+## What's included
+
+| Path | What it is |
+|---|---|
+| `index.html`, `eagle-eye.js`, `config.js` | the page, the renderer and its config (feed URL, lane names) |
+| `demo/` | made-up sample feed and campaigns, so it runs with no data |
+| `adapters/` | turn a CSV ledger (or your own source) into the feed JSON |
+| `systems/`, `library/kit/` | the one-shot systems, each citing a real operator from the resource kit |
+| `eagle/ui/` | the live multi-tenant UI Utopia Models runs (the server is not published yet) |
+| `site/`, `site-worker/` | the landing page at eagleeye.sh |
+
+## Which one should I choose?
+
+- **Just look:** the [live demo](https://eagleeye.sh/demo/), nothing to install.
+- **Run it on your own feed:** the quick start above, then [plug in your agents](#plug-in-your-agents).
+- **Have it run for you**, server and agents included: [see what's included](https://services.utopiamodels.ai/#eagle-eye).
+
+## Works with
+
+Anything that can write JSON or a CSV: Claude Code agents, a CRM export, an ATS API, an inbox count. Serve it with
+`python3 -m http.server` or `npx serve .`.
+
+## Used in production by
+
+Utopia Models, on its own fleet of Claude Code agents: every application, proposal and reply the fleet makes shows here.
+
+## What's new
+
+[v0.1.0](https://github.com/utopia-models/eagle-eye/releases): first public release. People as one list with a lifecycle, Roosts and Clients as filtered views, and an opportunities table.
+
+## Community
+
+Questions and bugs: [issues](https://github.com/utopia-models/eagle-eye/issues). Plans and votes: [roadmap](https://github.com/utopia-models/roadmap).
+Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).
+Sponsors: not open yet; for paid help, see [Utopia Models services](https://services.utopiamodels.ai).
+
+## License
+
+[Apache License 2.0](LICENSE) (third-party packs in `library/kit/hormozi-mit/` stay MIT). Made by [Utopia Models, Inc.](https://utopiamodels.ai)
+
+---
+
+# Details
 
 ## How it fits together
 
 ![Agents feed adapters, adapters write a JSON feed, Eagle Eye draws it](docs/architecture.svg)
 
-## Run it on the demo feed
+## Run it by hand
 
 No build, no dependencies, no account. The one-liner above with `EAGLE_EYE_NO_RUN=1`, or by hand:
 
@@ -99,10 +143,3 @@ git fetch upstream && git merge upstream/main
 ```
 
 Changes to `eagle/ui/` are synced from upstream, so send those as a pull request here and a maintainer ports them.
-
-## Where it comes from
-
-Eagle Eye is the screen Utopia Models watches its own fleet of Claude Code agents on, released with the UI and a
-demo feed only. No real data and no credentials ship in this repository.
-
-Licensed under the [Apache License 2.0](LICENSE) (third-party packs in `library/kit/hormozi-mit/` stay MIT). Made by [Utopia Models, Inc.](https://utopiamodels.ai)
