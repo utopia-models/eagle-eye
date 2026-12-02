@@ -26,7 +26,7 @@ license: Apache-2.0
 
 ## 3. Write and review the script
 - `prompts/vsl-script-writer.md`, then `copy_lint.py video-script script.md`, then `prompts/copy-reviewer.md` against the post.
-- Shape: opener "I noticed ..., so I made you ..., so that you can ..." then tab 1 their post, tab 2 the working app, tab 3 the diagram. One claim per sentence, their words, nothing that fits another job.
+- Shape (Tyler 12-02): Tyler's one approved opening, "Hi, I'm Tyler. You're looking for <their need, in their words>, so I built a working version to show you how I'd approach it.", then tab 1 their post, tab 2 the working app, tab 3 the diagram. Everything after the opening is reasoned from THIS post and THIS build (a thesis first: who is reading, what they want, why this proves it, the technical details to say). One claim per sentence, their words, nothing that fits another job. Rejected for good: "I noticed ..., so I made you ...", "whipped this up", "perfect match", "Tyler Youk with Utopia Models", a fixed close, version numbers.
 - Length 45-75 s. No question, no price, no link spoken.
 - Technical readers: start on the most valuable screen, walk one workflow from their post, name one failure and what the system does about it, and say a number only when the build produced it (research/technical-buyer-outreach.md).
 - A recorded live intro is free-form: a real greeting and the time of day show it was made for them. Do not grade its wording.
