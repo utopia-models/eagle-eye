@@ -3,7 +3,7 @@
 
 Runs AS horus ON novaserver, read-only on every store, stdlib only. Ra's refresh-data.py pipes this file over ssh
 (`ssh eagle@novaserver python3 - < feed.py`) every 30 s and writes what it prints to ~/dev/eagle-eye/data.json,
-which push-kv.sh puts in the `eagle-eye-data` KV (key `data`) behind https://eagle.utopiamodels.ai/data.json.
+which was once pushed into the `eagle-eye-data` KV (key `data`, push loop retired 2026-12-02) behind https://eagle.utopiamodels.ai/data.json.
 
 Output (one JSON object):
   hunts.<id>   = {sent, answered, window, what, source, status, reason?}  for upwork, cold_apps, linkedin,

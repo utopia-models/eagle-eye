@@ -46,7 +46,7 @@ H = Path.home()
 STORE = H / ".claude/state/net/upwork"
 LEDGER, DB = STORE / "ledger.jsonl", STORE / "proposals.db"
 BOX = "the dev@ inbox"   # a label only: the address itself stays out of the tracked file and the public feed
-NS = "d97b9be8758d4ede805c0bf9c6d2e68c"   # eagle-eye-data (push-kv.sh)
+NS = "d97b9be8758d4ede805c0bf9c6d2e68c"   # eagle-eye-data (KV namespace)
 
 
 def iso(t):

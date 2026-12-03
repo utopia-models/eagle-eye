@@ -8,8 +8,8 @@ eagle-eye-data key `apps`. See apps_feed.py. A failed build pushes nothing (the 
 import json, os, subprocess, sys, time, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NS = "d97b9be8758d4ede805c0bf9c6d2e68c"   # eagle-eye-data (push-kv.sh)
-# defaults = push-kv.sh on Ra as horus (the same ssh refresh-data.py uses); from another account set EAGLE_NOVA_SSH=nova@100.71.25.43
+NS = "d97b9be8758d4ede805c0bf9c6d2e68c"   # eagle-eye-data (KV namespace)
+# defaults = Ra as horus (the same ssh refresh-data.py uses); from another account set EAGLE_NOVA_SSH=nova@100.71.25.43
 # EAGLE_NOVA_RUN="sudo -u eagle bash -c 'cd ~ && python3 -'"
 NOVA = os.environ.get("EAGLE_NOVA_SSH", "eagle@100.71.25.43")
 RUN = os.environ.get("EAGLE_NOVA_RUN", "cd ~ && python3 -")
@@ -54,7 +54,7 @@ def main(a):
     if "--push" not in a:
         print(__doc__)
         return 2
-    tok = os.environ.get("CF_TOKEN") or cred("CF_API_TOKEN_UTOPIA")   # push-kv.sh passes its own token
+    tok = os.environ.get("CF_TOKEN") or cred("CF_API_TOKEN_UTOPIA")
     acct = os.environ.get("CF_ACCOUNT") or cred("CF_ACCOUNT_ID_UTOPIA")
     every = int(a[a.index("--loop") + 1]) if "--loop" in a else 0
     while True:

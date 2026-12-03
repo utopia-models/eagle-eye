@@ -2,7 +2,7 @@
 """deploy-worker.py: put changed page files into the deployed `eagle-eye` Worker (eagle.utopiamodels.ai) (knowledge#13174).
 
 The Worker is one module: `const A={path: body}` (the page files), `const T={path: content-type}`, and a fetch handler
-that serves A and answers /data.json from KV `data` (namespace eagle-eye-data, filled by push-kv.sh). This tool reads
+that serves A and answers /data.json from KV `data` (namespace eagle-eye-data, formerly filled by the retired push loop). This tool reads
 the LIVE script, swaps in only the files you name, keeps every other asset, the handler and the KV binding as they
 are, and uploads it. So a deploy never rolls back what horus shipped from ~horus/dev/eagle-eye.
 

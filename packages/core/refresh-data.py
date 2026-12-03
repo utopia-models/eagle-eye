@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """refresh-data.py (Ra, ~horus/dev/eagle-eye) — runs feed.py on novaserver as horus (read-only on every store) and
 writes data.json, cold-apps.json and lanes.json beside itself, atomically. A failed measurement leaves the last good files in
-place and exits non-zero, so push-kv.sh never pushes a half-written or empty feed. Source of truth for this file:
+place and exits non-zero, so a half-written or empty feed is never published. Source of truth for this file:
 utopia-models/eagle-eye packages/core/ (knowledge#13151); the unit runs it from the checkout.
 
     python3 refresh-data.py [data.json] [cold-apps.json] [lanes.json]

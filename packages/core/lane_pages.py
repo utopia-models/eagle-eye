@@ -4,7 +4,7 @@
 "open <lane> Eagle Eye" (horus's vocabulary, net/work/_tools/horus_open.py) opens that lane's page in horus's desk. Each
 page is GENERATED from net/work/pipeline/lanes.yaml (the declared part: name, side, who works it, on which box, where its
 numbers come from, its door, the next upgrade) and reads its numbers LIVE in the browser from the Worker's own /data.json
-(the lane's `data_key` under `hunts` or `roosts`, pushed every 30 s by eagle-eye-feed). A lane with no live numbers shows
+(the lane's `data_key` under `hunts` or `roosts`, formerly pushed every 30 s by the retired feed loop). A lane with no live numbers shows
 the feed's own `reason`, never a zero it did not count.
 
     python3 lane_pages.py --build DIR      # write DIR/<id>.html for every lane (inspect or serve locally)

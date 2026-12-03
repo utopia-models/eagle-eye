@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eagle Eye · Studio</title>
 <!-- knowledge#14747: the Studio panel. Read only: every VSL from Kitsu (studio.utopiamodels.ai), as `vsl studio feed`
-     prints it on Ra; push-kv.sh joins it into KV `lanes` as `.studio`, so this page reads /lanes.json. Writes go
+     prints it on Ra; it was joined into KV `lanes` as `.studio` by the retired push loop, so this page reads /lanes.json. Writes go
      through horus's `vsl` verbs, never this page. -->
 <style>
 :root{--bg:#0a0a09;--fg:#e9e6df;--dim:#8c877c;--line:#24221e;--acc:#e8b04a;--ok:#7bc47f;--bad:#e06c5a}
@@ -62,7 +62,7 @@ function video(c,v){
 async function load(){
   let d=null;try{d=await (await fetch('/lanes.json?'+Date.now(),{credentials:'include'})).json();}catch(e){}
   const s=d&&d.studio;
-  if(!s){$('main').innerHTML='<div class="empty">No studio feed yet: KV <code>lanes</code> has no <code>studio</code> block (push-kv.sh on Ra joins <code>vsl studio feed</code> into it every 2 min).</div>';return;}
+  if(!s){$('main').innerHTML='<div class="empty">No studio feed yet: KV <code>lanes</code> has no <code>studio</code> block (the push loop that joined <code>vsl studio feed</code> into it is retired).</div>';return;}
   if(s.studio_url)$('open').href=s.studio_url;
   $('upd').textContent=s.measured_at?`measured ${when(s.measured_at)} from Kitsu`:'';
   if(!s.clients||!s.clients.length){$('main').innerHTML=`<div class="empty">${esc(s.empty||s.error||'No VSLs in Kitsu yet.')}</div>`;return;}
