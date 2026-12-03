@@ -35,7 +35,6 @@ const EEPlan = (() => {
     const g = d.goals, t = d.targets || {};
     const ch = (g.sends.by_channel || []).map(c => `${esc(c.channel)} ${c.today}`).join(" · ") || "none today";
     return `<section data-plan="goals"><h3>Goals <i>live numbers</i></h3><div class="pgrid">
-      ${card("December cash", usd(g.cash.paid_cents), `paid this month · won not yet paid ${usd(g.cash.won_cents)} · open pipeline ${usd(g.cash.pipeline_cents)} (${num(g.cash.open_opportunities)})`, t.cash_cents, g.cash.paid_cents, usd)}
       ${card("Outreach touches / day", num(g.touches.today), `today · 7-day average ${num(g.touches.per_day_7d)} a day`, t.touches_per_day, g.touches.today)}
       ${card("Funding applications / week", num(g.funding.week), "funding and investor targets touched in the last 7 days", t.funding_per_week, g.funding.week)}
       ${card("Sends", num(g.sends.today), `today · ${ch} · ${num(g.sends.week)} in 7 days`, t.sends_per_day, g.sends.today)}

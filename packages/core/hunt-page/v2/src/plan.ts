@@ -1,5 +1,5 @@
 // PLAN tab (Tyler cards 12-01 ~22:15 ET, UTO-4447): four blocks from live data, never invented.
-//   goals    December cash, outreach touches/day, funding applications/week, sends  (measured from touches + opportunities)
+//   goals    outreach touches/day (December cash is not here: Eagle Eye Money reads the bank, not opportunities), funding applications/week, sends  (measured from touches)
 //   videos   today's videos: planned vs recorded vs sent                              (one_shots, recordings, touches)
 //   brand    the tyleryouk.com pages, each with a live HTTP check                    (probed here, 5 s timeout)
 //   people   the People list in numbers: roosts, clients, next steps due             (roostRows)
@@ -54,12 +54,6 @@ export async function planNumbers(tx: Tx, tz: string) {
     .map(r => ({ channel: r.channel as string, today: n(r.today), week: n(r.week) }));
   const funding = await one(`select count(distinct i.id) as apps from touches t join hunt_items i on i.id = t.item_id
       where t.sent_at >= now() - interval '7 days' and i.hunt_type in ('funding','investor') and i.deleted_at is null`);
-  const cash = await one(`select
-      coalesce(sum(amount_cents) filter (where stage = 'paid' and updated_at >= date_trunc('month', now() at time zone $1) at time zone $1), 0) as paid,
-      coalesce(sum(amount_cents) filter (where stage = 'won'  and updated_at >= date_trunc('month', now() at time zone $1) at time zone $1), 0) as won,
-      coalesce(sum(amount_cents) filter (where stage in ('open','proposal')), 0) as pipeline,
-      count(*) filter (where stage in ('open','proposal')) as open_n
-    from opportunities where deleted_at is null`, [tz]);
   const v = await one(`select
       (select count(*) from one_shots where deleted_at is null and kind in ('vsl','loom','demo') and created_at >= date_trunc('day', now() at time zone $1) at time zone $1) as planned,
       (select count(*) from recordings where deleted_at is null and recorded_at >= date_trunc('day', now() at time zone $1) at time zone $1) as recorded,
@@ -71,7 +65,6 @@ export async function planNumbers(tx: Tx, tz: string) {
       touches: { today: n(t.today), week: n(t.week), per_day_7d: Math.round((n(t.week) / 7) * 10) / 10 },
       funding: { week: n(funding.apps) },
       sends: { today: n(t.today), week: n(t.week), by_channel: byChannel },
-      cash: { paid_cents: n(cash.paid), won_cents: n(cash.won), pipeline_cents: n(cash.pipeline), open_opportunities: n(cash.open_n) },
     },
     videos: { planned: n(v.planned), recorded: n(v.recorded), sent: n(v.sent) },
     people: {
