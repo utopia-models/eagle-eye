@@ -16,6 +16,7 @@ const CLIENTS = process.env.EAGLE_CLIENTS_FILE || "/home/architect/.claude/knowl
 const CRM_DIR = process.env.EAGLE_CRM_DIR || "/home/architect/.claude/knowledge/net/work/upwork/crm";
 const SCOPES = ["huntItems:write", "companies:write", "people:write", "roosts:write", "replies:write", "oneShots:write", "nextSteps:write"];
 const h = (...a: unknown[]) => createHash("sha1").update(a.map(x => String(x ?? "")).join("|")).digest("hex").slice(0, 20);
+const shortId = (s: string) => s.length > 500 ? h(s) : s;
 
 type Row = Record<string, any>;
 type Source = { lane: string; group: "hunts" | "roosts"; row: Row };
@@ -46,7 +47,7 @@ export function toWrite(s: Source): { path: string; body: Row; key: string; oneS
   if (!r.ts) return null;
   if (s.group === "hunts" && s.lane === "funding") {
     const kind = r.kind === "launch" || r.kind === "form_d" ? r.kind : "news";
-    const ext = r.link || `${r.src}:${h(r.signal_at || r.ts, r.co, r.what)}`;
+    const ext = r.link ? shortId(r.link) : `${r.src}:${h(r.signal_at || r.ts, r.co, r.what)}`;
     const signalAt = r.signal_at || r.ts;
     const ready = /ready to record/i.test(r.status || "") || r.vsl === "record";
     // card 11-21: a built package now waits as "Offer queued" (touch 1 offers the walkthrough; Vizier gets it on "yes")
@@ -72,7 +73,7 @@ export function toWrite(s: Source): { path: string; body: Row; key: string; oneS
     // live post rows (live_refresh.py): Upwork desk/alert jobs (backend upwork) and LinkedIn AI/ML roles (backend sekhmet)
     const up = s.lane === "upwork";
     const signalAt = r.signal_at || r.ts;
-    const ext = up ? (r.job || r.link || `alert:${h(signalAt, r.what)}`) : (r.link || `${r.src}:${h(signalAt, r.co, r.what)}`);
+    const ext = up ? shortId(r.job || r.link || `alert:${h(signalAt, r.what)}`) : shortId(r.link || `${r.src}:${h(signalAt, r.co, r.what)}`);
     const { live: _l, ts: _t, signal_at: _s, found_at: _f, co: _c, what: _w, ...extra } = r;
     const chip = (k: string) => (r.chips || []).find((c: any) => c[0] === k)?.[1] as string | undefined;
     const budget = chip("budget")?.match(/(hourly|fixed)?\s*\$([\d,.]+)(?:\s*-\s*\$([\d,.]+))?/i);
@@ -97,7 +98,7 @@ export function toWrite(s: Source): { path: string; body: Row; key: string; oneS
   }
   if (s.group === "hunts" && s.lane === "upwork" && r.kind === "job_read") {
     // Upwork alert mail (older live_refresh.py output) carries the title only: the source id is the alert itself (time + title).
-    const ext = r.job || r.url || `alert:${h(r.signal_at || r.ts, r.what)}`;
+    const ext = shortId(r.job || r.url || `alert:${h(r.signal_at || r.ts, r.what)}`);
     return { key: `upwork:${ext}`, path: "/rest/batch/huntItems?upsert=true", body: {
       huntType: "upwork", externalId: ext, target: r.what, signal: "Upwork job alert", signalAt: r.signal_at || r.ts,
       ...(r.found_at ? { foundAt: r.found_at } : {}),
