@@ -240,8 +240,8 @@ function renderBar(view) {
   if (view === "plan") return window.EEPlan ? EEPlan.bar() : "";
   if (view === "roosts") return window.EERoosts ? EERoosts.bar(EE.data?.roosts || []) : "";
   const on = Object.entries(F).filter(([k, v]) => v);
-  const lab = {type: "Type", status: "Status", vsl: "VSL"};
-  const val = (k, v) => k === "type" ? TYPE_ALL[v] : k === "vsl" ? (v === "none" ? "None" : VSL_L[v]) : v;
+  const lab = {type: "Type", status: "Status", vsl: "VSL", country: "Country", where: "On-site / remote"};
+  const val = (k, v) => k === "country" ? {egypt: "Egypt", other: "Other"}[v] : k === "where" ? {onsite: "On-site", hybrid: "Hybrid", remote: "Remote"}[v] : k === "type" ? TYPE_ALL[v] : k === "vsl" ? (v === "none" ? "None" : VSL_L[v]) : v;
   const chips = on.map(([k, v]) => `<span class="inline-flex h-7 items-stretch overflow-hidden rounded-md border border-line text-[13px]">
     <span class="flex items-center gap-1.5 border-r border-line px-2 text-mute">${icon(k === "type" ? "job" : k === "vsl" ? "video" : "check", "!w-3.5 !h-3.5")}${lab[k]}</span>
     <span class="flex items-center border-r border-line px-2 text-dim">is</span>
@@ -251,9 +251,10 @@ function renderBar(view) {
   return `${chips}
   <div class="relative">
     <button data-pop="filter" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] text-mute hover:bg-gold/10">${icon("filter", "!w-3.5 !h-3.5")}Filter</button>
-    <div data-popbody="filter" hidden class="absolute left-0 top-9 z-30 grid w-[520px] grid-cols-3 gap-3 rounded-lg border border-line2 bg-panel2 p-3 shadow-2xl">
+    <div data-popbody="filter" hidden class="absolute left-0 top-9 z-30 grid w-[720px] grid-cols-4 gap-3 rounded-lg border border-line2 bg-panel2 p-3 shadow-2xl">
       <div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">Type</div>${opt("type", "job", "Job post", "job")}${opt("type", "upwork", "Upwork", "upwork")}${opt("type", "funding", "Funding", "funding")}${opt("type", "investor", "Investor", "investor")}</div>
       <div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">Status</div>${STATUS.map(s => opt("status", s, s)).join("")}</div>
+      <div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">Country</div>${opt("country", "egypt", "Egypt")}${opt("country", "other", "Other")}<div class="mb-1 mt-2 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">On-site / remote</div>${opt("where", "onsite", "On-site")}${opt("where", "hybrid", "Hybrid")}${opt("where", "remote", "Remote")}</div>
       <div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">VSL</div>${VSL.map(s => opt("vsl", s, VSL_L[s], "video")).join("")}${opt("vsl", "none", "None")}</div>
     </div>
   </div>

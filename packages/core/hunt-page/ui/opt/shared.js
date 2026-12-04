@@ -248,8 +248,11 @@ const EE = (() => {
   }
 
   // filters (same four facets everywhere)
-  const F = {type: null, status: null, vsl: null};
-  const match = r => (!F.type || r.type === F.type) && (!F.status || r.status === F.status) && (!F.vsl || (F.vsl === "none" ? !r.vsl : r.vsl === F.vsl));
+  const F = {type: null, status: null, vsl: null, country: null, where: null};
+  // Egypt filter: country and on-site/remote are read from the posting's own location text (job rows carry `location`)
+  const rowCountry = r => /(^|[^a-z])(egypt|cairo|giza|alexandria|new cairo|maadi|6th of october)([^a-z]|$)/i.test(r.location || "") ? "egypt" : "other";
+  const rowWhere = r => /hybrid/i.test(r.location || "") ? "hybrid" : /remote|anywhere|worldwide|work from home/i.test(r.location || "") ? "remote" : r.location ? "onsite" : "unknown";
+  const match = r => (!F.country || rowCountry(r) === F.country) && (!F.where || rowWhere(r) === F.where) && (!F.type || r.type === F.type) && (!F.status || r.status === F.status) && (!F.vsl || (F.vsl === "none" ? !r.vsl : r.vsl === F.vsl));
   const STATUS = ["Applied", "Found", "Staged", "Blocked", "Offer queued", "Offered", "Ready to record", "Recorded", "Sent", "Replied", "Held"];
 
   // full-page open: the row's box grows to the page (Motion), Esc / back reverses
