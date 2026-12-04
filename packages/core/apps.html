@@ -276,6 +276,8 @@ details{margin-top:6px}
         <select class="in" id="f-tier" aria-label="Tier"><option value="">Tier</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="none">Not on the tier list</option></select>
         <select class="in" id="f-st" aria-label="Status"><option value="">Status</option><option value="submitted">Submitted</option><option value="submitted_unconfirmed">Submitted, unconfirmed</option><option value="answered">Company answered (not a rejection)</option><option value="rejection">Rejected</option></select>
         <select class="in" id="f-sla" aria-label="Speed"><option value="">Speed</option><option value="in">Under 5 min</option><option value="out">Over 5 min</option></select>
+        <select class="in" id="f-cn" aria-label="Country"><option value="">Country</option><option value="egypt">Egypt</option><option value="other">Other</option></select>
+        <select class="in" id="f-wp" aria-label="Workplace"><option value="">On-site / remote</option><option value="onsite">On-site</option><option value="hybrid">Hybrid</option><option value="remote">Remote</option></select>
         <button class="clear" id="clear" hidden>Clear filters</button>
       </div>
     </div>
@@ -317,7 +319,10 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const PAGE = 120;
 let D = null, ids = new Set(), shown = PAGE, sel = null, first = true, resumeUrl = {};
-const F = {role:'', rt:'', co:'', tier:'', st:'', sla:''};
+const F = {role:'', rt:'', co:'', tier:'', st:'', sla:'', cn:'', wp:''};
+// country / workplace are read from the posting's own location string (Egypt filter: Cairo, Giza, Alexandria, Egypt)
+const country = a => /(^|[^a-z])(egypt|cairo|giza|alexandria|new cairo|maadi|6th of october)([^a-z]|$)/i.test(a.loc||'') ? 'egypt' : 'other';
+const workplace = a => /hybrid/i.test(a.loc||'') ? 'hybrid' : (/remote|anywhere|worldwide|work from home/i.test(a.loc||'') || (a.wk&&a.wk!=='unknown')) ? 'remote' : 'onsite';
 const NAMES = new Proxy({}, {get:(_,k)=>typeof k==='string'&&k?k[0].toUpperCase()+k.slice(1):undefined});
 let WHO = new URLSearchParams(location.search).get('p') || '';
 
@@ -368,13 +373,15 @@ function match(a, skip){
   const c=D.companies[a.k]||{};
   if(F.tier){ if(F.tier==='none' ? c.tier!=null : String(c.tier)!==F.tier) return false; }
   if(F.st){ const s=status(a); if(F.st==='answered'){ if(['submitted','submitted_unconfirmed','rejection'].includes(s)) return false; } else if(s!==F.st) return false; }
+  if(F.cn && country(a)!==F.cn) return false;
+  if(F.wp && workplace(a)!==F.wp) return false;
   if(F.sla==='in' && !(a.tta!=null && a.tta<=D.sla_s)) return false;
   if(F.sla==='out' && !(a.tta!=null && a.tta>D.sla_s)) return false;
   return true;
 }
-function syncControls(){ $('#f-role').value=F.role; $('#f-co').value=F.co; $('#f-tier').value=F.tier; $('#f-st').value=F.st; $('#f-sla').value=F.sla;
+function syncControls(){ $('#f-role').value=F.role; $('#f-co').value=F.co; $('#f-tier').value=F.tier; $('#f-st').value=F.st; $('#f-sla').value=F.sla; $('#f-cn').value=F.cn; $('#f-wp').value=F.wp;
   $('#clear').hidden=!Object.values(F).some(Boolean);
-  const nf=['co','tier','st','sla'].filter(k=>F[k]).length; $('#ftog').textContent=nf?`FILTER · ${nf}`:'FILTER'; if(nf) $('.filters').classList.add('open'); }
+  const nf=['co','tier','st','sla','cn','wp'].filter(k=>F[k]).length; $('#ftog').textContent=nf?`FILTER · ${nf}`:'FILTER'; if(nf) $('.filters').classList.add('open'); }
 function renderRT(){
   const counts={}; for(const a of D.apps) if(match(a,'rt')) counts[a.rt]=(counts[a.rt]||0)+1;
   const types=Object.entries(counts).sort((x,y)=>y[1]-x[1]);
@@ -649,7 +656,7 @@ function refilter(){ shown=PAGE; writeURL(); syncControls(); renderRT(); renderR
 let tmo; const deb=fn=>{clearTimeout(tmo);tmo=setTimeout(fn,160)};
 $('#f-role').addEventListener('input',e=>{F.role=e.target.value.trim(); deb(refilter);});
 $('#f-co').addEventListener('input',e=>{F.co=e.target.value.trim(); deb(refilter);});
-for(const [id,k] of [['f-tier','tier'],['f-st','st'],['f-sla','sla']]) $('#'+id).addEventListener('change',e=>{F[k]=e.target.value; refilter();});
+for(const [id,k] of [['f-tier','tier'],['f-st','st'],['f-sla','sla'],['f-cn','cn'],['f-wp','wp']]) $('#'+id).addEventListener('change',e=>{F[k]=e.target.value; refilter();});
 $('#f-rt').addEventListener('click',e=>{const b=e.target.closest('.ch'); if(!b) return; F.rt=b.dataset.rt; refilter();});
 $('#ftog').addEventListener('click',()=>{ const o=$('.filters').classList.toggle('open'); $('#ftog').setAttribute('aria-expanded',o); });
 $('#clear').addEventListener('click',()=>{for(const k in F) F[k]=''; refilter();});
