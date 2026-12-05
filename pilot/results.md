@@ -55,3 +55,27 @@ absolute P&L is not his real P&L, the old-vs-fix comparison is like for like.
 
 **Verdict R1x: no edge. Send nothing.** Not done: paper run on live prices (no replay edge to confirm) and the QA gate
 (roost file unreadable from the seat). No live result claim.
+
+## 5b. Round 2 (UTO-7578, 2026-12-05): three config-only candidates, full 55 h replay
+
+Cause (base replay, 1,175 rounds on his 11-23 config): 137 rounds end one-sided and lose $771.58; in 100 of them the first leg was on the side that lost, so the other side never got cheap enough to buy. All three candidates are existing settings, replayed on the same 55 recorded hours (live-sim 0.4 1.5, fill-lag 1), wallet-true booking.
+
+- `lc15`: `risk.max_pair_cost=1.15`, `risk.loss_cut_last_s=150` (the side that is behind may be bought up to a 1.15 pair cost in the last 150 s)
+- `cap`: `risk.first_leg_usd=4.5`
+- `capl`: both
+
+Rounds his wallet also traded (198 for base):
+
+| arm | rounds | one-sided | total P&L $ |
+|---|---|---|---|
+| base (current) | 198 | 27 (14%) | -80.05 |
+| fix (R1) | 198 | 104 (53%) | -116.13 |
+| **lc15** | 198 | **24 (12%)** | **-74.48** |
+| cap | 212 | 32 (15%) | -27.92 |
+| capl | 212 | 31 (15%) | -31.91 |
+
+`cap` and `capl` change which rounds trade (212 vs 198), so they are not like for like and their one-sided share is worse than base. Only `lc15` beats current on both P&L and one-sided share on his rounds.
+
+All 1,175 rounds: base -252.41 (12% one-sided), lc15 -287.08 (11%), cap -330.36 (15%), capl -351.79 (15%). So `lc15` is narrow, not robust: it wins on his rounds and loses on the wider set. Treat it as the candidate for the 24 h paper run, not as proven. Raw output: replay run dirs under UTO-7578/r2.
+
+Not done here: the 24 h paper run on live prices (Tyler 12-05: paper-run 24 h first). Nothing goes to Mohamed before that beats baseline.
