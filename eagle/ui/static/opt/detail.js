@@ -147,7 +147,16 @@
       `<pre class="ed-letter" style="white-space:pre-wrap;word-break:break-word;font:inherit;margin:0">${esc(L.text)}</pre>
        <div class="ed-row" style="margin-top:10px">${L.proposal_id ? `<span class="ed-kv mono">proposal ${esc(L.proposal_id)}</span>` : ""}</div>`)];
   }
+  // The resume that was sent with this hunt (tl.resume: {name, url, text, sent_at}); the card shows the file and its text.
+  function resumeCard(r) {
+    const R = r.tl?.resume; if (!R) return [];
+    return [fold("resume", "user", "Resume sent", R.sent_at ? sub("sent " + esc(exact(R.sent_at))) : "",
+      `<div class="ed-row">${R.url ? `<a class="ed-sub gold" href="${esc(R.url)}" target="_blank" rel="noopener">${esc(R.name || "Open resume")}</a>` : `<span class="ed-kv mono">${esc(R.name || "resume")}</span>`}</div>
+       ${R.text ? `<pre class="ed-letter" style="white-space:pre-wrap;word-break:break-word;font:inherit;margin:10px 0 0">${esc(R.text)}</pre>` : ""}`)];
+  }
   document.addEventListener("click", e => {
+    const rs = e.target.closest("[data-resume-open]");
+    if (rs) { const d = document.querySelector('details[data-card="resume"]'); if (d) { d.open = true; d.scrollIntoView({behavior: "smooth", block: "center"}); } return; }
     const l = e.target.closest("[data-letter-open]");
     if (l) { const d = document.querySelector('details[data-card="letter"]'); if (d) { d.open = true; d.scrollIntoView({behavior: "smooth", block: "center"}); } return; }
     const b = e.target.closest("[data-vsl-open]"); if (!b) return;
@@ -265,7 +274,8 @@
       (r.type === "job" || r.type === "application") && (r.nums || []).length && (r.nums || []).map(([k, v]) => num(k, v)).join(""),
     ].filter(Boolean).join("");
     const vslChip = r => (r.tl?.vsl?.url ? `<button type="button" class="ed-sub gold ed-vslchip" data-vsl-open title="Open the sent VSL">VSL ▶</button>` : "")
-      + (r.tl?.letter ? `<button type="button" class="ed-sub gold ed-vslchip" data-letter-open title="Open the cover letter that was sent">Cover letter</button>` : "");
+      + (r.tl?.letter ? `<button type="button" class="ed-sub gold ed-vslchip" data-letter-open title="Open the cover letter that was sent">Cover letter</button>` : "")
+      + (r.tl?.resume ? `<button type="button" class="ed-sub gold ed-vslchip" data-resume-open title="Open the resume that was sent">Resume</button>` : "");
     const ossHead = r => !r.oss ? "" : `<div class="ed-row ed-oss">${r.oss.key
       ? `<a class="ed-sub gold wrap" href="#" data-oss-system="${esc(r.oss.system)}" data-oss-row="${esc(JSON.stringify({...r.oss, target: r.target}))}" title="Open the one-shot pipeline">${icon("video")}<span class="ed-k">One-shot system:</span>${esc(((s=>String(s||'').replace(/\s+(entire|intro)\s+vsl\b.*$/i,'').replace(/\s+one-shot$/i,'').trim()||String(s||'')))(r.oss.system))}</a>${vslChip(r)}`
         + (r.oss.niche ? sub(`<span class="ed-k">Niche:</span>${esc(r.oss.niche)}`, "wrap") : "")
@@ -311,7 +321,7 @@
             <span class="what">${esc(name[s.stage] || s.stage)}</span><span class="ed-sp"></span>${s.seconds != null ? `<span class="ed-dim">${esc(s.seconds)} s</span>` : ""}${sub(esc(exact(s.at)), s.ok ? "" : "warn")}</li>`).join("")}</ol>
           ${run.ready_min != null ? `<div class="ed-kv" style="margin-top:10px">Take ended to ready: <b style="margin-left:4px">${esc(run.ready_min)} min</b></div>` : ""}`));
       }
-      C.push(...vslCards(r), ...letterCard(r));
+      C.push(...vslCards(r), ...letterCard(r), ...resumeCard(r));
     }
 
     // Signal
