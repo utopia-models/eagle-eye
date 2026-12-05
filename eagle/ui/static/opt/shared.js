@@ -29,7 +29,6 @@ const EE = (() => {
   const P = {
     job: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
     upwork: '<circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/>',
-    funding: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
     investor: '<path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/>',
     video: '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
     send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
@@ -55,7 +54,7 @@ const EE = (() => {
   };
   const icon = (n, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ""}</svg>`;
 
-  const TYPE = {job: "Job post", upwork: "Upwork", funding: "Funding", investor: "Investor"};
+  const TYPE = {job: "Job post", upwork: "Upwork", investor: "Investor"};
   // what is BUILT in the one-shot's package (API one_shot_system.state), in plain words + the tap/hover explanation
   const DEMO = {
     "MVP live": {say: "working app live", ok: true, about: "A working app built for this job is published; open it from the hunt page."},
@@ -71,7 +70,7 @@ const EE = (() => {
 
   function build(d) {
     const lane = id => d.hunts.find(l => l.id === id) || {};
-    const jobs = lane("jobs"), up = lane("upwork"), fund = lane("funding"), inv = lane("investor");
+    const jobs = lane("jobs"), up = lane("upwork"), inv = lane("investor");
     const rows = [];
     const E = d.enrich || {}, UM = E.upwork || {};
     const hid = (...a) => "h" + Array.from(a.join("|")).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
@@ -110,19 +109,7 @@ const EE = (() => {
     });
     (jobs.feed || []).filter(e => e.post).forEach(e => rows.push(postRow(e, "jobs", jobs)));
     (up.feed || []).filter(e => e.post).forEach(e => rows.push(postRow(e, "upwork", up)));
-    (fund.feed || []).forEach(e => {
-      const am = String(e.amount || "").match(/^(\$[\d.]+[KMB]?|indefinite)\s*(.*)$/i);
-      const src = String(e.src || "").replace(/^SEC EDGAR /, "").replace(/ RSS$/, "");
-      rows.push({
-        id: hid("fund", e.ts, e.co), found: e.found_at || e.found || null, type: "funding", lane: "funding", target: e.co, signal: e.what === e.co ? null : e.what, title: e.what, ts: e.ts,
-        subs: [e.round, src && src !== e.round ? src : null].filter(Boolean), url: e.link || null,
-        nums: e.kind !== "news" && am ? [[am[2] || "raised", am[1]]] : [], logo: e.logo || null,
-        oneshot: e.oneshot || null, vsl: e.vsl || null, fit: null, status: e.status || "Found", agent: fund.backend?.agent, front: fund.frontend?.agent, source: e.src || "funding feed",
-        sends: [], log: [{ts: e.ts, who: fund.backend?.agent, what: (e.kind || "found").replace(/_/g, " ")}], contact: {name: e.co, ch: []}, repl: [],
-        oss: e.one_shot_system || null, item: e.item_id || null,
-      });
-    });
-    (inv.feed || []).forEach(e => {
+        (inv.feed || []).forEach(e => {
       const money = n => n == null ? null : n >= 1e6 ? "$" + +(n / 1e6).toFixed(1) + "M" : "$" + Math.round(n / 1e3) + "K";
       // one number when both ends match ("$500K", never "$500K–$500K")
       const chk = e.check && (e.check.min || e.check.max) ? [...new Set([e.check.min && money(e.check.min), e.check.max && money(e.check.max)].filter(Boolean))].join("–") : null;
@@ -201,7 +188,7 @@ const EE = (() => {
       sends: [], repl: [{ts: e.ts, what: e.what}], log: [{ts: e.ts, who: "sekhmet", what: "interview invite · dev@"}], contact: {name: e.co, ch: ["email"]},
       source: e.src, checked: nw.checked, vsl: null, oneshot: null, fit: null,
     }));
-    return {rows, roosts, funding: fund, funnels: {jobs: jobs.funnel, upwork: up.funnel}, rejected: d.rejected || [], copy_at: d.copy_at, built: d.built, weekly: d.weekly || null};
+    return {rows, roosts, funnels: {jobs: jobs.funnel, upwork: up.funnel}, rejected: d.rejected || [], copy_at: d.copy_at, built: d.built, weekly: d.weekly || null};
   }
 
   let DATA = null;
@@ -240,14 +227,20 @@ const EE = (() => {
   }
 
   // filters (same four facets everywhere)
-  const F = {type: null, status: "Active", vsl: null};
-  const STATUS = ["Active", "Applied", "Emailed", "Screen", "Technical", "Rejected", "Found", "Staged", "Blocked", "Offer queued", "Offered", "Ready to record", "Recorded", "Sent", "Replied", "Held"];
   // "Active" = every hunt still in play (not rejected / held). Used as a meta-status filter.
+  const STATUS = ["Active", "Applied", "Emailed", "Screen", "Technical", "Rejected", "Found", "Staged", "Blocked", "Offer queued", "Offered", "Ready to record", "Recorded", "Sent", "Replied", "Held"];
   const ACTIVE_STATUSES = STATUS.filter(s => s !== "Rejected" && s !== "Held");
+  // Needs me: the hunt waits on a person (record the take, answer a reply, unblock, take the screen). On by default (fleet#10554).
+  const NEEDS_ME = ["Ready to record", "Replied", "Blocked", "Offer queued", "Screen", "Technical"];
+  const F = {type: null, status: "Active", vsl: null, needs: "1"};
   const match = r => {
     if (F.type && r.type !== F.type) return false;
     if (F.status) {
       const ok = F.status === "Active" ? ACTIVE_STATUSES.includes(r.status) : r.status === F.status;
+      if (!ok) return false;
+    }
+    if (F.needs) {
+      const ok = NEEDS_ME.includes(r.status) || r.vsl === "record";
       if (!ok) return false;
     }
     if (F.vsl === "none" ? !!r.vsl : F.vsl && r.vsl !== F.vsl) return false;
@@ -282,8 +275,8 @@ const EE = (() => {
     M.animate(els, {opacity: [0, 1], y: [-14, 0]}, {delay: M.stagger(.045), duration: .35, easing: [.2, .8, .2, 1]});
   }
 
-  const ICON = {application: "send", job: "job", upwork: "upwork", funding: "funding", investor: "investor", client: "client", network: "net"};
-  const TYPE_ALL = {application: "Application", job: "Job post", upwork: "Upwork", funding: "Funding", investor: "Investor", client: "Client", network: "Network"};
+  const ICON = {application: "send", job: "job", upwork: "upwork", investor: "investor", client: "client", network: "net"};
+  const TYPE_ALL = {application: "Application", job: "Job post", upwork: "Upwork", investor: "Investor", client: "Client", network: "Network"};
 
   // one controller for all three options: tabs, filters, popovers, open/close, ask
   function app(o) {
@@ -379,5 +372,5 @@ const EE = (() => {
     return {open, shut, paint};
   }
 
-  return {DEMO, demoOf, app, ICON, TYPE_ALL, $, esc, ago, day, exact, zone, icon, TYPE, VSL, VSL_L, STATUS, F, match, load, brand, intro, ask, openFrom, close, streamIn, get data() { return DATA; }};
+  return {DEMO, demoOf, app, ICON, TYPE_ALL, $, esc, ago, day, exact, zone, icon, TYPE, VSL, VSL_L, STATUS, NEEDS_ME, F, match, load, brand, intro, ask, openFrom, close, streamIn, get data() { return DATA; }};
 })();
