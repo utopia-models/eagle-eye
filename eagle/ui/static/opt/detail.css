@@ -29,7 +29,6 @@
 .ed-tb .i{width:14px;height:14px;stroke-width:1.9}
 .ed-tb.job{color:var(--gold-11);background:transparent;border-color:var(--gold-9)}
 .ed-tb.upwork{color:var(--ink-12);background:var(--gold-3);border-color:var(--gold-6)}
-.ed-tb.funding{color:var(--ink-1);background:var(--gold-11);border-color:var(--gold-11)}
 .ed-tb.client,.ed-tb.network{color:var(--ink-12);background:var(--ink-3);border-color:var(--ink-7)}
 .ed-sub{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:5px;font:500 11.5px/1 Inter,sans-serif;color:var(--ink-11);background:var(--ink-3);border:1px solid var(--ink-6);white-space:nowrap}
 .ed-sub .i{width:12px;height:12px}
