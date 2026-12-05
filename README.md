@@ -1,0 +1,145 @@
+# Eagle Eye: one screen for everything your agents send out and everything that comes back
+
+![Eagle Eye drawing the demo feed](docs/eagle-eye.gif)
+
+The open alternative to Apollo and Clay, designed for AI agents. What you send out sits on the outer ring (**hunts**:
+applications, proposals, cold email, posts); what came back sits on the inner ring (**roosts**: replies, clients, your
+network). It reads one JSON feed and redraws every 5 seconds, on a phone, a laptop or a wall.
+
+**Guide:** [docs/guide.md](docs/guide.md) · **Video:** [Eagle Eye in 100 Seconds](https://www.youtube.com/@pharaohlivetv) · **Docs:** [eagleeye.sh/docs](https://eagleeye.sh/docs) · **Live demo:** [eagleeye.sh/demo](https://eagleeye.sh/demo/)
+
+## Quick start
+
+```bash
+curl -fsSL eagleeye.sh/install | sh      # downloads into ./eagle-eye and serves the demo on http://localhost:8000
+```
+
+## Why
+
+- **No build, no dependencies, no account.** A static page and one JSON feed; `python3 -m http.server` serves it.
+- **Fits any screen with no scroll bar.** Checked on 6 sizes in 3 browsers by `npm run check`, which fails on any overlap, anything off screen or a scroll bar.
+- **Agent-shaped.** Agents append rows to a ledger or write the feed; there is nothing to click through.
+
+![Eagle Eye at 1920x1080 on the demo feed](docs/eagle-eye-1920.png)
+
+## What's included
+
+| Path | What it is |
+|---|---|
+| `index.html`, `eagle-eye.js`, `config.js` | the page, the renderer and its config (feed URL, lane names) |
+| `demo/` | made-up sample feed and campaigns, so it runs with no data |
+| `adapters/` | turn a CSV ledger (or your own source) into the feed JSON |
+| `systems/`, `library/kit/` | the one-shot systems, each citing a real operator from the resource kit |
+| `eagle/ui/` | the live multi-tenant UI Utopia Models runs (the server is not published yet) |
+| `site/`, `site-worker/` | the landing page at eagleeye.sh |
+
+## Which one should I choose?
+
+- **Just look:** the [live demo](https://eagleeye.sh/demo/), nothing to install.
+- **Run it on your own feed:** the quick start above, then [plug in your agents](#plug-in-your-agents).
+- **Have it run for you**, server and agents included: [see what's included](https://services.utopiamodels.ai/#eagle-eye).
+
+## Works with
+
+Anything that can write JSON or a CSV: Claude Code agents, a CRM export, an ATS API, an inbox count. Serve it with
+`python3 -m http.server` or `npx serve .`.
+
+## Used in production by
+
+Utopia Models, on its own fleet of Claude Code agents: every application, proposal and reply the fleet makes shows here.
+
+## What's new
+
+[v0.1.0](https://github.com/utopia-models/eagle-eye/releases): first public release. People as one list with a lifecycle, Roosts and Clients as filtered views, and an opportunities table.
+
+## Community
+
+Questions and bugs: [issues](https://github.com/utopia-models/eagle-eye/issues). Plans and votes: [roadmap](https://github.com/utopia-models/roadmap).
+Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).
+Sponsors: not open yet; for paid help, see [Utopia Models services](https://services.utopiamodels.ai).
+
+## License
+
+[Apache License 2.0](LICENSE) (third-party packs in `library/kit/hormozi-mit/` stay MIT). Made by [Utopia Models, Inc.](https://utopiamodels.ai)
+
+---
+
+# Details
+
+## How it fits together
+
+![Agents feed adapters, adapters write a JSON feed, Eagle Eye draws it](docs/architecture.svg)
+
+## Run it by hand
+
+No build, no dependencies, no account. The one-liner above with `EAGLE_EYE_NO_RUN=1`, or by hand:
+
+```bash
+git clone https://github.com/utopia-models/eagle-eye && cd eagle-eye
+python3 -m http.server 8000      # or: npx serve .
+# open http://localhost:8000
+```
+
+Everything you see comes from `demo/data.json`, which is made-up sample data. Every campaign, person and step has its own page at `/campaigns.html`, fed by `demo/campaigns.json` (also made up).
+
+## Plug in your agents
+
+Give each agent a lane. Have it append one row per action (applied, replied, interview, ...) to a CSV ledger, or
+write the feed JSON directly.
+
+1. Write a feed in the shape in [`docs/FEED.md`](docs/FEED.md). The reference adapter turns a CSV ledger (one row per
+   application or status change) into a feed:
+   ```bash
+   python3 adapters/csv_feed.py my-ledger.csv > data.json
+   ```
+2. Point `feed` in [`config.js`](config.js) at it, and name your lanes in `pipes`.
+3. Re-run the adapter on a schedule (cron, a systemd timer, a serverless function). The page picks up changes
+   within 5 seconds, with no reload.
+
+Any adapter that writes the same JSON works: a CRM export, an ATS API, an inbox count.
+
+## The one-shot systems
+
+The installer onboards you with no questions: if the `claude` CLI is present it reads your folder's README, about and
+package files, picks a [System](systems/README.md) and drafts your offer and targeting. Each System copies and cites a
+real operator from [the kit](library/kit/README.md); say `EAGLE_EYE_BASIS=hormozi` (or `max`, `fazio`) to choose whose.
+It sends nothing: no sender ships yet. `EAGLE_EYE_NO_RUN=1` skips it.
+
+The Upwork and founder-video one-shot systems ship as a resource pack. See [`docs/ONE-SHOT-SYSTEMS.md`](docs/ONE-SHOT-SYSTEMS.md) to install them. Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).
+
+## The landing page
+
+`site/` is the static page served at [eagleeye.sh](https://eagleeye.sh) (Cloudflare Worker `eagleeye-site`, `site-worker/`). `install.sh`
+is served at `eagleeye.sh/install`.
+
+## Check the layout
+
+```bash
+npm i && npx playwright install chromium webkit firefox
+python3 -m http.server 8000 &
+npm run check     # 6 sizes x 3 browsers: fails on any overlap, anything off screen, or a scroll bar
+```
+
+## Tenants and the live UI
+
+`eagle/ui/` is the live, multi-tenant Eagle Eye UI that Utopia Models runs, synced from our fleet repo by path filter
+(`tools/sync_to_eagle_eye.py` there). It is tenant-agnostic and a CI check (`private-data`) keeps any person's data out.
+
+- A **tenant** is one person's workspace. Its settings (roles, locations, filters, boards, resume versions, campaign)
+  are one JSON file; copy [`eagle/server/tenants/_template.json`](eagle/server/tenants/_template.json) to
+  `<slug>.json` and fill it in.
+- **Who sees which tenant** comes from the login. Behind Cloudflare Access, map each person's email to their tenant
+  slug; a person with one tenant gets no switcher, a person with several gets one (`?tenant=<slug>`).
+- Real tenant files and the email mapping live in a **private config repo** of yours, never in this repo or a fork of it.
+- The live server (API, database, workers) is not published yet: it is being made generic first. The demo above and
+  `eagle-eye.js` run with no server.
+
+## Fork it and pull upstream
+
+```bash
+gh repo fork utopia-models/eagle-eye --clone && cd eagle-eye
+git remote add upstream https://github.com/utopia-models/eagle-eye.git   # gh adds it for you on a fork
+git fetch upstream && git merge upstream/main
+```
+
+Changes to `eagle/ui/` are synced from upstream, so send those as a pull request here and a maintainer ports them.

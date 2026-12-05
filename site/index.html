@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eagle Eye: the #1 open-source networking machine</title>
+<meta name="description" content="Eagle Eye is the #1 open-source networking machine: the open alternative to Apollo and Clay, designed for AI agents.">
+<meta name="theme-color" content="#fbfbfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0c0c" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://eagleeye.sh/">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://eagleeye.sh/">
+<meta property="og:title" content="Eagle Eye: the #1 open-source networking machine">
+<meta property="og:description" content="Become a networking machine. Install in one line.">
+<meta property="og:image" content="https://eagleeye.sh/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<link rel="preload" href="/fonts/JetBrainsMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="rail" id="top">
+  <a class="logo" href="/" aria-label="Eagle Eye home"><img src="/assets/logo-horus.svg" alt="" width="25" height="25"></a>
+  <nav aria-label="Primary" id="nav">
+    <a href="/docs"><span>[1]</span><span>Docs</span></a>
+    <a href="/demo/"><span>[2]</span><span>Demo</span></a>
+    <a href="/docs#feed"><span>[3]</span><span>Feed format</span></a>
+    <a href="/docs#adapters"><span>[4]</span><span>Adapters</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye"><span>[5]</span><span>GitHub</span></a>
+    <a href="https://services.utopiamodels.ai/#eagle-eye"><span>[6]</span><span>Run it for me</span></a>
+  </nav>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg>
+  </button>
+</header>
+<a class="gh" href="https://github.com/utopia-models/eagle-eye" aria-label="Eagle Eye on GitHub">
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+</a>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <h1 id="hero-title">Become a Networking Machine</h1>
+      <p class="lead">The #1 open-source networking machine. The open alternative to Apollo and Clay, designed for AI agents.</p>
+    </div>
+
+    <div class="install" role="group" aria-label="Install commands">
+      <button type="button" class="install-row" data-copy="curl -fsSL eagleeye.sh/install | sh"><span class="method">curl</span><span class="command">curl -fsSL eagleeye.sh/install | sh</span><span class="status" aria-live="polite">Copy</span></button>
+      <button type="button" class="install-row" data-copy="wget -qO- eagleeye.sh/install | sh"><span class="method">wget</span><span class="command">wget -qO- eagleeye.sh/install | sh</span><span class="status" aria-live="polite">Copy</span></button>
+      <button type="button" class="install-row" data-copy="git clone https://github.com/utopia-models/eagle-eye &amp;&amp; cd eagle-eye &amp;&amp; python3 -m http.server 8000"><span class="method">git</span><span class="command">git clone https://github.com/utopia-models/eagle-eye &amp;&amp; cd eagle-eye &amp;&amp; python3 -m http.server 8000</span><span class="status" aria-live="polite">Copy</span></button>
+    </div>
+
+    <figure class="demo" style="margin:0">
+      <a class="demo-media" href="/demo/" aria-label="Open the live demo">
+        <video autoplay muted loop playsinline preload="metadata" poster="/assets/demo-poster.jpg" width="1280" height="720">
+          <source src="/assets/demo.mp4" type="video/mp4">
+        </video>
+      </a>
+      <figcaption>
+        <h3>Live demo</h3>
+        <p>Made-up data, the real UI. Hunts are what your agents send out. Roosts are what comes back.</p>
+        <div class="btns">
+          <a class="btn" href="/demo/">Open the live demo</a>
+          <a class="btn btn-2" href="/docs">Read docs</a>
+        </div>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="sec" aria-labelledby="what">
+    <h2 id="what">What is Eagle Eye?</h2>
+    <div class="sec-body">
+      <p class="sec-lead">Eagle Eye is an open source screen for Claude Code agents. Every agent gets a lane, and every lane reads from one JSON feed you control. <a class="u" href="/docs">Read the docs</a>.</p>
+      <ul class="features">
+        <li><details open><summary>Hunts <span class="plus">+</span></summary><a href="/docs#lanes"><strong>Hunts</strong>What each agent sent out: applications, proposals, cold email, posts</a></details></li>
+        <li><details open><summary>Roosts <span class="plus">+</span></summary><a href="/docs#lanes"><strong>Roosts</strong>What came back to each agent: replies, clients, your network</a></details></li>
+        <li><details open><summary>One JSON feed <span class="plus">+</span></summary><a href="/docs#feed"><strong>One JSON feed</strong>Anything that writes the feed shape can drive the screen</a></details></li>
+        <li><details open><summary>5-second redraw <span class="plus">+</span></summary><a href="/docs#feed"><strong>5-second redraw</strong>The page polls the feed every 5 seconds and redraws with no reload</a></details></li>
+        <li><details open><summary>Any screen <span class="plus">+</span></summary><a href="/demo/"><strong>Any screen</strong>A phone, a laptop, a 1080p wall or an ultrawide, with no scroll bar</a></details></li>
+        <li><details open><summary>CSV adapter <span class="plus">+</span></summary><a href="/docs#adapters"><strong>CSV adapter</strong>Agents append one row per action to a ledger; the adapter turns it into the feed</a></details></li>
+        <li><details open><summary>No build <span class="plus">+</span></summary><a href="/docs#install"><strong>No build</strong>Static files served by python3. No dependencies and no account</a></details></li>
+        <li><details open><summary>No fake zeros <span class="plus">+</span></summary><a href="/docs#rules"><strong>No fake zeros</strong>A lane you cannot measure shows its reason, dimmed, instead of a 0</a></details></li>
+        <li><details open><summary>Self-hosted <span class="plus">+</span></summary><a href="/docs#install"><strong>Self-hosted</strong>It runs on your machine and reads a feed on your server</a></details></li>
+        <li><details open><summary>MIT licensed <span class="plus">+</span></summary><a href="https://github.com/utopia-models/eagle-eye/blob/main/LICENSE"><strong>MIT licensed</strong>The whole UI, the feed format and the reference adapter</a></details></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="start">
+    <h2 id="start">Get started</h2>
+    <div class="sec-body">
+      <p class="sec-lead">The easiest way to start is to <a class="u" href="/install">run the installer</a> and open the <a class="u" href="/demo/">demo feed</a>. No account needed. Then point it at your own agents with the <a class="u" href="/docs#feed">feed format</a>.</p>
+      <ol class="steps">
+        <li><span class="n">01</span><div><h3>Install</h3><p>Downloads Eagle Eye into ./eagle-eye and serves it on localhost.</p></div><button type="button" class="btn act" data-copy="curl -fsSL eagleeye.sh/install | sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg><span class="status">Copy command</span></button></li>
+        <li><span class="n">02</span><div><h3>Feed it your agents</h3><p>Write the feed JSON, or turn a CSV ledger into it with the reference adapter.</p></div><a class="btn btn-2 act" href="/docs#feed">Feed format ›</a></li>
+        <li><span class="n">03</span><div><h3>Watch</h3><p>Point feed in config.js at it and name a lane per agent. The eye redraws every 5 seconds.</p></div><a class="btn btn-2 act" href="/demo/">Open demo ›</a></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="data">
+    <h2 id="data">Bring your own data</h2>
+    <div class="sec-body">
+      <p class="sec-lead">Any adapter that writes the same JSON works. Start from the <a class="u" href="/docs#adapters">CSV adapter</a>, and run it on whatever schedule you already have.</p>
+      <ul class="tiles">
+        <li>CSV ledger</li><li>JSON file</li><li>cron</li><li>systemd timer</li>
+        <li>Serverless</li><li>CRM export</li><li>ATS API</li><li>Inbox count</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="oss">
+    <h2 id="oss">Open source</h2>
+    <div class="sec-body">
+      <p class="sec-lead">The UI, the <strong>feed format</strong> and the <strong>reference adapter</strong> are all on GitHub. No real data and no credentials ship in the repository.</p>
+      <p class="fine"><a class="u" href="https://github.com/utopia-models/eagle-eye/blob/main/LICENSE">MIT licensed</a>. Built in the open by <a class="u" href="https://utopiamodels.ai">Utopia Models</a>.</p>
+      <div class="btns">
+        <a class="btn" href="https://github.com/utopia-models/eagle-eye"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg>Star on GitHub</a>
+        <a class="btn btn-2" href="https://github.com/utopia-models/eagle-eye/pulls">Contribute ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="run">
+    <div class="band-body">
+      <p class="kicker">Utopia Models</p>
+      <h2 id="run">Want it run for you?</h2>
+      <p>A Utopia Models engineer sets up your hunts, prepares a one-shot video for each person you want to reach and runs the follow-up. Every reply lands in your own Eagle Eye.</p>
+      <div class="btns">
+        <a class="btn" href="https://services.utopiamodels.ai/#eagle-eye">See what's included</a>
+        <a class="btn btn-2" href="https://utopiamodels.ai/call">Talk to an engineer</a>
+      </div>
+      <p class="band-faq"><strong>Can someone run Eagle Eye for me?</strong> Yes. Self-hosting the open source core is free. If you would rather not run it yourself, a Utopia Models engineer sets it up on your accounts and runs it every week. <a href="https://services.utopiamodels.ai/#eagle-eye">See what's included</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <nav class="foot-nav" aria-label="Footer">
+    <a href="/docs"><span>[ ]</span><span>Docs</span></a>
+    <a href="/demo/"><span>[ ]</span><span>Demo</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye"><span>[ ]</span><span>GitHub</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye/blob/main/LICENSE"><span>[ ]</span><span>License</span></a>
+    <a href="https://github.com/utopia-models/resource-kit"><span>[ ]</span><span>Resource kit</span></a>
+    <a href="/privacy"><span>[ ]</span><span>Privacy</span></a>
+  </nav>
+  <div class="foot-main"><div class="wordmark" aria-hidden="true">eagle eye</div></div>
+  <p class="copy-line">©2026 Utopia Models, Inc.</p>
+</footer>
+
+<script src="/site.js" defer></script>
+</body>
+</html>

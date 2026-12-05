@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>ONESHOT CLOCK</title>
+<style>body{font:14px system-ui;margin:24px;background:#111;color:#eee}table{border-collapse:collapse}td,th{padding:4px 10px;border-bottom:1px solid #333;text-align:right}
+td:first-child,th:first-child{text-align:left}.miss{color:#ff6b6b;font-weight:600}.ok{color:#7ee787}.open{color:#e3b341}</style>
+<h2>ONESHOT CLOCK <small>posted → targeted 5 · → built 10 · → recorded 5 · → VSL ready 10 min</small></h2>
+<div id="alerts"></div><h3>p50 / p90 per stage</h3><table id="sum"></table><h3>Per job</h3><table id="jobs"></table>
+<script>
+const N={posted_targeted:"posted → targeted",targeted_build:"targeted → built",build_recorded:"built → recorded",recorded_vsl:"recorded → VSL ready"};
+const e=s=>String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])),f=v=>v==null?"–":(+v).toFixed(1);
+fetch("/api/clock").then(r=>r.json()).then(c=>{
+ document.getElementById("alerts").innerHTML=c.alerts.map(a=>`<div class="miss">${e(a)}</div>`).join("")||'<div class="ok">no stage over target</div>';
+ document.getElementById("sum").innerHTML="<tr><th>stage<th>target<th>n<th>p50<th>p90<th>missed</tr>"+Object.entries(c.stages).map(([k,s])=>
+  `<tr><td>${N[k]}<td>${s.target}<td>${s.n}<td class="${s.p50>s.target?"miss":""}">${f(s.p50)}<td class="${s.p90>s.target?"miss":""}">${f(s.p90)}<td>${s.missed}</tr>`).join("");
+ document.getElementById("jobs").innerHTML="<tr><th>job<th>posted<th>"+Object.values(N).join("<th>")+"</tr>"+c.jobs.map(j=>{
+  const m=Object.fromEntries(j.stages.map(s=>[s.stage,s]));
+  return `<tr><td>${e(j.title||j.slug)}<td>${e(j.stamps.job_posted_at||"")}`+Object.keys(N).map(k=>{const s=m[k];
+   return s?`<td class="${s.missed?"miss":s.open?"open":"ok"}">${f(s.min)}${s.open?" …":""}`:"<td>–"}).join("")+"</tr>"}).join("");
+});
+</script>
