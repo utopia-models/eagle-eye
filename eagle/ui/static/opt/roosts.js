@@ -36,7 +36,7 @@ const EERoosts = (() => {
   .rrow .nx{grid-area:nx}.rrow .own{grid-area:own;justify-self:end}.rrow .who{grid-area:who}.rrow .said{grid-area:said}.rrow .age{grid-area:age}}`;
   if (!document.getElementById("ee-roosts-css")) { const s = document.createElement("style"); s.id = "ee-roosts-css"; s.textContent = css; document.head.appendChild(s); }
 
-  const AGENT_TYPES = {client: "client", investor: "investor", funding: "funding", job_post: "job", application: "job", upwork: "upwork", partner: "client", network: "network"};
+  const AGENT_TYPES = {client: "client", investor: "investor", job_post: "job", application: "job", upwork: "upwork", partner: "client", network: "network"};
   // API row -> the feed's row shape (detail.js renders it); keeps the roost fields for the list
   function map(r) {
     const type = AGENT_TYPES[r.type] || "client";
