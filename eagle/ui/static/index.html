@@ -137,6 +137,7 @@
 <script src="/opt/arch.js"></script>
 <script>
 const {esc, ago, day, exact, icon, ICON, TYPE_ALL, VSL, VSL_L, STATUS, F} = EE;
+const KINDS = [[null, "All"], ["upwork", "Upwork"], ["job", "Founder"], ["investor", "Investor"]];   // one list of every hunt; chips pick the kind
 const cap = "font-caps text-[11px] tracking-[.24em] uppercase text-dim";
 const chip = "inline-flex h-6 items-center gap-1.5 rounded-full border border-line px-2 text-[12px] text-mute whitespace-nowrap";
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -312,8 +313,11 @@ function paceChip() {
 function renderBar(view) {
   if (view === "plan") return window.EEPlan ? EEPlan.bar() : "";
   if (view === "roosts") return window.EERoosts ? EERoosts.bar(EE.data?.roosts || []) : "";
-  const on = Object.entries(F).filter(([k, v]) => v);
+  const on = Object.entries(F).filter(([k, v]) => v && k !== "needs" && k !== "type");   // Needs me and the kind have their own chips
   const lab = {type: "Type", status: "Status", vsl: "VSL"};
+  const nCount = (EE.data?.rows || []).filter(r => EE.NEEDS_ME.includes(r.status) || r.vsl === "record").length;
+  const kindChips = `<span class="inline-flex items-center gap-1" data-kinds>${KINDS.map(([k, l]) => `<button data-f="type" data-v="${k || ""}" aria-pressed="${(F.type || null) === k}" class="inline-flex h-7 items-center rounded-md border px-2 text-[13px] ${(F.type || null) === k ? "border-gold/60 text-pale" : "border-line text-mute hover:bg-gold/10"}">${l}</button>`).join("")}</span>
+  <button data-f="needs" data-v="1" aria-pressed="${!!F.needs}" title="Hunts waiting on a person: record, reply, unblock, screen (click for every hunt)" class="inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[13px] ${F.needs ? "border-gold/60 text-pale" : "border-line text-mute hover:bg-gold/10"}">Needs me <b>${nCount}</b></button>`;
   const val = (k, v) => k === "type" ? TYPE_ALL[v] : k === "vsl" ? (v === "none" ? "None" : VSL_L[v]) : v;
   const chips = on.map(([k, v]) => `<span class="inline-flex h-7 items-stretch overflow-hidden rounded-md border border-line text-[13px]">
     <span class="flex items-center gap-1.5 border-r border-line px-2 text-mute">${icon(k === "type" ? "job" : k === "vsl" ? "video" : "check", "!w-3.5 !h-3.5")}${lab[k]}</span>
@@ -321,7 +325,7 @@ function renderBar(view) {
     <span class="flex items-center px-2 text-ink">${esc(val(k, v))}</span>
     <button data-f="${k}" data-v="${v}" class="flex items-center border-l border-line px-1.5 text-dim hover:text-ink">${icon("x", "!w-3.5 !h-3.5")}</button></span>`).join("");
   const opt = (k, v, l, ic) => `<button data-f="${k}" data-v="${v}" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-gold/10 ${F[k] === v ? "text-pale" : "text-mute"}">${ic ? icon(ic, "!w-3.5 !h-3.5") : ""}${l}${F[k] === v ? `<span class="ml-auto text-gold">${icon("check", "!w-3.5 !h-3.5")}</span>` : ""}</button>`;
-  return `${chips}
+  return `${kindChips}${chips}
   <div class="relative">
     <button data-pop="filter" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] text-mute hover:bg-gold/10">${icon("filter", "!w-3.5 !h-3.5")}Filter</button>
     <div data-popbody="filter" hidden class="absolute left-0 top-9 z-30 grid w-[520px] grid-cols-3 gap-3 rounded-lg border border-line2 bg-panel2 p-3 shadow-2xl">
@@ -339,8 +343,8 @@ function renderList(view, rows) {
   if (view === "roosts" && window.EERoosts) return EERoosts.list(rows);
   if (view === "hunts" && SHOW_REJECTED) return rejectedHTML();
   NEWEST = Math.max(0, ...rows.map(r => r.ts ? Date.parse(r.ts) : 0));
-  if (view === "hunts" && F.type === "job" && !rows.length) return `<div class="empty">${icon("job")}Starts tonight</div>`;
-  if (!rows.length) return `<div class="empty">${icon("inbox")}No hunts</div>`;
+  if (view === "hunts" && F.type === "job" && !F.needs && !rows.length) return `<div class="empty">${icon("job")}Starts tonight</div>`;
+  if (!rows.length) return `<div class="empty">${icon("inbox")}${F.needs ? "Nothing needs you" : "No hunts"}</div>`;
   return rows.map(r => rowHTML(r, view)).join("");
 }
 

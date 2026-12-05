@@ -227,8 +227,10 @@ const EE = (() => {
   }
 
   // filters (same four facets everywhere)
-  const F = {type: null, status: null, vsl: null};
-  const match = r => (!F.type || r.type === F.type) && (!F.status || r.status === F.status) && (!F.vsl || (F.vsl === "none" ? !r.vsl : r.vsl === F.vsl));
+  // Needs me: the hunt waits on a person (record the take, answer a reply, unblock, take the screen). On by default (fleet#10554).
+  const NEEDS_ME = ["Ready to record", "Replied", "Blocked", "Offer queued", "Screen", "Technical"];
+  const F = {type: null, status: null, vsl: null, needs: "1"};
+  const match = r => (!F.needs || NEEDS_ME.includes(r.status) || r.vsl === "record") && (!F.type || r.type === F.type) && (!F.status || r.status === F.status) && (!F.vsl || (F.vsl === "none" ? !r.vsl : r.vsl === F.vsl));
   const STATUS = ["Applied", "Emailed", "Screen", "Technical", "Rejected", "Found", "Staged", "Blocked", "Offer queued", "Offered", "Ready to record", "Recorded", "Sent", "Replied", "Held"];
 
   // full-page open: the row's box grows to the page (Motion), Esc / back reverses
@@ -356,5 +358,5 @@ const EE = (() => {
     return {open, shut, paint};
   }
 
-  return {DEMO, demoOf, app, ICON, TYPE_ALL, $, esc, ago, day, exact, zone, icon, TYPE, VSL, VSL_L, STATUS, F, match, load, brand, intro, ask, openFrom, close, streamIn, get data() { return DATA; }};
+  return {DEMO, demoOf, app, ICON, TYPE_ALL, $, esc, ago, day, exact, zone, icon, TYPE, VSL, VSL_L, STATUS, NEEDS_ME, F, match, load, brand, intro, ask, openFrom, close, streamIn, get data() { return DATA; }};
 })();
