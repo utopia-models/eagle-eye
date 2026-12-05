@@ -285,7 +285,7 @@ function rowHTML(r, view) {
       ${latHTML(r)}
       ${tlHTML(r)}
     </div>
-    ${r.paid || replyN(r) || fullBtn(r) ? `<div class="flex items-center gap-2.5">${fullBtn(r)}${r.paid ? `<span class="pill">${esc(String(r.paid).split(" ·")[0])}</span>` : ""}${replyN(r) ? reply(r) : ""}</div>` : ""}
+    ${r.paid || r.tl?.resume || replyN(r) || fullBtn(r) ? `<div class="flex items-center gap-2.5">${fullBtn(r)}${r.paid ? `<span class="pill">${esc(String(r.paid).split(" ·")[0])}</span>` : ""}${r.tl?.resume ? `<span class="pill" data-resume-chip title="${esc("Resume sent: " + (r.tl.resume.name || ""))}">Resume</span>` : ""}${replyN(r) ? reply(r) : ""}</div>` : ""}
   </div>`;
 }
 
