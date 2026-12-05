@@ -13,11 +13,11 @@
   const exact = ts => E().exact(ts);
   const mmss = s => s == null ? "–" : Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0");
   const host = u => { try { return new URL(u).host.replace(/^www\./, ""); } catch (e) { return u; } };
-  const TYPE = {application: "Application", job: "Job post", upwork: "Upwork", funding: "Funding", client: "Client", network: "Network"};
-  const ICON = {application: "send", job: "job", upwork: "upwork", funding: "funding", client: "client", network: "net"};
+  const TYPE = {application: "Application", job: "Job post", upwork: "Upwork", client: "Client", network: "Network"};
+  const ICON = {application: "send", job: "job", upwork: "upwork", client: "client", network: "net"};
   const STAGES = [["record", "Record"], ["recorded", "Recorded"], ["sent", "Sent"]];
   // agent avatars: shades of the one palette (/opt/tokens.css), never a new hue
-  const AG = {upwork: "var(--gold-11)", dust: "var(--gold-10)", horus: "var(--ink-11)", eagle: "var(--gold-9)", sekhmet: "var(--gold-12)", funding: "var(--gold-11)"};
+  const AG = {upwork: "var(--gold-11)", dust: "var(--gold-10)", horus: "var(--ink-11)", eagle: "var(--gold-9)", sekhmet: "var(--gold-12)"};
 
   const slugOf = r => {
     const m = String(r.source || "").match(/net\/work\/vsl\/([\w-]+)\//);
@@ -50,9 +50,9 @@
       <i>${i < at ? icon("check") : ""}</i>${l}</span>${i < STAGES.length - 1 ? `<span class="bar ${i < at ? "done" : ""}"></span>` : ""}`).join("")}</div>`;
   }
 
-  // ---- funding hunt package, served static at /hunts/<slug>/{script.md, tabs.txt, evidence/} (funding agent writes them) ----
+  // ---- hunt package, served static at /hunts/<slug>/{script.md, tabs.txt, evidence/} (agent writes them) ----
   const HA = {};
-  const huntSlug = r => { const m = String(r.oneshot?.label || "").match(/talk-script\s+([\w-]+)/i); if (m) return m[1]; if (r.type === "funding" && r.oneshot?.file) return r.oneshot.file;
+  const huntSlug = r => { const m = String(r.oneshot?.label || "").match(/talk-script\s+([\w-]+)/i); if (m) return m[1];
     const pk = r.type === "upwork" && String(r.oss?.package || "").split("/").filter(Boolean).pop(); return pk && /^[\w-]+$/.test(pk) ? pk : null; };
   const txt = u => fetch(u, {cache: "no-store"}).then(x => x.ok ? x.text() : "").catch(() => "");
   function loadHunt(slug) {
@@ -223,8 +223,7 @@
     if (ctx.EE) X = ctx.EE;
     const nav = ctx.nav || ctx || {};
     const P = PKG[slugOf(r)] || null;
-    // funding hunt rows: the raw feed entry (hunts-live.json via tyler.json) carries contact, fit checks and timestamps the row drops
-    const raw = r.type === "funding" ? ((E().data?.funding?.feed) || []).find(e => e.co === r.target && (e.ts === r.ts || e.signal_at === r.ts)) || {} : {};
+    const raw = {};
     const contact = Object.assign({}, r.contact || {}, raw.contact || {});
     const checks = raw.fit && typeof raw.fit === "object" ? Object.entries(raw.fit) : (r.fitChecks ? Object.entries(r.fitChecks) : []);
     const fitN = checks.filter(([, v]) => v).length;
@@ -264,7 +263,6 @@
       hunt && num("sends", sends.length),
       (hunt || r.replyCount != null) && num("replies", repl.length || r.replyCount || 0),
       (r.type === "job" || r.type === "application") && (r.nums || []).length && (r.nums || []).map(([k, v]) => num(k, v)).join(""),
-      r.type === "funding" && !raw.usd && (r.nums || []).map(([k, v]) => num(k, v)).join(""),
     ].filter(Boolean).join("");
     const vslChip = r => (r.tl?.vsl?.url ? `<button type="button" class="ed-sub gold ed-vslchip" data-vsl-open title="Open the sent VSL">VSL ▶</button>` : "")
       + (r.tl?.letter ? `<button type="button" class="ed-sub gold ed-vslchip" data-letter-open title="Open the cover letter that was sent">Cover letter</button>` : "");
@@ -318,22 +316,21 @@
 
     // Signal
     {
-      const fchips = r.type === "funding" ? [raw.round && ["round", raw.round], raw.usd && ["amount", "$" + (raw.usd >= 1e6 ? +(raw.usd / 1e6).toFixed(1) + "M" : Math.round(raw.usd / 1e3) + "K")], raw.us && ["", "US"], raw.src && ["", raw.src]].filter(Boolean) : null;
-      const chips = (P?.chips || fchips || r.nums || []).filter(([k]) => !(P && k === "fit")).map(([k, v]) => num(k, v)).join("");
+      const chips = (P?.chips || r.nums || []).filter(([k]) => !(P && k === "fit")).map(([k, v]) => num(k, v)).join("");
       const ck = checks.length ? `<div class="ed-row ed-checks">${checks.map(([k, v]) => `<span class="ed-ck ${v ? "on" : ""}">${icon(v ? "check" : "x")}${esc(k.replace(/_/g, " "))}</span>`).join("")}</div>` : "";
       const meta = [r.location || P?.place, r.kind, r.type === "job" && r.subs?.[0]].filter(Boolean);
-      const link = P?.jobUrl || raw.link || r.url;
-      const posted = P?.read || raw.signal_at || r.ts;
+      const link = P?.jobUrl || r.url;
+      const posted = P?.read || r.ts;
       const body = `<div class="ed-sig">
           <div class="ed-sig-t">${esc(r.title || r.signal || title)}</div>
           <div class="ed-row">${chips}</div>
-          <div class="ed-row ed-meta">${posted ? `<span class="ed-kv">${icon("log")}${r.type === "funding" ? (raw.kind === "launch" ? "launched" : "filed") : r.type === "job" ? "posted" : r.type === "application" ? "last step" : "read"} ${time(posted)}</span>` : ""}
+          <div class="ed-row ed-meta">${posted ? `<span class="ed-kv">${icon("log")}${r.type === "job" ? "posted" : r.type === "application" ? "last step" : "read"} ${time(posted)}</span>` : ""}
             ${meta.map(m => `<span class="ed-kv">${esc(m)}</span>`).join("")}
             ${P?.job || r.contact?.job ? `<span class="ed-kv mono">${esc(P?.job || r.contact.job)}</span>` : ""}
             ${P?.issue ? `<span class="ed-kv mono">${esc(P.issue)}</span>` : ""}
             ${r.proposal ? `<span class="ed-kv mono">${esc(r.proposal)}</span>` : ""}
-            <span class="ed-sp"></span>${raw.url && raw.url !== link ? ext(raw.url) : ""}${ext(link)}</div>${ck}</div>`;
-      C.push(card("signal", r.type === "funding" ? "funding" : "log", "Signal", null, body));
+            <span class="ed-sp"></span>${ext(link)}</div>${ck}</div>`;
+      C.push(card("signal", "log", "Signal", null, body));
     }
 
     // One-shot
@@ -357,7 +354,7 @@
       C.push(card("oneshot", "video", "One-shot", null, body, r.oss?.key ? sub(esc(r.oss.system)) : o?.kind ? sub(esc(o.kind)) : ""));
     }
 
-    // funding hunt: script / tabs / evidence from /hunts/<slug>/ (async: placeholder swaps in when loaded)
+    // hunt: script / tabs / evidence from /hunts/<slug>/ (async: placeholder swaps in when loaded)
     const hs = !P && huntSlug(r);
     if (hs) {
       const h = HA[hs];
@@ -406,7 +403,7 @@
     // Agent activity
     {
       const ev = (P?.events || []).slice();
-      const fa = r.agent || "funding";
+      const fa = r.agent || "eagle";
       if (raw.ready_at) ev.push({ts: raw.ready_at, who: r.front || "eagle", what: "Ready to record", tag: lab.split(" · ").slice(1).join(" · ") || null});
       if (raw.found_at) ev.push({ts: raw.found_at, who: fa, what: "Found", tag: checks.length ? "fit " + fitN + "/" + checks.length : null});
       if (raw.signal_at) ev.push({ts: raw.signal_at, who: fa, what: raw.kind === "launch" ? "Launch" : "Signal", tag: raw.src || null});
@@ -460,7 +457,7 @@
         ${(r.tl?.steps || []).filter(s => ["recorded", "text", "vsl"].includes(s.key) && s.at).map(s => prop(s.label, `${time(s.at)}<span class="ed-dim">${esc(exact(s.at))}</span>${propLink(s.proposal_id)}`)).join("")}
       </div>
       <div data-in class="ed-group"><div class="ed-gh">Links</div>
-        ${prop(r.type === "funding" ? "Signal" : "Post", ext(P?.jobUrl || raw.link || r.url))}
+        ${prop("Post", ext(P?.jobUrl || r.url))}
         ${prop("Demo", ext(P?.demo?.url || r.oneshot?.url))}
         ${prop("Website", ext(r.website || raw.url))}
       </div>
