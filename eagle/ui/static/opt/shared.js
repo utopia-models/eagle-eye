@@ -240,9 +240,19 @@ const EE = (() => {
   }
 
   // filters (same four facets everywhere)
-  const F = {type: null, status: null, vsl: null};
-  const match = r => (!F.type || r.type === F.type) && (!F.status || r.status === F.status) && (!F.vsl || (F.vsl === "none" ? !r.vsl : r.vsl === F.vsl));
-  const STATUS = ["Applied", "Emailed", "Screen", "Technical", "Rejected", "Found", "Staged", "Blocked", "Offer queued", "Offered", "Ready to record", "Recorded", "Sent", "Replied", "Held"];
+  const F = {type: null, status: "Active", vsl: null};
+  const STATUS = ["Active", "Applied", "Emailed", "Screen", "Technical", "Rejected", "Found", "Staged", "Blocked", "Offer queued", "Offered", "Ready to record", "Recorded", "Sent", "Replied", "Held"];
+  // "Active" = every hunt still in play (not rejected / held). Used as a meta-status filter.
+  const ACTIVE_STATUSES = STATUS.filter(s => s !== "Rejected" && s !== "Held");
+  const match = r => {
+    if (F.type && r.type !== F.type) return false;
+    if (F.status) {
+      const ok = F.status === "Active" ? ACTIVE_STATUSES.includes(r.status) : r.status === F.status;
+      if (!ok) return false;
+    }
+    if (F.vsl === "none" ? !!r.vsl : F.vsl && r.vsl !== F.vsl) return false;
+    return true;
+  };
 
   // full-page open: the row's box grows to the page (Motion), Esc / back reverses
   function openFrom(rowEl, page) {
