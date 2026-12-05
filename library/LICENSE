@@ -1,0 +1,3 @@
+Library text and code under library/ are licensed under the Apache License, Version 2.0 (see ../LICENSE).
+Exception: kit/hormozi-mit/ holds third-party work under the MIT License; each pack keeps its own LICENSE file.
+Third-party material is cited by link and is not covered by this licence.
