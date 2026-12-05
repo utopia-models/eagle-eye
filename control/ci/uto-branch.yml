@@ -1,0 +1,20 @@
+# TEMPLATE for .github/workflows/uto-branch.yml in fleet, fleet-plugins, knowledge, utopia, eagle-eye, sites (UTO-8249).
+# It lives here because .github/workflows/** is a protected path the Refinery never merges (paperfleet/lint.py PROTECTED):
+# copy it verbatim into .github/workflows/ of each repo by a protected-path change. Informational only: GitHub rulesets
+# need Pro on our private repos, so the merge is enforced by the Refinery (paperfleet/gitkit.py GitHubForge.merge) and
+# fleet-merge-main, which run the same control/ci/pr_branch_guard.py.
+name: uto-branch
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  uto-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: control/ci/pr_branch_guard.py
+          sparse-checkout-cone-mode: false
+      - run: python3 control/ci/pr_branch_guard.py
