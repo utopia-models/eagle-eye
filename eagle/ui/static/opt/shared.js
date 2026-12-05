@@ -227,11 +227,25 @@ const EE = (() => {
   }
 
   // filters (same four facets everywhere)
+  // "Active" = every hunt still in play (not rejected / held). Used as a meta-status filter.
+  const STATUS = ["Active", "Applied", "Emailed", "Screen", "Technical", "Rejected", "Found", "Staged", "Blocked", "Offer queued", "Offered", "Ready to record", "Recorded", "Sent", "Replied", "Held"];
+  const ACTIVE_STATUSES = STATUS.filter(s => s !== "Rejected" && s !== "Held");
   // Needs me: the hunt waits on a person (record the take, answer a reply, unblock, take the screen). On by default (fleet#10554).
   const NEEDS_ME = ["Ready to record", "Replied", "Blocked", "Offer queued", "Screen", "Technical"];
-  const F = {type: null, status: null, vsl: null, needs: "1"};
-  const match = r => (!F.needs || NEEDS_ME.includes(r.status) || r.vsl === "record") && (!F.type || r.type === F.type) && (!F.status || r.status === F.status) && (!F.vsl || (F.vsl === "none" ? !r.vsl : r.vsl === F.vsl));
-  const STATUS = ["Applied", "Emailed", "Screen", "Technical", "Rejected", "Found", "Staged", "Blocked", "Offer queued", "Offered", "Ready to record", "Recorded", "Sent", "Replied", "Held"];
+  const F = {type: null, status: "Active", vsl: null, needs: "1"};
+  const match = r => {
+    if (F.type && r.type !== F.type) return false;
+    if (F.status) {
+      const ok = F.status === "Active" ? ACTIVE_STATUSES.includes(r.status) : r.status === F.status;
+      if (!ok) return false;
+    }
+    if (F.needs) {
+      const ok = NEEDS_ME.includes(r.status) || r.vsl === "record";
+      if (!ok) return false;
+    }
+    if (F.vsl === "none" ? !!r.vsl : F.vsl && r.vsl !== F.vsl) return false;
+    return true;
+  };
 
   // full-page open: the row's box grows to the page (Motion), Esc / back reverses
   function openFrom(rowEl, page) {
