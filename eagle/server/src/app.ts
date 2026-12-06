@@ -16,7 +16,7 @@ import { versionMp4 } from "./oneshot.ts";
 import { speed } from "./speed.ts";
 import { readReview, answerReview } from "./reviewgate.ts";
 import { pipelineReview, reviewQueue, stopRow, iterateRow, noteRow, pressRow, dropQueue, type QueueRow } from "./review.ts";
-import { buildRoosts } from "./roosts.ts";
+import { buildRoosts, readStageCounts, writeBackStageCounts } from "./roosts.ts";
 import { campaignCounts } from "./campaigns.ts";
 import { applicationEvent, linkedinContact, slugOf } from "./tenant.ts";
 import { listVideos, writeVideo } from "./videos.ts";
@@ -269,6 +269,9 @@ export function buildApp() {
   // how a hunt's one-shot and VSL were generated (the Data panel under VSL on the hunt page): the package's generation.json, 404 (not built yet) when the hunt has no package; a package without generation.json gets its record built from its files
   app.get("/api/generation/:key", async c => { const { ws } = await readWorkspace(c); if ((await slugOf(ws)) !== OWNER) throw new HttpError(403, "generation records belong to another workspace"); const g = await generationFor(c.req.param("key")); if (!g) throw new HttpError(404, "not built yet"); return c.json(g); });
   app.get("/api/goals", async c => { const { ws } = await readWorkspace(c); return c.json(goalsStrip(await slugOf(ws))); });
+  // fleet#10557: the stage counts stored on the domain records; POST recomputes and writes them back, GET reads what is stored
+  app.get("/api/stage-counts", async c => { const { ws } = await readWorkspace(c); return c.json({ stageCounts: await withWorkspace(ws, readStageCounts) }); });
+  app.post("/api/stage-counts/refresh", async c => { const { ws } = await readWorkspace(c); return c.json({ stageCounts: await withWorkspace(ws, writeBackStageCounts) }); });
   app.get("/api/roosts", async c => { const { ws } = await readWorkspace(c); return c.json(await buildRoosts(ws)); });
   app.get("/api/items", async c => {
     const { ws } = await readWorkspace(c);
