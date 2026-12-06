@@ -1,6 +1,6 @@
 # Eagle Eye: guide
 
-**Promise:** one screen for everything your agents send out and everything that comes back.
+**Promise:** the open-source networking machine: the open alternative to Apollo and Clay, designed for AI agents. Every hunt (Upwork, founder, job, funding) in one list.
 
 Video: "See every agent: Eagle Eye in 100 Seconds" on the [PharaohLive channel](https://www.youtube.com/@pharaohlivetv).
 

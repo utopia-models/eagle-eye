@@ -26,7 +26,7 @@ main() {
   port="${EAGLE_EYE_PORT:-8000}"
   url="https://codeload.github.com/${repo}/tar.gz/${ref}"
 
-  say "Eagle Eye: one eye on every agent."
+  say "Eagle Eye: the open-source networking machine."
 
   need tar
   tmp="$(mktemp -d 2>/dev/null || mktemp -d -t eagle-eye)"
