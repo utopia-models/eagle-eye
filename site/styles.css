@@ -195,3 +195,32 @@ main, .foot-main { margin-left: 289.6px; padding: 82px 24px 0 16px; max-width: 1
   .copy-line { margin-left: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .demo-media video { display: none; } .demo-media { background: var(--card) url(/assets/demo-poster.jpg) center / cover no-repeat; } }
+
+/* ── /hunts (fleet#10554): Linear's custom views: view tabs, kind chips, one table ── */
+.hunt-list { margin-top: 48px; max-width: 1110px; }
+.hv-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); }
+.hv-tabs button { font: 400 15px/20px var(--mono); color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; margin-bottom: -1px; cursor: pointer; }
+.hv-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
+.hk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/18px var(--mono); padding: 2px 9px; border: 1px solid var(--rule); border-radius: 999px; background: var(--bg); color: var(--text); white-space: nowrap; }
+button.chip { cursor: pointer; font-size: 13px; padding: 4px 11px; }
+button.chip span { color: var(--muted); }
+button.chip[aria-pressed="true"] { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
+button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.chip[data-kind=""]::before { display: none; }
+.k-upwork::before { background: #14a800; }
+.k-founder::before { background: #7c5cff; }
+.k-cold_apps::before { background: #2f80ed; }
+.k-sprint::before { background: #d4a017; }
+.k-investor::before { background: #e5484d; }
+.h-status { margin-top: 16px; font: 400 13px/20px var(--mono); color: var(--muted); }
+.h-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+.h-table th { text-align: left; font: 400 12px/18px var(--mono); color: var(--muted); padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule); }
+.h-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.h-table tr:hover td { background: var(--row-hover); }
+.h-title { color: var(--text); }
+.h-fit { font: 400 12px/18px var(--mono); color: var(--muted); margin-left: 6px; }
+.h-state, .h-ago { color: var(--body); white-space: nowrap; }
+.h-ago { font-family: var(--mono); font-size: 13px; text-align: right; }
+@media (max-width: 900px) { .h-table th:nth-child(3), .h-table td:nth-child(3) { display: none; } }
