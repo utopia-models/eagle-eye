@@ -45,11 +45,27 @@ async function drain(w: string) {
   finally { draining.delete(w); }
 }
 
-export async function startListener() {
-  stopping = false;
+// Reconnect (fleet#10614): any loss of the LISTEN connection (end/error) or a failed connect retries with capped
+// exponential backoff (1 s -> 15 s, jittered) until it is back, re-LISTENs, and tells every open stream to resync
+// (replay what it missed while the listener was down, then a "resync" frame so the page re-reads its feed).
+const resyncs = new Set<() => void>();
+export const onResync = (fn: () => void) => { resyncs.add(fn); return () => { resyncs.delete(fn); }; };
+const log = (msg: string) => console.log(`${new Date().toISOString()} stream-listener ${msg}`);
+let retry: NodeJS.Timeout | null = null;
+let attempts = 0;
+let everUp = false;
+
+async function connectOnce() {
   const c = new pg.Client(PG_CONFIG);
-  await c.connect();
-  await c.query("listen eagle_events");
+  let dead = false;
+  const lost = (why: string) => {
+    if (dead) return; dead = true;
+    if (listener === c) listener = null;
+    c.removeAllListeners(); c.on("error", () => {}); c.end().catch(() => {});
+    if (!stopping) { log(`connection lost (${why}); reconnecting`); schedule(); }
+  };
+  c.on("error", e => lost(e.message));
+  c.on("end", () => lost("ended"));
   c.on("notification", n => {
     try {
       const { w, id } = JSON.parse(n.payload || "{}");
@@ -58,12 +74,37 @@ export async function startListener() {
       void drain(w);
     } catch (e) { console.error("stream notify", e); }
   });
-  c.on("error", e => { console.error("listener error", e.message); });
-  c.on("end", () => { listener = null; if (!stopping) setTimeout(() => startListener().catch(err => console.error("relisten", err.message)), 1000); });
+  try {
+    await c.connect();
+    await c.query("listen eagle_events");
+  } catch (e) { dead = true; c.removeAllListeners(); c.on("error", () => {}); c.end().catch(() => {}); throw e; }
+  if (stopping) { dead = true; await c.end().catch(() => {}); return; }
   listener = c;
 }
 
-export async function stopListener() { stopping = true; await listener?.end().catch(() => {}); listener = null; }
+function schedule() {
+  if (stopping || retry) return;
+  const delay = Math.round(Math.min(15_000, 1000 * 2 ** Math.min(attempts, 4)) * (0.75 + Math.random() * 0.5));
+  attempts++;
+  retry = setTimeout(async () => {
+    retry = null;
+    try {
+      await connectOnce();
+      if (stopping) return;
+      log(`reconnected after ${attempts} attempt(s); LISTEN eagle_events restored; resyncing ${subscriberCount()} open stream(s)`);
+      attempts = 0;
+      for (const fn of [...resyncs]) { try { fn(); } catch (e) { console.error("stream resync", e); } }
+    } catch (e) { log(`reconnect attempt ${attempts} failed: ${(e as Error).message}`); schedule(); }
+  }, delay);
+}
+
+export async function startListener() {
+  stopping = false;
+  try { await connectOnce(); everUp = true; attempts = 0; }
+  catch (e) { if (!everUp && process.env.NODE_ENV === "test") throw e; log(`initial connect failed: ${(e as Error).message}`); schedule(); }
+}
+
+export async function stopListener() { stopping = true; if (retry) clearTimeout(retry); retry = null; const l = listener; listener = null; await l?.end().catch(() => {}); }
 
 export function subscribe(ws: string, fn: Sub) {
   let set = subs.get(ws);

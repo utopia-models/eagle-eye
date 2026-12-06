@@ -25,7 +25,7 @@ import { goalsStrip, writeGoals } from "./goals.ts";
 import { writeOutreach, patchOutreach, listOutreach, receiveInbound, patchInbound, listInbound, planJob, jobTimeline, importLinkedin, fireInterview, type Pending } from "./crm.ts";
 import { asOwner } from "./db.ts";
 const isMember = async (ws: string, email: string) => !!(await asOwner(async tx => (await tx.query("select 1 from workspace_members where workspace_id = $1 and lower(email) = $2 and deleted_at is null", [ws, email])).rows[0]));
-import { subscribe, replay, subscriberCount, type StreamMsg } from "./stream.ts";
+import { subscribe, onResync, replay, subscriberCount, type StreamMsg } from "./stream.ts";
 import { viewerRoutes, serveFile } from "./viewer.ts";
 import { sendFileUrl, SEND_DIR, huntTakeFile, VIDEO_SLUG } from "./feed.ts";
 import { join } from "node:path";
@@ -291,7 +291,9 @@ export function buildApp() {
       const queue: StreamMsg[] = [];
       let wake: (() => void) | null = null;
       const off = subscribe(ws, m => { queue.push(m); wake?.(); });
-      s.onAbort(() => { off(); wake?.(); });
+      let resync = false;
+      const offResync = onResync(() => { resync = true; wake?.(); });
+      s.onAbort(() => { off(); offResync(); wake?.(); });
       const send = async (m: StreamMsg) => { if (m.id <= sent) return; sent = m.id; await s.writeSSE({ id: m.id, event: m.type, data: JSON.stringify(m.data) }); };
       await s.writeSSE({ event: "ready", data: JSON.stringify({ workspace: ws, replay_from: last }) });
       for (const m of await replay(ws, last)) await send(m);
@@ -299,12 +301,18 @@ export function buildApp() {
       try {
         while (!s.aborted) {
           while (queue.length) await send(queue.shift()!);
+          if (resync) {   // the LISTEN connection was down: replay what it missed, then tell the page to re-read its feed
+            resync = false;
+            if (sent) for (const m of await replay(ws, sent)) await send(m);
+            await s.writeSSE({ event: "resync", data: JSON.stringify({ at: new Date().toISOString() }) });
+            continue;
+          }
           let t: NodeJS.Timeout | undefined;
           await new Promise<void>(r => { wake = r; t = setTimeout(r, 30_000); });
           clearTimeout(t);
           wake = null;
         }
-      } finally { clearInterval(hb); off(); }
+      } finally { clearInterval(hb); off(); offResync(); }
     });
   };
   app.get("/api/stream", streamHandler);
