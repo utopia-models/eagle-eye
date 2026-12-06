@@ -14,8 +14,57 @@ function withHeaders(res, pathname) {
   return out;
 }
 
+// HUNTS (fleet#10554): eagleeye.sh/hunts lists every hunt kind in one table. The page reads /hunts/data.json; the worker
+// builds it from the Eagle Eye server's /api/v2/hunts (Ra, behind Cloudflare Access: service token in the worker's secrets)
+// and passes on only kind, title, state and posted time: no client, link, letter, contact or id leaves the private app.
+// Secrets: wrangler secret put CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET (-c site-worker/wrangler.jsonc).
+const KINDS = ['upwork', 'founder', 'cold_apps', 'sprint', 'investor'];
+const VIEWS = { needs: ['building', 'recorded'], sent: ['sent'], all: [null] };   // Needs me = a VSL built or building, not sent (the app's HV.ok)
+
+async function huntsData(url, env, ctx) {
+  const view = VIEWS[url.searchParams.get('view')] ? url.searchParams.get('view') : 'needs';
+  const cache = caches.default, key = new Request(`https://eagleeye.sh/hunts/data.json?view=${view}`);
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  if (!env.EAGLE_API || !env.CF_ACCESS_CLIENT_ID || !env.CF_ACCESS_CLIENT_SECRET) {
+    return Response.json({ error: 'hunts source not configured' }, { status: 503 });
+  }
+  const headers = { 'CF-Access-Client-Id': env.CF_ACCESS_CLIENT_ID, 'CF-Access-Client-Secret': env.CF_ACCESS_CLIENT_SECRET, Accept: 'application/json' };
+  const reads = [];
+  for (const kind of KINDS) for (const state of VIEWS[view]) {
+    const q = new URLSearchParams({ kind, limit: '50', posted: 'all' });
+    if (state) q.set('state', state);
+    reads.push(fetch(`${env.EAGLE_API}/api/v2/hunts?${q}`, { headers })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(`${kind} ${r.status}`))))
+      .then(d => ({ kind, total: d.total || 0, items: d.items || [] })));
+  }
+  const got = await Promise.allSettled(reads);
+  const ok = got.filter(g => g.status === 'fulfilled').map(g => g.value);
+  if (!ok.length) return Response.json({ error: 'hunts source unreachable' }, { status: 502 });
+  const totals = {}, seen = new Set(), rows = [];
+  for (const { kind, total, items } of ok) {
+    totals[kind] = (totals[kind] || 0) + total;
+    for (const h of items) {
+      if (seen.has(h.id)) continue;
+      seen.add(h.id);
+      rows.push({
+        kind: KINDS.includes(h.kind) ? h.kind : kind,
+        title: String(h.title || '').slice(0, 160),
+        state: h.state ? { key: h.state.key || null, label: h.state.label || null } : null,
+        posted_at: h.posted_at || h.found_at || null,
+        fit: typeof h.founder?.fit === 'number' ? h.founder.fit : null,
+      });
+    }
+  }
+  rows.sort((a, b) => String(b.posted_at || '').localeCompare(String(a.posted_at || '')));
+  const res = Response.json({ view, totals, rows, partial: ok.length < got.length, at: new Date().toISOString() },
+    { headers: { 'Cache-Control': 'public, max-age=60' } });
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
     if (url.hostname === 'www.eagleeye.sh') {
@@ -25,6 +74,7 @@ export default {
     if (pathname.startsWith('/p/') && pathname.slice(3) && !pathname.slice(3).includes('/')) {
       return Response.redirect(`https://eagle.utopiamodels.ai${pathname}${url.search}`, 307);
     }
+    if (pathname === '/hunts/data.json') return withHeaders(await huntsData(url, env, ctx), pathname);
     if (pathname === '/install' || pathname === '/install.sh') {
       return withHeaders(await fetch(INSTALL), pathname);
     }
