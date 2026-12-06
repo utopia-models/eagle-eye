@@ -1,0 +1,150 @@
+{
+  "name": "Owner Workspace",
+  "slug": "owner",
+  "members": [
+    {
+      "email": "owner@example.com",
+      "name": "Owner",
+      "role": "owner"
+    },
+    {
+      "email": "owner2@example.com",
+      "name": "Owner",
+      "role": "owner"
+    }
+  ],
+  "huntTypes": [
+    {
+      "key": "cold_apps",
+      "icon": "job",
+      "label": "Cold apps",
+      "version": "0.2.0",
+      "roostRules": {
+        "fit": "every fitting remote engineering post at any size gets the application + resume and nothing else; master vs tailored resume is a variant",
+        "kind": "client",
+        "roost_when": {
+          "reply_status": "won"
+        }
+      },
+      "fieldsSchema": {},
+      "extensionTable": "job_posts"
+    },
+    {
+      "key": "founder",
+      "icon": "job",
+      "label": "Founder",
+      "version": "0.2.0",
+      "roostRules": {
+        "fit": "startup + remote engineering posts answered with a demo, a Full VSL (the owner's own take) and a candidate sequence",
+        "kind": "client",
+        "roost_when": {
+          "reply_status": "won"
+        }
+      },
+      "fieldsSchema": {},
+      "extensionTable": "job_posts"
+    },
+    {
+      "key": "investor",
+      "icon": "investor",
+      "label": "Investor",
+      "version": "0.2.0",
+      "roostRules": {
+        "ask": "$250-500K SAFE at $8M post-money",
+        "fit": "writes pre-seed / first checks <= $500K or a program for solo founders; backed OSS, dev-tools, agent or infra in 24 months; has a cold route; allows a US C-corp founder abroad",
+        "kind": "investor",
+        "roost_when": {
+          "reply_status": "replied"
+        }
+      },
+      "fieldsSchema": {},
+      "extensionTable": "investor_signals"
+    },
+    {
+      "key": "sprint",
+      "icon": "funding",
+      "label": "Sprint",
+      "version": "0.2.0",
+      "roostRules": {
+        "fit": "funded AI teams (raise signals: launch, Form D, news) offered the AI integration sprint with a demo + pitch",
+        "kind": "client",
+        "roost_when": {
+          "reply_status": "won"
+        }
+      },
+      "fieldsSchema": {},
+      "extensionTable": "funding_signals"
+    },
+    {
+      "key": "upwork",
+      "icon": "upwork",
+      "label": "Upwork",
+      "version": "0.2.0",
+      "roostRules": {
+        "kind": "client",
+        "roost_when": {
+          "reply_status": "won"
+        }
+      },
+      "fieldsSchema": {},
+      "extensionTable": "upwork_jobs"
+    }
+  ],
+  "oneShotSystems": [
+    {
+      "key": "upwork-intro-vsl",
+      "sort": 10,
+      "take": "intro",
+      "label": "Upwork Intro VSL",
+      "status": "active",
+      "huntType": "upwork",
+      "template": "upwork",
+      "isDefault": false,
+      "description": "the owner's short live intro hands off to the voice agent: diagram + MVP of their post"
+    },
+    {
+      "key": "upwork-entire-vsl",
+      "sort": 20,
+      "take": "entire",
+      "label": "Upwork Entire VSL",
+      "status": "active",
+      "huntType": "upwork",
+      "template": "upwork",
+      "isDefault": true,
+      "description": "the owner records the whole VSL himself, for one niche"
+    },
+    {
+      "key": "funding-walkthrough",
+      "sort": 30,
+      "take": "intro",
+      "label": "Funding Founder Walkthrough",
+      "status": "active",
+      "huntType": "sprint",
+      "template": "funding",
+      "isDefault": true,
+      "description": "Offer first; on a yes, the owner's live intro + the voice agent's walkthrough of their product (3 findings, diagram, MVP)"
+    },
+    {
+      "key": "jobs-video-demo",
+      "sort": 40,
+      "take": "intro",
+      "label": "Job Post Video + Demo",
+      "status": "placeholder",
+      "huntType": "founder",
+      "template": "jobs",
+      "isDefault": true,
+      "description": "Video + small demo of the posted need, to the hiring manager (template not written yet)"
+    },
+    {
+      "key": "investor-fleet-demo",
+      "sort": 50,
+      "take": "intro",
+      "label": "Investor Fleet Demo",
+      "status": "placeholder",
+      "huntType": "investor",
+      "template": "investors",
+      "isDefault": true,
+      "description": "60-90 s live fleet demo opening on their latest similar bet (template not written yet; sends held)"
+    }
+  ]
+}

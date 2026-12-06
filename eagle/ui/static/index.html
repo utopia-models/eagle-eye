@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Eagle Eye</title>
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico?v=6" sizes="16x16 32x32 48x48"><link rel="icon" href="/favicon.svg?v=6" type="image/svg+xml"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=6">
+<!-- ui-libraries: tailwind, shadcn (Badge/Button/Popover recipes), lucide icons, motion. List styling copied from Linear's issue list (Inter 13px, 1px dividers, quiet hover), rows taller per Tyler 11-21. -->
 <link rel="stylesheet" href="/opt/tokens.css">
 <link rel="stylesheet" href="/opt/shared.css">
 <link rel="stylesheet" href="/opt/intro.css">
@@ -18,6 +19,8 @@
   --color-bg:var(--ink-1);--color-panel:var(--ink-2);--color-panel2:var(--ink-3);--color-gold:var(--gold-9);--color-pale:var(--gold-11);--color-ink:var(--ink-12);
   --color-mute:var(--ink-11);--color-dim:var(--ink-10);--color-line:var(--ink-6);--color-line2:var(--gold-6);--font-serif:Cormorant,Georgia,serif;--font-caps:Cinzel,serif;--font-mono:JBM,ui-monospace,monospace;--font-ui:Inter,system-ui,sans-serif;
 }
+.hrow.is-ready{background:linear-gradient(90deg,var(--gold-3),transparent 70%);box-shadow:inset 3px 0 0 var(--gold-9)}
+.hrow.is-stopped{opacity:.55;filter:grayscale(.7)}
 </style>
 <style>
 @font-face{font-family:Inter;src:url(/fonts/Inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -27,6 +30,13 @@
   border-bottom:1px solid var(--ink-5);cursor:pointer;transition:background .14s ease,transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease}
 .hrow:hover{background:var(--gold-2);transform:translateY(-1px);box-shadow:0 6px 18px -10px var(--ink-1),inset 2px 0 0 var(--gold-9)}
 .hrow:active{transform:translateY(0)}
+.stc{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--ink-7);font:600 12px/1 Inter,sans-serif;color:var(--ink-11);white-space:nowrap}
+.stc.ok{color:var(--ok,#6fcf97);border-color:currentColor}
+.stc.bad{color:var(--bad,#eb5757);border-color:currentColor}
+.stc.sent{color:var(--gold-12);background:var(--gold-4);border-color:var(--gold-8);box-shadow:var(--glow)}
+.stc.recorded{color:var(--gold-11);background:var(--gold-3);border-color:var(--gold-8)}
+.stc.building{color:var(--ink-12);border-color:var(--ink-8)}
+.stc.posted{color:var(--ink-9);border-style:dashed}
 /* type badge: the anchor of each row */
 .tb{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 10px 0 8px;border-radius:7px;font:600 13px/1 Inter,sans-serif;letter-spacing:-.005em;white-space:nowrap;border:1px solid}
 .tb .i{width:16px;height:16px;stroke-width:1.9}
@@ -34,10 +44,11 @@
 .tb.job{color:var(--gold-11);background:transparent;border-color:var(--gold-9)}
 .tb.upwork{color:var(--ink-12);background:var(--gold-3);border-color:var(--gold-6)}
 .tb.application{color:var(--gold-12);background:var(--gold-4);border-color:var(--gold-8)}
-.tb.investor{color:var(--gold-12);background:var(--gold-5);border-color:var(--gold-8)}
-.tb.client,.tb.network{color:var(--ink-12);background:var(--ink-3);border-color:var(--ink-7)}
+.tb.client,.tb.prospect,.tb.warm_prospect,.tb.friend,.tb.close_friend,.tb.owner,.tb.network{color:var(--ink-12);background:var(--ink-3);border-color:var(--ink-7)}
 .sub{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;font:500 11.5px/1 Inter,sans-serif;color:var(--ink-11);background:var(--ink-3);border:1px solid var(--ink-6);white-space:nowrap}
 .sub.closed{color:var(--ink-11);border:1px dashed var(--ink-8);background:transparent}
+/* a long source chip wraps inside the left column: it never runs under the row's video line */
+.hrow>:first-child>div{max-width:100%}.hrow>:first-child .sub{max-width:100%;height:auto;min-height:20px;padding-block:3px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
 /* one-shot system (Tyler 11-22: "the one-shot system we're using should be within the row"): the .sub chip, outlined in the
    gold-owned bronze like .tb.job (badges are outlined, never solid); not started = the dashed .sub.closed look */
 .oss{display:inline-flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;max-width:100%;align-self:center;height:20px;padding:0 7px;border-radius:5px;font:600 11.5px/1 Inter,sans-serif;color:var(--gold-11);background:transparent;border:1px solid var(--gold-8);white-space:nowrap}
@@ -63,12 +74,17 @@
 .tl .gap::before,.tl .gap::after{content:"";width:10px;height:1px;background:var(--gold-8)}
 .tl .gap.slow{color:var(--gold-11)}
 .tl .st .dur{display:none;font:400 11px/1 JBM,ui-monospace,monospace;color:var(--ink-10);font-style:normal}
-@media (max-width:760px){.tl{flex-direction:column;align-items:flex-start;gap:7px}.tl .bar,.tl .gap{display:none}.tl .st .dur{display:inline}}
+.tl time .tz1{display:none}
+@media (max-width:760px){.tl{flex-direction:column;align-items:flex-start;gap:7px}.tl .bar,.tl .gap{display:none}.tl .st .dur{display:inline}
+  /* phone: the stacked timeline carries its ET on the first time, never on a line of its own (fleet RC6). A real text node, not ::after
+     content, so innerText, copy and screen readers get "ET" too (UTO-5493: page_ci L-05 read no ET at 412 px) */
+  .tl > .tz{display:none}.tl time .tz1{display:inline}}
 .oss .k{font-weight:500;color:var(--ink-10);flex:none}
 .oss.niche{color:var(--ink-12);border-color:var(--ink-7)}
 .oss.none{font-weight:500;color:var(--ink-10);border:1px dashed var(--ink-7)}
 .logo{width:32px;height:32px;border-radius:8px;object-fit:contain;background:var(--white);padding:3px;box-shadow:0 0 0 1px var(--gold-6)}
 .tgt{font:600 14px/1.25 Inter,sans-serif;color:var(--ink-12);letter-spacing:-.01em}
+.hrow .tgt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;min-width:0;flex:0 1 auto}
 .sig{font:400 13px/1.3 Inter,sans-serif;color:var(--ink-11)}
 .meta{font:400 12px/1 Inter,sans-serif;color:var(--ink-10)}
 .num{display:inline-flex;align-items:baseline;gap:4px;height:20px;padding:0 6px;border-radius:5px;background:var(--gold-2);box-shadow:inset 0 0 0 1px var(--gold-5);font:500 11.5px/20px Inter,sans-serif;color:var(--ink-10);white-space:nowrap}
@@ -77,11 +93,19 @@
 .pill .i{width:14px;height:14px}
 .pill.warn{color:var(--ink-11);border-style:dashed;border-color:var(--ink-8)}
 .pill.ok{color:var(--gold-11);border-color:var(--gold-7);background:var(--gold-3)}
-/* VSL on every hunt row: the sent video (player), or the row's real VSL phase */
+/* VIDEO on every hunt row: its status (Script ready / Record / Recorded / Sent), the player, claim and record */
 .vslrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.vslrow .pill{height:24px}.vslrow .vs-play{cursor:pointer;background:var(--gold-9);border-color:var(--gold-9);color:#000;font-weight:600}
-.vslrow .vs-none{color:var(--ink-9);border-style:dashed}.vslrow .vs-live{border-color:var(--gold-9);color:var(--gold-11)}
-.vslrow video{display:block;flex:0 0 100%;width:100%;max-width:420px;border-radius:8px;margin-top:6px;background:#000}
+.vslrow .pill{height:24px}.vslrow button.pill{cursor:pointer}
+.vslrow .vs-play,.vslrow .vs-go{background:var(--gold-9);border-color:var(--gold-9);color:#000;font-weight:600}
+.vslrow .vs-st{font-weight:600}.vslrow .vs-claimed{color:var(--gold-11);border-color:var(--gold-8);background:var(--gold-3)}.vslrow .vs-none{color:var(--ink-9);border-style:dashed}.vslrow .vs-script{color:var(--ink-12);border-color:var(--ink-8)}
+.vslrow .vs-record{color:var(--gold-11);border-color:var(--gold-9)}.vslrow .vs-recorded{color:var(--gold-11);border-color:var(--gold-8);background:var(--gold-3)}
+.vslrow .vs-sent{color:var(--gold-12);border-color:var(--gold-8);background:var(--gold-4);box-shadow:var(--glow)}
+.vslrow .meta{white-space:normal}
+.vslrow video{display:block;flex:0 0 100%;width:100%;max-width:none;height:260px;object-fit:contain;border-radius:8px;margin-top:6px;background:#000}
+/* CLIPS: the reusable intro videos, one small section under the hunts */
+.clips{border-bottom:1px solid var(--ink-5)}.clips summary{cursor:pointer;list-style:none}.clips summary::-webkit-details-marker{display:none}
+.clip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 24px;border-top:1px solid var(--ink-5)}
+.clip .tgt{flex:0 1 340px;min-width:0}.clip .vslrow{flex:1 1 260px}
 /* VSL stage: Record -> Recorded -> Sent, segments fill on paint */
 .vsl{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--gold-8);font:600 12px/1 Inter,sans-serif;color:var(--gold-11);background:var(--gold-3)}
 /* VSL stage = status by lightness/fill: Ready to record solid gold-9 · Recorded gold-11 tint · Sent gold-12 + glow */
@@ -108,6 +132,8 @@
 .hrow.fresh::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--g);animation:breathe 2.4s ease-in-out infinite}
 .hrow.fresh::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--gold-11) 9%,transparent) 50%,transparent 70%);background-size:250% 100%;animation:sweep 2.6s ease-in-out 1 .6s both}
 @keyframes breathe{50%{opacity:.35}}
+/* an untouched tab holds the endless loops still (UTO-7172: html.ee-idle is set by /opt/intro.js after 30 s with no input) */
+.ee-idle .hrow.fresh::before,.ee-idle .spd-hot b::before,.ee-idle .dot-live,.ee-idle .due.over::before{animation-play-state:paused}
 @keyframes sweep{from{background-position:120% 0}to{background-position:-120% 0}}
 .dot-live{width:6px;height:6px;border-radius:50%;background:var(--gold-9);box-shadow:0 0 0 0 color-mix(in srgb,var(--gold-9) 60%,transparent);animation:ping 2s infinite}
 @keyframes ping{70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
@@ -116,47 +142,101 @@
 @media (prefers-reduced-motion:reduce){.hrow,.hrow:hover{transition:none;transform:none}.hrow.fresh::after,.hrow.fresh::before,.dot-live{animation:none}.vsl .seg i.on::after{animation:none}}
 @media (max-width:1100px){.hrow{grid-template-columns:170px 32px minmax(0,1fr) auto;column-gap:10px;padding:10px 16px}.hide-md{display:none!important}}
 @media (max-width:760px){.hrow{grid-template-columns:1fr;row-gap:8px}.hrow .logo{display:none}}
+/* Eagle health strip (fleet#2097): one dot per SLO target, green = on target, red = missed; under the search + Filter row, hunts tab only */
+body:not([data-view=hunts]) #autoclaim,body[data-kind=cold_apps] #autoclaim,body[data-kind=playbooks] #autoclaim,body:has(#page:not([hidden])) #autoclaim{display:none}
+html.review #autoclaim,html.review #slo,html.review #speed,html.review #goals,html.review #weekly{display:none!important}   /* /review/: the plain list of Ready hunts; Auto-claim lives only at the top of the hunt list */
+#subviews[hidden]{display:none}
+#subviews{display:flex;flex-wrap:wrap;gap:8px;padding:12px 24px 4px;font-family:Inter,system-ui,sans-serif}
+.svchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--ink-7);border-radius:999px;background:none;font:600 13px/1 Inter,sans-serif;color:var(--ink-11)}
+.svchip b{font-weight:600;color:var(--ink-10);font-variant-numeric:tabular-nums}
+.svchip[aria-pressed=true]{background:var(--ink-4);border-color:var(--gold-8);color:var(--gold-11)}
+.svviews{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:4px 2px 6px;font:500 13px/1.4 Inter,sans-serif;color:var(--ink-10)}
+.svviews button{background:none;border:0;padding:2px 0;font:inherit;color:var(--ink-10)}
+.svviews button[aria-pressed=true]{color:var(--ink-12);font-weight:700}
+@media (max-width:760px){#subviews{padding:12px 14px 4px}}
+#slo{font-family:Inter,system-ui,sans-serif}
+#slo .strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 24px;border-bottom:1px solid var(--ink-5);font:500 11.5px/1 Inter,sans-serif;color:var(--ink-10)}
+#slo .t{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#slo .t::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green-10)}
+#slo .t.red{color:#e08a72}#slo .t.red::before{background:#d2674b}
+#slo .t.paused{color:#e08a72}#slo .t.paused::before{background:#d2674b;border-radius:2px}
+/* phone: one line; the targets that do not fit scroll sideways, none is dropped (fleet RC6) */
+/* speed panel (ADR 0029 item 3): median and p90 per stage over 7 days against the targets; the three gaps show on the closed panel */
+#speed{font-family:Inter,system-ui,sans-serif;border-bottom:1px solid var(--ink-5)}
+#speed summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 24px;cursor:pointer;list-style:none;font:500 11.5px/1.3 Inter,sans-serif;color:var(--ink-10)}
+#speed summary::-webkit-details-marker{display:none}
+#speed .cap{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-9)}
+#speed .g{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#speed .g b{font-weight:600}
+#speed .ok{color:#7fbf8e}#speed .over{color:#e08a72}#speed .na{color:var(--ink-9)}
+#speed table{width:calc(100% - 48px);margin:0 24px 12px;border-collapse:collapse;font:400 12.5px/1.35 Inter,sans-serif;font-variant-numeric:tabular-nums}
+#speed th{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-9);text-align:right;padding:6px 8px;border-bottom:1px solid var(--ink-5)}
+#speed td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--ink-4,rgba(255,255,255,.05));white-space:nowrap}
+#speed th:first-child,#speed td:first-child{text-align:left;white-space:normal}
+#speed td .from{color:var(--ink-9);font-size:11px}
+#speed td .vid{font-size:11px;color:var(--ink-10)}
+#speed .foot{padding:0 24px 10px;font-size:11px;color:var(--ink-9)}
+@media (max-width:760px){#speed summary{padding:8px 14px}#speed table{width:calc(100% - 20px);margin:0 10px 10px;font-size:12px}#speed th,#speed td{padding:5px 4px}#speed .p90{display:none}#speed td .nm{display:none}#speed .foot{padding:0 14px 10px}}
+@media (max-width:760px){#slo .strip{padding:8px 14px;gap:6px 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#slo .strip::-webkit-scrollbar{display:none}#slo .t:not(.red):not(.paused){font-size:0;gap:0}}
+/* phone width: the top row is the search box and the Filter button, one line; the menu opens full width under it */
+@media (max-width:760px){#bar{padding:6px 14px}
+#bar>.relative:has(>[data-popbody]){position:static}
+#bar [data-popbody]{left:14px!important;right:14px!important;width:auto!important;top:100%!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;padding:8px!important;gap:6px!important;max-height:calc(100vh - 140px);overflow-y:auto}
+#bar [data-popbody] button{padding-inline:4px;font-size:12px;line-height:1.25}}
 </style>
 </head>
 <body>
 <script type="module" src="/opt/intro.js"></script>
 <header class="top">
   <div class="brand"><img id="mark" src="/eye.png" alt="Eagle Eye"><div class="word"><b>EAGLE EYE</b><span>the networking machine</span></div></div>
-  <nav class="tabs" role="tablist"><button data-tab="hunts" aria-selected="true">Hunts</button><button data-tab="roosts" aria-selected="false">People</button><button data-tab="plan" aria-selected="false">Plan</button></nav>
-  <div id="who" class="ml-auto flex items-center pr-6" hidden></div>
+  <nav class="tabs" role="tablist"><button data-tab="money" aria-selected="true">Money</button><button data-tab="hunts" aria-selected="false">Hunts</button><button data-tab="roosts" aria-selected="false">Roosts</button></nav>
+  <div class="ml-auto flex items-center justify-end gap-3 pr-6"><div id="who" hidden></div><div id="acct" hidden></div></div>
 </header>
 <div id="bar" class="sticky top-16 z-10 flex h-11 items-center gap-2 border-b border-line bg-bg/95 px-6 backdrop-blur"></div>
-<section id="weekly" hidden></section>
-<main id="list" class="pb-24"></main>
+<div id="subviews" hidden></div>
+<section id="autoclaim" data-autoclaim-host></section>
+<main id="list"></main>
+<div class="pb-24"><section id="slo" hidden></section>
+<section id="speed" hidden></section>
+<section id="goals" hidden></section>
+<section id="weekly" hidden></section></div>
 <section id="page" class="page" hidden></section>
 
 <script src="/opt/shared.js"></script>
 <script src="/opt/detail.js"></script>
+<script src="/opt/claimswitch.js"></script>
+<script>EEClaim.mount(document.getElementById("autoclaim"));</script>
 <script src="/opt/roosts.js"></script>
-<script src="/opt/plan.js"></script>
+<script src="/opt/plans.js"></script>
+<script src="/opt/jobhunt.js"></script>
+<script src="/opt/money.js"></script>
+<script src="/opt/calls.js"></script>
+<script src="/opt/systems.js"></script>
+<script src="/opt/kit.js"></script>
 <script src="/opt/arch.js"></script>
 <script>
-const {esc, ago, day, exact, icon, ICON, TYPE_ALL, VSL, VSL_L, STATUS, F} = EE;
-const KINDS = [[null, "All"], ["upwork", "Upwork"], ["job", "Founder"], ["investor", "Investor"]];   // one list of every hunt; chips pick the kind
+const {esc, ago, day, exact, icon, ICON, TYPE_ALL, VSL, VSL_L, F, HV, STRONG, RV, Q, KINDS, MARKETS, HUNT_L, STATES, POSTED, KIND_L, PAGE} = EE;
 const cap = "font-caps text-[11px] tracking-[.24em] uppercase text-dim";
 const chip = "inline-flex h-6 items-center gap-1.5 rounded-full border border-line px-2 text-[12px] text-mute whitespace-nowrap";
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------- row atoms ----------
-const badge = r => `<span class="tb ${r.type}">${icon(ICON[r.type])}${esc(TYPE_ALL[r.type])}</span>`;
+const badge = r => `<span class="tb ${r.type}">${icon(ICON[r.type])}${esc(HUNT_L[r.huntType] || TYPE_ALL[r.type])}</span>`;
+// every left chip says what it is (Tyler 5:15: "every remaining word must be a plain label")
 const KNOWN = {Expert: "Level", Intermediate: "Level", Entry: "Level", "Entry level": "Level", Seed: "Round", "Pre-seed": "Round", "Series A": "Round",
-  fund: "Investor kind", angel: "Investor kind", program: "Investor kind", unverified: "Check", LinkedIn: "Board", "Hiring manager": "Contact"};
+  unverified: "Check", LinkedIn: "Board", "Hiring manager": "Contact"};
 const FORMAT = /^(architecture page|terminal run|live demo|video \+ demo)$/i;   // the planned demo format: the Demo pill says what is built
 const subLab = (r, s) => KNOWN[s] || (r.type === "job" ? "Board" : null);
 const subs = r => [...(r.subs || []).filter(s => !FORMAT.test(s)).map(s => `<span class="sub">${subLab(r, s) ? `<span style="color:var(--ink-9)">${esc(subLab(r, s))}:&nbsp;</span>` : ""}${esc(s)}</span>`), r.closed ? `<span class="sub closed">Closed</span>` : ""].join("");
 const logo = r => r.logo ? `<img class="logo" src="${esc(r.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span></span>`;
 const vsl = v => v ? `<span class="vsl ${v}" title="VSL stage"><span class="seg">${VSL.map((s, i) => `<i class="${i <= VSL.indexOf(v) ? "on" : ""}" style="--n:${i}"></i>`).join("")}</span>${VSL_L[v]}</span>` : "";
-const one = o => o ? `<span class="pill max-w-full ${o.ok === false ? "warn" : o.ok ? "ok" : ""}" title="${esc(o.about || "One-shot: " + o.label)}">${icon(o.kind === "letter" ? "mail" : o.kind === "demo" ? "link" : "video")}<span class="truncate">${esc(o.label)}</span></span>` : "";
+const one = o => o && o.demoPage && /^https:\/\//.test(o.url || "") ? `<a class="pill max-w-full ok" href="${esc(o.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="${esc(o.about)}">${icon("link")}<span class="truncate">${esc(o.label)}</span></a>`   // Architect 12-05 (31275): the built demo opens from the row
+  : o ? `<span class="pill max-w-full ${o.ok === false ? "warn" : o.ok ? "ok" : ""}" title="${esc(o.about || "One-shot: " + o.label)}">${icon(o.kind === "letter" ? "mail" : o.kind === "demo" ? "link" : "video")}<span class="truncate">${esc(o.label)}</span></span>` : "";
 const replyN = r => r.repl && r.repl.length ? r.repl.length : r.replyCount;
 const reply = r => { const n = replyN(r); return n == null ? "" : `<span class="rep ${n ? "has" : "none"}" title="Replies">${icon("reply")}${n}</span>`; };
-const agents = r => [r.agent, r.front].filter(Boolean).map((a, i) => `<span class="ag" title="${i ? "front" : "back"}">${icon(i ? "video" : "bot")}${esc(a)}</span>`).join("");
 // the one-shot system inside the channel: Intro VSL / Entire VSL · niche / Founder walkthrough ... ; null = not started
 const OSS_I = {intro: "video", entire: "film", none: "link"};
+// Tyler 11-22 ~4:55/5:00 AM MT: separate labelled parts, never one dotted string: "One-shot system: Upwork Intro VSL", "Niche: ..."
 const ossName = (s=>String(s||'').replace(/\s+(entire|intro)\s+vsl\b.*$/i,'').replace(/\s+one-shot$/i,'').trim()||String(s||''));
 const oss = r => !r.oss ? "" : r.oss.key
   ? `<a href="#" data-oss-system="${esc(r.oss.system)}" data-oss-row="${esc(JSON.stringify({...r.oss, target: r.target}))}" class="oss" title="Open the one-shot pipeline. "One-shot system: ${esc(r.oss.system)}${r.oss.about ? " (" + esc(r.oss.about) + ")" : ""}${r.oss.status === "placeholder" ? ", template not written yet" : ""}">${icon(OSS_I[r.oss.take] || "video")}<span class="k">One-shot system:</span><span class="truncate">${esc(ossName(r.oss.system))}</span></a>`
@@ -164,106 +244,161 @@ const oss = r => !r.oss ? "" : r.oss.key
   : `<a href="#" data-oss-system="Founder 14-Day Build" data-oss-row="${esc(JSON.stringify({...r.oss, target: r.target, system: "Founder 14-Day Build"}))}" class="oss" title="Open the one-shot pipeline"><span class="k">One-shot system:</span><span class="truncate">Founder 14-Day Build</span></a>`;
 const nums = r => (r.nums || []).map(([k, v]) => `<span class="num"><b>${esc(v)}</b>${esc(k)}</span>`).join("");
 let NEWEST = 0;
+// a poll or ticker runs only while the tab is shown (UTO-7172): a hidden Eagle Eye tab costs no CPU; it catches up once when shown again
+const every = (fn, ms) => { let due = false; document.addEventListener("visibilitychange", () => { if (!document.hidden && due) { due = false; fn(); } });
+  return setInterval(() => { if (document.hidden) due = true; else fn(); }, ms); };
 // signal time in the browser's zone + live minutes-ago with a speed-to-lead cue (bright gold < 60 min, ink-12 < 24 h, ink-10 after)
+// the viewer's own zone, always labelled (Tyler 11-22 6:47 AM ET: follows him as he travels; never a bare unlabelled date)
 const tz = EE.zone();
-const hm = ts => new Date(ts).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+const hm = ts => EE.fmt(ts, EE.SHORT_DT);
 const since = ts => { const m = Math.max(0, Math.round((Date.now() - Date.parse(ts)) / 60000)); return (m <= 120 ? m + " min" : m < 2880 ? Math.round(m / 60) + " h" : Math.round(m / 1440) + " d") + " ago"; };
 const spd = ts => { const m = (Date.now() - Date.parse(ts)) / 60000; return m < 60 ? "spd-hot" : m < 1440 ? "spd-warm" : "spd-cold"; };
-// "Posted Nov 21, 5:26 PM ET" (the viewer's zone) first, the relative age after it (investor rows: "Found")
+// "Posted Nov 21, 5:26 PM ET" (the viewer's zone) first, the relative age after it
 const clock = (ts, kind = "Posted") => ts ? `<span class="age ${spd(ts)}" data-ts="${esc(ts)}" title="${esc(kind)} ${esc(hm(ts))} ${EE.zone(ts)}"><span class="when"><i>${esc(kind)}</i> ${hm(ts)} ${EE.zone(ts)}</span><b>${since(ts)}</b></span>` : `<span class="age"></span>`;
-setInterval(() => document.querySelectorAll(".age[data-ts]").forEach(el => { const ts = el.dataset.ts; el.className = "age " + spd(ts); el.querySelector("b").textContent = since(ts); }), 30000);
+every(() => document.querySelectorAll(".age[data-ts]").forEach(el => { const ts = el.dataset.ts; el.className = "age " + spd(ts); el.querySelector("b").textContent = since(ts); }), 30000);
 const isFresh = r => r.ts && NEWEST - Date.parse(r.ts) < 30 * 60e3;
 
 const ICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-const SHORT = {posted: "Posted", built: "One-shot built", recorded: "Recorded", text: "Text proposal", vsl: "VSL proposal"};
-const tShort = ts => new Date(ts).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
-const tClock = ts => new Date(ts).toLocaleString("en-US", {hour: "numeric", minute: "2-digit"});
-const tDay = ts => new Date(ts).toLocaleDateString("en-US");
+const tShort = ts => EE.fmt(ts, EE.SHORT_DT);
+const tClock = ts => EE.fmt(ts, {hour: "numeric", minute: "2-digit"});
+const tDay = ts => EE.fmt(ts, {year: "numeric", month: "numeric", day: "numeric"});
 // elapsed time between two steps: "32 min", "3 h 33 min", "1 d 4 h"
 const dur = (a, b) => { const m = Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60000)); if (m < 60) return m + " min";
   const h = Math.floor(m / 60), r = m % 60; return h < 24 ? h + " h" + (r ? " " + r + " min" : "") : Math.floor(h / 24) + " d" + (h % 24 ? " " + (h % 24) + " h" : ""); };
 const tlHTML = r => {
-  if (!r.tl?.steps) return "";
-  const steps = r.type === "investor" ? [{key: "found", label: "Found", at: r.tl.primary.at, state: "done"}, ...r.tl.steps.slice(1)] : r.tl.steps;
+  if (!r.tl?.steps && !r.st) return "";
+  const steps = EE.steps(r);   // the one timeline: the same four steps the hunt page draws, from the one state
   // a step on the same day as the step before it shows the clock only ("5:58 PM"); the date shows when it changes
   let prevAt = null, firstDay = null;
-  const word = s => { if (s.state !== "done") return s.state === "done_no_time" ? "<time>time not recorded</time>" : s.state === "skipped" ? `<time>${s.key === "text" ? "not sent" : "none"}</time>` : "<time>pending</time>";
-    const t = firstDay && tDay(s.at) === firstDay ? tClock(s.at) : tShort(s.at); firstDay = tDay(s.at); return `<time title="${esc(tShort(s.at))} ${EE.zone(s.at)}">${esc(t)}</time>`; };
-  const st = s => s.state === "done_no_time" ? "done" : s.state;
+  const word = s => { if (s.state !== "done") return s.state === "unknown" ? "<time>unknown</time>" : s.state === "running" ? "<time>building</time>" : s.state === "failed" ? `<time>${esc(s.why || "failed")}</time>` : "<time>pending</time>";
+    const first = !firstDay, t = firstDay && tDay(s.at) === firstDay ? tClock(s.at) : tShort(s.at); firstDay = tDay(s.at); return `<time${first ? ' class="t1"' : ""} title="${esc(tShort(s.at))} ET">${esc(t)}${first ? '<span class="tz1"> ET</span>' : ""}</time>`; };
+  const st = s => s.state === "done_no_time" ? "done" : s.state === "unknown" || s.state === "running" ? "pending" : s.state;
   const parts = steps.map((s, i) => {
     // the gap before a step = time since the last step that has a time (a skipped step in between does not reset it)
     const g = s.state === "done" && prevAt ? dur(prevAt, s.at) : null, slow = g && Date.parse(s.at) - Date.parse(prevAt) > 60 * 60e3;
     const sep = i ? (g ? `<span class="gap ${slow ? "slow" : ""}" title="time from the previous step">${esc(g)}</span>` : `<span class="bar ${st(s) === "done" ? "on" : ""}"></span>`) : "";
-    const out = `${sep}<span class="st ${st(s)}"><span class="ic">${st(s) === "done" ? ICK : ""}</span>${esc(SHORT[s.key] || s.label)}${word(s)}${g ? `<em class="dur">+${esc(g)}</em>` : ""}</span>`;
+    const out = `${sep}<span class="st ${st(s)}"><span class="ic">${st(s) === "done" ? ICK : ""}</span>${esc(s.label)}${word(s)}${s.key === "posted" && s.text_at ? `<span class="meta" title="text proposal sent">text sent ${esc(tShort(s.text_at))}</span>` : s.key === "recorded" && s.note ? `<span class="meta" title="${esc(s.note)}">${esc(s.note)}</span>` : s.key === "recorded" && s.auto_intro && s.state === "done" ? `<span class="meta" title="AI-voiced video">AI voice</span>` : ""}${g ? `<em class="dur">+${esc(g)}</em>` : ""}</span>`;
     if (s.state === "done") prevAt = s.at;
     return out;
   });
-  return `<div class="tl" aria-label="Timeline, ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}">${parts.join("")}<span class="meta" style="margin-left:10px">${EE.zone()}</span></div>`;
+  return `<div class="tl" aria-label="Timeline, Eastern time">${parts.join("")}<span class="meta tz" style="margin-left:10px">ET</span></div>`;
 };
+// Tyler 11-23: last 4 digits of the Upwork job id beside the Upwork pill, so he can match what agents call a job ("job 9263").
 // r.job_tag is set by the API (eagle/server src/feed.ts jobTag) on every Upwork row; null otherwise. Rendered, never derived here.
+// UTO-7813: a gold chip on every hunt row that is in the /record ranking (EE.STRONG = its job tags, filled by shared.js from /api/record/queue); existing .pill.ok = gold on black
+const strongChip = r => r.job_tag && STRONG.has(String(r.job_tag)) ? `<span class="pill ok" data-strong-fit title="In Eagle Eye's /record ranking: budget x fit x recency, top 10">Strong fit</span>` : "";
+// UTO-8109 WARM: 2 separate demo opens OR a reply (the hunt row's warm = {at, why, opens}); a warm hunt is queued for Tyler's personal video in Vizier
+const warmChip = r => r.warm ? `<span class="pill ok" data-warm title="Warm ${r.warm.why === "reply" ? "(replied)" : "(" + esc(r.warm.opens) + " demo opens)"} ${esc(exact(r.warm.at))}: queued for Tyler's personal video">Warm</span>` : "";
 const jobTag = r => r.job_tag ? `<span class="meta" data-jobtag title="Upwork job id ends ${esc(r.job_tag)}" style="font:700 .95rem ui-monospace,monospace;border:1px solid var(--line,#444);border-radius:6px;padding:1px 7px">${esc(r.job_tag)}</span>` : "";
+// JOB-5MIN: how long the job took to reach the hunt and to start building, on the row. Only a live-polled row
 // (details.poller) has both; Upwork's posted time is unknown (alert mail), and the label says so.
-const lagMin = (a, b) => { const m = Math.max(0, (Date.parse(b) - Date.parse(a)) / 60000); return m < 60 ? (m < 10 ? m.toFixed(1) : Math.round(m)) + " min" : (m / 60).toFixed(1) + " h"; };
-const latHTML = r => {
-  const e = r.raw;
-  if (!e?.poller || e.backfill || !r.found) return "";
-  const from = e.posted_basis === "alert_mail" ? "Alert mail" : "Posted";
-  const posted = e.posted_basis === "first_seen" ? "Posted time not given" : `${from} → hunt ${lagMin(r.ts, r.found)}`;
-  const late = e.posted_basis !== "first_seen" && Date.parse(r.found) - Date.parse(r.ts) > 5 * 60e3;
-  const build = e.build_started ? `hunt → build ${lagMin(r.found, e.build_started)}` : "build not started";
-  const slow = Date.parse(e.build_started || new Date().toISOString()) - Date.parse(r.found) > 60e3;
-  return `<div class="flex flex-wrap gap-1" data-latency><span class="num" ${late ? 'style="color:#e08a72"' : ""}>${esc(posted)}</span><span class="num" ${slow ? 'style="color:#e08a72"' : ""}>${esc(build)}</span></div>`;
-};
-let SHOW_REJECTED = false;
-const rejectedRows = () => (EE.data?.rejected || []).filter(x => !F.type || (x.huntType === "job_post" ? "job" : x.huntType) === F.type);
-const rejectedHTML = () => rejectedRows().map(x => `<div class="flex min-w-0 items-baseline gap-3 border-b border-line px-6 py-2 text-[13px]" data-rejected>
-  <span class="sub">${esc(x.details.board || (x.huntType === "upwork" ? "Upwork" : "Job post"))}</span><span class="truncate text-ink" style="max-width:34%">${x.link ? `<a target="_blank" href="${esc(x.link)}">${esc(x.signal)}</a>` : esc(x.signal)}</span>
-  <span class="truncate text-mute" style="max-width:18%">${esc(x.target)}</span><span class="min-w-0 flex-1 truncate" style="color:#e08a72" title="${esc(x.reason)}">${esc(x.reason)}</span>
-  <span class="text-dim">${hm(x.foundAt)}</span></div>`).join("") || `<div class="empty">${icon("inbox")}Nothing rejected in 48 h</div>`;
-document.addEventListener("click", e => {
-  const b = e.target.closest("[data-rejected-toggle]");
-  if (!b) return;
-  SHOW_REJECTED = !SHOW_REJECTED;
-  EE.$("#bar").innerHTML = renderBar("hunts");
-  EE.$("#list").innerHTML = renderList("hunts", (EE.data?.rows || []).filter(EE.match));
-});
+// lookup: type or open ?q=4198; the box asks the server (page 1 of the matches, after a short pause) and the URL carries the query
+document.addEventListener("input", e => { if (e.target.matches("[data-q]")) APP.search(e.target.value); });
+document.addEventListener("click", e => { const c = e.target.closest("[data-qclear]"); if (!c) return; const i = EE.$("[data-q]"); if (i) { i.value = ""; i.focus(); } APP.search(""); });
+// T-005173 (Tyler 11-30, "Video on each hunt"): every Hunts row shows ITS video and one status, Script ready -> Record -> Recorded -> Sent
+// ("No script yet" before that), and is where Tyler claims and records it. One click each: Claim (POST /api/vsl/claim, vsl_mode.py: one lock, one
+// revision; queues the full script in Vizier), Record (POST /api/vsl/record: that script goes on the prompter),
+// Undo until recording starts. Voice claims through the same endpoint (by=voice). Every state comes from a fact: the feed's stage and timeline,
+// the claim, the recorder's mark. Nothing invented.
+// the job id of an Upwork row is the ~0... in the posting url
 const rowJob = r => r.type === "upwork" ? (String(r.url || r.contact?.job || "").match(/~0\d{10,}/) || [])[0] || "" : "";
-// cancels the intro auto-send, switches to the full script, queues it in Vizier. Chip shows the place in line; Undo until recording.
-const VSLJOB = {};   // {job id: vsl view} for claimed jobs, from GET /api/vsl/all
+// T-003848: every other hunt row (job post) with a built talk-script claims by its script's slug (r.script, else the package's)
+const rowHunt = r => r.type === "upwork" ? "" : r.script || (r.oneshot && r.oneshot.file && r.oneshot.ok !== false ? String(r.oneshot.file) : "");
+const huntKey = s => String(s).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);   // vsl_mode.hunt_slug
+const VSLJOB = {};   // {job id | hunt slug: vsl view} for claimed hunts, from GET /api/vsl/all
+let CLAIMS = true;   // false = this tenant has no recording queue (403): no claim or record buttons
+const claimOf = r => { const k = rowJob(r) || huntKey(rowHunt(r)), c = k && VSLJOB[k]; return c && c.mode === "full" ? c : null; };
+// a tenant's own video for an application row: GET /api/videos, linked by usedIn.jobId
+const tenantVideo = r => { const id = (r.nums || []).find(n => n[0] === "job id")?.[1];
+  return id ? (EE.data?.videos || []).find(v => (v.usedIn || []).some(u => String(u.jobId) === String(id))) || null : null; };
 const CAM = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4z"/></svg>';
-const vslChip = v => { const m = Math.max(0, Math.round((v.remaining_s || 0) / 60)); return `<span class="pill" data-vsl-chip style="border-color:var(--gold-9);color:var(--gold-11)">${CAM}Full VSL${v.place ? " #" + v.place : ""}${v.remaining_s != null ? " · record within " + m + " min" : ""}</span>${v.can && v.can.undo ? `<button type="button" class="pill" data-row-undo="${esc(v.slug)}" data-rev="${v.rev}" style="cursor:pointer">Back to intro</button>` : ""}`; };
-const fullBtn = r => { const j = rowJob(r); if (!j || r.tl?.vsl?.sent_at || r.vsl === "sent") return ""; const v = VSLJOB[j];
-  if (v && v.mode === "full") return vslChip(v);
-  return `<button type="button" class="pill" data-row-full="${esc(j)}" title="Cancels the intro auto-send, switches to the full script and queues it in Vizier. Sends nothing." style="cursor:pointer;background:var(--gold-9);border-color:var(--gold-9);color:#000;font-weight:600">${CAM}Full VSL</button>`; };
-const vslPost = (what, body) => fetch("/api/vsl/" + what, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(Object.assign({idem: (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())), by: "button"}, body))}).then(async x => ({code: x.status, doc: await x.json()}));
-const vslReload = () => fetch("/api/vsl/all").then(x => x.json()).then(d => { Object.keys(VSLJOB).forEach(k => delete VSLJOB[k]); Object.assign(VSLJOB, d); EE.$("#list") && (EE.$("#list").innerHTML = renderList("hunts", (EE.data?.rows || []).filter(EE.match))); }).catch(() => {});
-setInterval(vslReload, 15000); setTimeout(vslReload, 1500);
-const VSL_WHY = {intro_sent: "Intro already sent", intro_sending: "Intro sending, too late", recording_in_progress: "Recording started", queue_full: "Queue full (5)", stale: "Changed elsewhere, refreshed"};
-document.addEventListener("click", e => {
-  const u = e.target.closest("[data-row-undo]"), b = e.target.closest("[data-row-full]"); if (!u && !b) return;
-  e.stopPropagation(); e.preventDefault();
-  const el = u || b; if (el.disabled) return; el.disabled = true;
-  (u ? vslPost("unclaim", {job: u.dataset.rowUndo, expect_rev: +u.dataset.rev}) : vslPost("claim", {job: b.dataset.rowFull}))
-    .then(({code, doc}) => { if (code !== 200) { el.textContent = VSL_WHY[doc.error] || doc.error || "Not saved: retry"; } return vslReload(); })
-    .catch(() => { el.textContent = "Failed: retry"; el.disabled = false; });
-}, true);
-// otherwise the row's real phase from the claim (GET /api/vsl/all), the stage column, or the timeline: queued / recording / recorded / none. Nothing invented.
-const PHASE = {waiting: "Intro queued", due: "Intro sending now", not_ready: "Building", ready: "Ready to record", recording: "Recording", queued: "Queued", sent: "Sent", recorded: "Recorded", record: "Ready to record"};
-const vslFmt = t => { try { return new Date(t).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC"}) + " UTC"; } catch (e) { return ""; } };
-function vslInfo(r) {
-  const v = r.tl?.vsl, j = rowJob(r), claim = j ? VSLJOB[j] : null;
-  if (v && (v.url || v.file || v.sent_at)) return {kind: "sent", url: v.url || null, file: v.file || null, at: v.sent_at, auto: !!v.auto_intro, linked: !!v.linked};
-  if (claim && claim.mode === "full") return {kind: "live", text: "Full VSL · " + (claim.label || PHASE[claim.phase] || claim.phase || "queued")};
-  if (r.vsl === "sent") return {kind: "sent", url: null, file: null, at: (r.tl?.steps || []).find(x => x.key === "vsl")?.at};
-  if (r.vsl) return {kind: "live", text: "VSL · " + (PHASE[r.vsl] || r.vsl)};
-  const st = k => (r.tl?.steps || []).find(x => x.key === k && (x.state === "done" || x.at));
-  if (st("recorded")) return {kind: "live", text: "VSL · Recorded"};
-  if (claim && claim.phase) return {kind: "live", text: "VSL · " + (claim.label || PHASE[claim.phase] || claim.phase)};
-  return {kind: "none", text: "VSL · none"};
+const VS_L = {claimed: "Claimed", none: "No script yet", script: "Script ready", record: "Record", recorded: "Recorded", sent: "Sent"};
+const vslFmt = t => { try { return EE.fmt(t, EE.SHORT_DT) + " ET"; } catch (e) { return ""; } };
+// UTO-4758 (study fix A, ui-contract rule 5): the pill's state is the row's ONE state (hunt_state.ts, /api/v2/hunts row.state.video), never re-derived here,
+// so it is Sent / Recorded exactly when the chip and the timeline are. /api/vsl/all only supplies the claim's controls (slug, rev, undo, place, time left).
+function videoOf(r) {
+  const v = r.tl?.vsl, c = claimOf(r), tv = tenantVideo(r), pv = r.st?.video || {}, state = VS_L[pv.key] ? pv.key : "none";
+  return {state, claim: c, tenant: tv, url: v?.url ? (/^\/api\//.test(v.url) ? EE_API : "") + v.url : null, file: v?.file ? String(v.file).split("/").pop() : "", linked: !!v?.linked, auto: !!v?.auto_intro,
+    at: state === "sent" ? pv.at || null : null};
 }
-const vslRowHTML = r => { const i = vslInfo(r);
-  if (i.kind === "sent") return `<span class="vslrow" data-vslrow="sent">${i.url ? `<button type="button" class="pill vs-play" data-vs-play="${esc(i.url)}" title="Play the VSL that was sent">${CAM}VSL ▶ ${i.linked ? "linked" : "sent"}</button>` : `<span class="pill vs-live" title="${esc(i.file || "")}">${CAM}VSL ${i.linked ? "linked" : "sent"}${i.file && !i.auto ? " · file not on Eagle Eye" : ""}</span>`}${i.at ? `<span class="meta">${esc(vslFmt(i.at))}</span>` : ""}${i.file ? `<span class="meta truncate" style="max-width:240px">${esc(String(i.file).split("/").pop())}</span>` : ""}${i.url ? `<a class="pill" href="${esc(i.url)}" target="_blank" rel="noopener" data-vs-link>Open</a>` : ""}</span>`;
-  return `<span class="vslrow" data-vslrow="${i.kind}"><span class="pill ${i.kind === "none" ? "vs-none" : "vs-live"}">${CAM}${esc(i.text)}</span></span>`; };
+const NOTE = {};   // {key: {text, until}}: what the last click did, shown on its row for a minute
+const noteOf = k => k && NOTE[k] && NOTE[k].until > Date.now() ? `<span class="meta" data-vs-note>${esc(NOTE[k].text)}</span>` : "";
+const playBtn = (url, label) => `<button type="button" class="pill vs-play" data-vs-play="${esc(url)}" title="Play this video">${CAM}▶ ${esc(label)}</button><a class="pill" href="${esc(url)}" target="_blank" rel="noopener" data-vs-link>Open</a>`;
+const ext = (url, label) => url ? `<a class="pill" href="${esc(url)}" target="_blank" rel="noopener" data-vs-link>${esc(label)}</a>` : "";
+const recBtn = (attr, key) => `<button type="button" class="pill vs-go" ${attr}="${esc(key)}" title="Puts this script on the Vizier prompter. Then press record.">Record now</button>`;
+// who holds a claim: a button, voice or recorder claim is Tyler's own; anyone else (a seat, Travis) is named
+const claimWho = c => "Claimed by " + (!c.by || /^(button|voice|recorder|tyler|policy)$/i.test(c.by) ? "Tyler" : String(c.by).charAt(0).toUpperCase() + String(c.by).slice(1));
+// Tyler 12-01: Claim shows on every row not sent and not already claimed (mode full), at any state: posted, building or recorded
+// Tyler 12-01 "Chip + per version": the row shows the LATEST version's catalogue variant (short id) beside the Video pill; the hunt page lists every version
+const variantChip = r => { const o = r.oneshotJob, v = o?.versions?.length ? o.versions[o.versions.length - 1] : null, id = v?.variant_id || o?.variant_id;
+  return (window.EEClaim ? EEClaim.badge(r) : "") + (id ? `<span class="pill vs-variant" data-variant="${esc(id)}" title="${esc((v?.variant_name || id) + (v ? " · version " + v.n : ""))}">${esc(String(id).replace(/^(AUTO|FULL|FOUNDER|ROOST)-/, ""))}</span>` : ""); };
+const vslRowHTML = r => {
+  const i = videoOf(r), c = i.claim, tv = i.tenant, key = rowJob(r) || rowHunt(r);
+  const meta = [];
+  if (i.at) meta.push(vslFmt(i.at));
+  // UTO-4756: the claim line reads the vsl_mode record (GET /api/vsl/all) and stays after the take is recorded, until it is sent
+  if (c && i.state !== "sent") meta.push(c.phase === "not_ready" ? claimWho(c) + ", script building" : c.phase === "recording" ? "recording now"
+    : [claimWho(c), c.place ? "#" + c.place + " in Vizier" : "", c.by === "voice" ? "by voice" : "", c.remaining_s != null ? "record within " + Math.max(0, Math.round(c.remaining_s / 60)) + " min" : ""].filter(Boolean).join(" · "));
+  return `<span class="vslrow" data-vslrow="${i.state}"><span class="pill vs-st vs-${i.state}" data-video-status="${esc(VS_L[i.state])}">${CAM}${esc(VS_L[i.state])}</span>`
+    + variantChip(r) + (tv ? ext(tv.publishedUrl || tv.driveUrl, "Video") + ext(tv.scriptUrl, "Script") : "")
+    + (meta.length ? `<span class="meta">${esc(meta.join(" · "))}</span>` : "") + noteOf(key) + `</span>`;
+};
+// CLIPS: the reusable intro videos (Tyler's recorded openers from GET /api/vsl/clips; a tenant's own videos from /api/videos)
+let CLIPS = null, CLIPS_OPEN = false;
+function clipItems() {
+  const intro = (CLIPS || []).map(c => ({id: c.id, title: "Intro clip " + c.id + (c.title ? " · " + c.title : ""), state: c.status === "recorded" ? "recorded" : "record",
+    html: c.url ? playBtn(c.url, "Clip") : CLAIMS ? recBtn("data-clip-record", c.id) + noteOf("clip:" + c.id) : ""}));
+  const own = (EE.data?.videos || []).filter(v => v.scriptUrl || v.driveUrl || v.publishedUrl).map(v => ({id: v.key || v.id, title: v.title,
+    state: v.status === "script_ready" ? "script" : "recorded", html: ext(v.publishedUrl || v.driveUrl, "Video") + ext(v.scriptUrl, "Script")}));
+  return intro.concat(own);
+}
+function clipsInner() {
+  const items = clipItems(), done = items.filter(x => x.state === "recorded").length;
+  const sum = items.length ? `${done} of ${items.length} recorded` : CLIPS == null && EE.data?.videos == null ? "Unknown: clips could not be read" : "No reusable clips yet";
+  return `<summary class="grp">${EE.icon("video", "!w-3.5 !h-3.5")}Clips<span class="c">reusable intros · ${esc(sum)}</span></summary>`
+    + items.map(x => `<div class="clip" data-clip="${esc(x.id)}"><span class="tgt truncate">${esc(x.title)}</span><span class="vslrow" data-vslrow="clip"><span class="pill vs-st vs-${x.state}" data-video-status="${esc(VS_L[x.state])}">${esc(VS_L[x.state])}</span>${x.html}</span></div>`).join("");
+}
+const clipsHTML = () => `<details id="clips" class="clips"${CLIPS_OPEN ? " open" : ""}>${clipsInner()}</details>`;
+function paintClips() { const el = document.getElementById("clips"); if (!el || el.querySelector("video")) return; const h = clipsInner(); if (el._h !== h) { el.innerHTML = h; el._h = h; } }
+document.addEventListener("toggle", e => { if (e.target.id === "clips") CLIPS_OPEN = e.target.open; }, true);
+function paintVideos() {   // each row's video in place: a poll never rebuilds the list or stops a playing video
+  const rows = new Map((EE.data?.rows || []).map(r => [r.id, r]));
+  document.querySelectorAll("[data-row] [data-vsl-slot]").forEach(el => { const r = rows.get(el.closest("[data-row]").dataset.row);
+    if (!r || el.querySelector("video")) return; const h = vslRowHTML(r); if (el._h !== h) { el.innerHTML = h; el._h = h; } });
+  paintClips();
+}
+const vslURL = what => "/api/vsl/" + what + (EE_TENANT ? "?workspace=" + encodeURIComponent(EE_TENANT) : "");
+const vslPost = (what, body) => fetch(vslURL(what), {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(Object.assign({idem: (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())), by: "button"}, body))}).then(async x => ({code: x.status, doc: await x.json()}));
+const vslReload = () => fetch(vslURL("all"), {cache: "no-store"}).then(x => { CLAIMS = x.status !== 403; return x.ok ? x.json() : x.status === 403 ? {} : null; })
+  .then(d => { if (d) { Object.keys(VSLJOB).forEach(k => delete VSLJOB[k]); Object.assign(VSLJOB, d); } paintVideos(); }).catch(() => {});
+const clipsReload = () => fetch(vslURL("clips"), {cache: "no-store"}).then(x => x.ok ? x.json().then(d => d.clips || []) : x.status === 403 ? [] : null)
+  .then(c => { if (c) CLIPS = c; paintClips(); }).catch(() => {});
+every(vslReload, 15000); setTimeout(vslReload, 1500); every(clipsReload, 60000); setTimeout(clipsReload, 1500);
+// Tyler 12-01 ~19:50 ET (fleet#2022 step 27): Claim opens the picker of the MY-VOICE variants, the recommended first; his tap claims with that variant. Cancel = nothing claimed.
+const claimPick = (btn, id) => new Promise(res => {
+  const label = btn.closest("[data-row]")?.querySelector(".tgt")?.textContent || document.querySelector(".ed-title h1")?.textContent || "";
+  let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+  EEClaim.pick(id, label, async variant => { const r = await vslPost("claim", Object.assign({variant}, id)); if (r.code !== 200) return {error: VSL_WHY[r.doc.error] || r.doc.error || "Not saved: retry"}; fin(r); return r; });
+  const w = setInterval(() => { if (!document.querySelector("[data-claim-picker]")) { clearInterval(w); fin({code: 0, doc: {cancelled: true}}); } }, 250);
+});
+const VSL_WHY = {intro_sent: "Intro already sent", full_in_progress: "A Full VSL is already recording or built for this job", intro_sending: "Intro sending, too late", recording_in_progress: "Recording started", queue_full: "Queue full (5)", stale: "Changed elsewhere, refreshed",
+  not_claimed: "Claim it first", not_in_queue: "Script not on the prompter yet: retry in 30 s", no_script: "No script to claim yet"};
+document.addEventListener("click", e => {
+  const u = e.target.closest("[data-row-undo]"), b = e.target.closest("[data-row-full]"), rec = e.target.closest("[data-row-record], [data-clip-record]");
+    if (!u && !b && !rec) return;
+  e.stopPropagation(); e.preventDefault();
+  const el = u || b || rec; if (el.disabled) return; el.disabled = true;
+  const idOf = k => /^~0\d+$/.test(k) ? {job: k} : {hunt: k};
+  const clip = rec?.dataset.clipRecord, k = clip ? "clip:" + clip : u ? (u.dataset.rowUndo.startsWith("hunt-") ? u.dataset.rowUndo.slice(5) : u.dataset.rowUndo) : (b ? b.dataset.rowFull : rec.dataset.rowRecord);
+  const say = text => { NOTE[k] = {text, until: Date.now() + 60000}; };
+  (u ? vslPost("unclaim", Object.assign(u.dataset.rowUndo.startsWith("hunt-") ? {hunt: u.dataset.rowUndo.slice(5)} : {job: u.dataset.rowUndo}, {expect_rev: +u.dataset.rev}))
+    : rec ? vslPost("record", clip ? {clip} : idOf(rec.dataset.rowRecord)) : claimPick(b, idOf(b.dataset.rowFull)))
+    .then(({code, doc}) => { if (doc?.cancelled) delete NOTE[k]; else if (code !== 200) say(VSL_WHY[doc.error] || doc.error || "Not saved: retry"); else if (rec) say("On the prompter: press record"); else delete NOTE[k]; })
+    .catch(() => say("Failed: retry"))
+    .then(() => { el.disabled = false; window.__eeLive?.refresh?.(); window.EEDetail?.rowChanged?.(); return vslReload().then(clipsReload); });
+}, true);
+// the Android app build of 11-29 still has a Videos tab: it sets #videos, and the videos now live on the hunt rows and under Clips (fleet#8512), so open Clips
+addEventListener("hashchange", () => { if (location.hash === "#videos") { history.replaceState(null, "", "#hunts"); const el = document.getElementById("clips"), pb = document.querySelector("[data-popbody=filter]"); if (el) { if (pb) pb.hidden = false; el.open = CLIPS_OPEN = true; } } });
 document.addEventListener("click", e => {
   const l = e.target.closest("[data-vs-link]"); if (l) { e.stopPropagation(); return; }
   const b = e.target.closest("[data-vs-play]"); if (!b) return;
@@ -272,93 +407,141 @@ document.addEventListener("click", e => {
   if (v) { v.pause(); v.remove(); return; }
   v = document.createElement("video"); v.controls = true; v.autoplay = true; v.playsInline = true; v.src = b.dataset.vsPlay; w.appendChild(v);
 }, true);
+const stChip = r => { const s = r.review?.status === "ready" && r.st?.key === "recorded" ? {...r.st, label: "Ready to send"} : r.st; return s ? `<span class="stc ${s.key}" data-state-chip="${s.key}"${s.why ? ` title="${esc(s.why)}"` : ""}>${esc(s.label)}</span>` : ""; };
+// The catalogue variant (and its exact version) the video was made with. The checker chips are gone (Tyler 12-02): the checks they showed were deleted.
+function resultsHTML(r) {
+  const id = r.ident, o = r.oneshotJob; if (!id && !o) return "";
+  const vid = id?.variant_id || o?.variant_id, vname = id?.variant_name || o?.variant_name;
+  const lv = (o?.versions || []).filter(v => v.variant_version != null).pop(), vv = lv?.variant_version;
+  return `<div class="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-dim" data-results><span data-variant>Variant <b>${vid ? esc(vid) : "not recorded"}</b>${vv != null ? " v" + esc(vv) : ""}${vname ? " · " + esc(vname) : ""}</span></div>`;
+}
+// Tyler 12-04: the hunt's real outcome (Submitted / Sent / Replied, from applications.db and the send logs) and the resume that went with it, on the row itself.
+function outcomeHTML(r) {
+  const o = r.outcome; if (!o || (o.key === "new" && !o.resume)) return "";
+  const rs = o.resume;
+  return `<div class="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-dim" data-outcome="${esc(o.key)}"><span class="pill" data-outcome-label>${esc(o.label)}</span>${o.at ? `<span>${esc(EE.exact(o.at))}</span>` : ""}`
+    + (rs ? `<span data-resume>Resume <b>${esc(rs.variant || "variant not recorded")}</b>${rs.pdf ? ` · <a href="${esc(rs.pdf)}" target="_blank" rel="noopener" data-vs-link data-resume-pdf class="text-pale underline underline-offset-2">PDF</a>` : ""}</span>` : "") + `</div>`;
+}
 function rowHTML(r, view) {
-  const line1Meta = [r.location, r.roleClass, r.kind, r.type === "client" || r.type === "network" ? r.stage : null].filter(Boolean).map(esc).join(" · ");
-  return `<div data-row="${r.id}" class="hrow ${isFresh(r) ? "fresh" : ""}">
-    <div class="flex min-w-0 flex-col items-start gap-1.5"><div class="flex items-center gap-1.5">${badge(r)}${jobTag(r)}</div>${(r.subs && r.subs.length) || r.closed ? `<div class="flex flex-wrap gap-1">${subs(r)}</div>` : ""}</div>
+  const line1Meta = [r.location, r.roleClass, r.kind, r.type === "client" || r.type === "warm_prospect" || r.type === "network" ? r.stage : null].filter(Boolean).map(esc).join(" · ");
+  return `<div data-row="${r.id}" class="hrow ${isFresh(r) ? "fresh" : ""}${r.review?.status === "ready" ? " is-ready" : r.review?.status === "stopped" ? " is-stopped" : ""}">
+    <div class="flex min-w-0 flex-col items-start gap-1.5"><div class="flex flex-wrap items-center gap-1.5">${badge(r)}${jobTag(r)}${strongChip(r)}${warmChip(r)}${stChip(r)}</div>${(r.subs && r.subs.length) || r.closed ? `<div class="flex flex-wrap gap-1">${subs(r)}</div>` : ""}</div>
     ${logo(r)}
     <div class="flex min-w-0 flex-col gap-1.5">
-      <div class="l1 flex min-w-0 items-baseline gap-2"><span class="tgt truncate">${esc(r.target)}</span>${oss(r)}${osClock(r)}${line1Meta ? `<span class="meta truncate">${line1Meta}</span>` : ""}</div>
+      <div class="l1 flex min-w-0 items-baseline gap-2"><span class="tgt">${esc(r.target)}</span>${oss(r)}${line1Meta ? `<span class="meta truncate">${line1Meta}</span>` : ""}</div>
+      ${window.EECalls ? EECalls.slot("item:" + r.id) : ""}
       <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1"><span class="sig truncate max-w-full">${esc(r.signal || "")}</span>${nums(r) ? `<span class="hide-md flex flex-wrap gap-1">${nums(r)}</span>` : ""}</div>
       ${r.oneshot ? `<div class="flex min-w-0">${one(r.oneshot)}</div>` : ""}
       <div class="flex min-w-0 flex-wrap" data-vsl-slot>${vslRowHTML(r)}</div>
-      ${latHTML(r)}
+      ${resultsHTML(r)}
+      ${outcomeHTML(r)}
       ${tlHTML(r)}
+      ${r.review?.status === "stopped" ? `<div class="meta" data-stopped>Stopped${r.review.reason ? ": " + esc(r.review.reason) : ""}</div>` : ""}
     </div>
-    ${r.paid || r.tl?.resume || replyN(r) || fullBtn(r) ? `<div class="flex items-center gap-2.5">${fullBtn(r)}${r.paid ? `<span class="pill">${esc(String(r.paid).split(" ·")[0])}</span>` : ""}${r.tl?.resume ? `<span class="pill" data-resume-chip title="${esc("Resume sent: " + (r.tl.resume.name || ""))}">Resume</span>` : ""}${replyN(r) ? reply(r) : ""}</div>` : ""}
+    ${r.paid || replyN(r) ? `<div class="flex items-center gap-2.5">${r.paid ? `<span class="pill">${esc(String(r.paid).split(" ·")[0])}</span>` : ""}${replyN(r) ? reply(r) : ""}</div>` : ""}
   </div>`;
 }
 
-// VSLs SENT in the last 4 h (the timeline's "VSL proposal sent" step, from the ledger's vsl_sent fact; the old chip counted hand-RECORDED
-// takes, so the automatic clone-voice intros never counted, 2026-11-24) against 4, and how many one-shots are built and waiting.
-const PACE_N = 4, PACE_MS = 4 * 3600e3;
-function vslPace() {
-  const rows = EE.data?.rows || [], now = Date.now();
-  const step = (r, k) => (r.tl?.steps || []).find(s => s.key === k);
-  const rec = rows.filter(r => { const s = step(r, "vsl"); return s && s.at && now - Date.parse(s.at) < PACE_MS; }).length;
-  const ready = rows.filter(r => r.status === "Ready to record").length;   // the recording queue = the status filter below
-  // sprint 2.5: the fleet builds 20-30 ready one-shots a day; counted from the timeline's One-shot built step, last 24 h
-  const built24 = rows.filter(r => { const s = step(r, "built"); return s && s.at && now - Date.parse(s.at) < 864e5; }).length;
-  return {rec, ready, built24};
-}
-function paceChip() {
-  if (!(EE.data?.rows || []).some(r => r.type === "upwork")) return "";   // the VSL pace is an Upwork-hunt gauge: tenants without one do not get it
-  const {rec, ready, built24} = vslPace(), ok = rec >= PACE_N;
-  return `<span class="inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12.5px] ${ok ? "border-gold/60 text-pale" : "border-[#b4533c] text-[#e08a72]"}"
-    data-pace="${rec}" title="Minimum ${PACE_N} VSLs in every 4-hour block">${icon("video", "!w-3.5 !h-3.5")}VSLs sent last 4 h: <b>${rec} of ${PACE_N}</b>
-    <button data-f="status" data-v="Ready to record" data-queue="${ready}" title="the recording queue: every hunt whose one-shot is ready to record (click again to clear)"
-      class="ml-1 rounded px-1 underline-offset-2 hover:underline ${F.status === "Ready to record" ? "text-pale" : "text-dim"}">· ${ready} ready to record ${F.status === "Ready to record" ? "(showing)" : "→"}</button>
-    <span data-built="${built24}" title="sprint 2.5: the fleet builds 20-30 ready one-shots a day (One-shot built, last 24 h)" class="${built24 >= 20 ? "text-dim" : "text-[#e08a72]"}">· built 24 h: ${built24} of 20</span></span>`;
-}
+// THE TOP ROW (Tyler 11-30: "That row really only needs the filter and the search, nothing else"): the search box and the Filter menu. Kind, state and
+// posted are applied by the server; the menu also holds the match count, Clear and the reusable Clips.
+const countText = () => { const n = PAGE.total, on = Object.values(F).some(Boolean); return n == null ? "" : EE.REVIEW ? n + " ready to send" : n + " hunt" + (n === 1 ? "" : "s") + (on || Q.q ? " match" : ""); };
+function onTotal() { const c = EE.$("[data-count]"); if (c) c.textContent = countText(); }
 function renderBar(view) {
-  if (view === "plan") return window.EEPlan ? EEPlan.bar() : "";
+  if (EE.REVIEW && view === "hunts") return `<span class="${cap}">Review</span><span class="text-[13px] text-dim" data-count>${countText()}</span>`;
+  paintSubviews(view);
+  if (view === "money") return "";
   if (view === "roosts") return window.EERoosts ? EERoosts.bar(EE.data?.roosts || []) : "";
-  const on = Object.entries(F).filter(([k, v]) => v && k !== "needs" && k !== "type");   // Needs me and the kind have their own chips
-  const lab = {type: "Type", status: "Status", vsl: "VSL"};
-  const nCount = (EE.data?.rows || []).filter(r => EE.NEEDS_ME.includes(r.status) || r.vsl === "record").length;
-  const kindChips = `<span class="inline-flex items-center gap-1" data-kinds>${KINDS.map(([k, l]) => `<button data-f="type" data-v="${k || ""}" aria-pressed="${(F.type || null) === k}" class="inline-flex h-7 items-center rounded-md border px-2 text-[13px] ${(F.type || null) === k ? "border-gold/60 text-pale" : "border-line text-mute hover:bg-gold/10"}">${l}</button>`).join("")}</span>
-  <button data-f="needs" data-v="1" aria-pressed="${!!F.needs}" title="Hunts waiting on a person: record, reply, unblock, screen (click for every hunt)" class="inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[13px] ${F.needs ? "border-gold/60 text-pale" : "border-line text-mute hover:bg-gold/10"}">Needs me <b>${nCount}</b></button>`;
-  const val = (k, v) => k === "type" ? TYPE_ALL[v] : k === "vsl" ? (v === "none" ? "None" : VSL_L[v]) : v;
-  const chips = on.map(([k, v]) => `<span class="inline-flex h-7 items-stretch overflow-hidden rounded-md border border-line text-[13px]">
-    <span class="flex items-center gap-1.5 border-r border-line px-2 text-mute">${icon(k === "type" ? "job" : k === "vsl" ? "video" : "check", "!w-3.5 !h-3.5")}${lab[k]}</span>
-    <span class="flex items-center border-r border-line px-2 text-dim">is</span>
-    <span class="flex items-center px-2 text-ink">${esc(val(k, v))}</span>
-    <button data-f="${k}" data-v="${v}" class="flex items-center border-l border-line px-1.5 text-dim hover:text-ink">${icon("x", "!w-3.5 !h-3.5")}</button></span>`).join("");
-  const opt = (k, v, l, ic) => `<button data-f="${k}" data-v="${v}" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-gold/10 ${F[k] === v ? "text-pale" : "text-mute"}">${ic ? icon(ic, "!w-3.5 !h-3.5") : ""}${l}${F[k] === v ? `<span class="ml-auto text-gold">${icon("check", "!w-3.5 !h-3.5")}</span>` : ""}</button>`;
-  return `${kindChips}${chips}
+  if (F.kind === "cold_apps") return window.EEJobHunt ? EEJobHunt.bar(EE.data?.jobhunt) : "";
+  if (F.kind === "playbooks") return window.EEKit ? EEKit.bar() : "";   // UTO-6611: the resource kit, grouped by ADR-0049 domain
+  const on = Object.values(F).filter(Boolean).length;
+  const opt = (k, v, l) => `<button data-f="${k}" data-v="${v}" aria-pressed="${F[k] === v || (k === "posted" && v === "week" && !F.posted)}" class="flex w-full items-center gap-1.5 rounded px-2 py-2 text-left text-[13px] hover:bg-gold/10 ${F[k] === v || (k === "posted" && v === "week" && !F.posted) ? "bg-gold/15 font-semibold text-pale" : "text-mute"}">${F[k] === v || (k === "posted" && v === "week" && !F.posted) ? icon("check", "!w-3.5 !h-3.5 shrink-0 text-gold") : ""}${l}</button>`;
+  const col = (t, k, list) => `<div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">${t}</div>${list.map(([v, l]) => opt(k, v, l)).join("")}</div>`;
+  return `<div class="relative min-w-0 flex-1"><span class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-dim">${icon("search", "!w-3.5 !h-3.5")}</span>
+    <input data-q type="search" inputmode="search" enterkeyhint="search" autocomplete="off" value="${esc(Q.q)}" placeholder="Search a job: 4198" aria-label="Search hunts by job number, slug, title or company"
+    class="h-8 w-full rounded-md border border-line bg-transparent pl-7 pr-2 text-[14px] text-ink placeholder:text-dim"></div>
   <div class="relative">
-    <button data-pop="filter" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] text-mute hover:bg-gold/10">${icon("filter", "!w-3.5 !h-3.5")}Filter</button>
-    <div data-popbody="filter" hidden class="absolute left-0 top-9 z-30 grid w-[520px] grid-cols-3 gap-3 rounded-lg border border-line2 bg-panel2 p-3 shadow-2xl">
-      <div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">Type</div>${opt("type", "job", "Job post", "job")}${opt("type", "upwork", "Upwork", "upwork")}${opt("type", "investor", "Investor", "investor")}</div>
-      <div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">Status</div>${STATUS.map(s => opt("status", s, s)).join("")}</div>
-      <div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">VSL</div>${VSL.map(s => opt("vsl", s, VSL_L[s], "video")).join("")}${opt("vsl", "none", "None")}</div>
+    <button data-pop="filter" class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] ${on ? "text-pale" : "text-mute"} hover:bg-gold/10">${icon("filter", "!w-3.5 !h-3.5")}Filter${on ? `<b class="ml-0.5 rounded-full bg-gold px-1.5 text-[11px] text-bg" data-filter-count="${on}">${on}</b>` : ""}</button>
+    <div data-popbody="filter" hidden class="absolute right-0 top-10 z-30 grid w-[440px] grid-cols-3 gap-3 rounded-lg border border-line2 bg-panel2 p-3 shadow-2xl">
+      <div>${col("Kind", "kind", KINDS)}${col("Market", "market", MARKETS)}</div>${col("State", "state", STATES)}${col("Posted", "posted", POSTED)}
+      <div class="col-span-3 flex items-center gap-3 border-t border-line px-2 pt-2 text-[12.5px] text-dim"><span data-count>${countText()}</span>
+        ${on ? `<button data-clear-filters class="ml-auto rounded px-1 text-pale underline underline-offset-2 hover:text-ink">Clear filters</button>` : ""}</div>
+      <div class="col-span-3">${clipsHTML()}</div>
     </div>
-  </div>
-  <button data-rejected-toggle aria-pressed="${SHOW_REJECTED}" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] ${SHOW_REJECTED ? "text-pale" : "text-mute"} hover:bg-gold/10" title="Jobs the fit filter turned down in the last 48 h, one line each">${icon("x", "!w-3.5 !h-3.5")}Rejected ${rejectedRows().length}${SHOW_REJECTED ? " (showing)" : ""}</button>
-  <span class="ml-auto inline-flex items-center gap-3">${paceChip()}<span class="inline-flex items-center gap-2 text-[12px] text-dim"><span class="dot-live"></span>${EE.data?.built ? "updated " + esc(exact(EE.data.built)) : ""}</span></span>`;
+  </div>`;
 }
+document.addEventListener("click", e => { if (!e.target.closest("[data-clear-filters]")) return; e.stopPropagation(); Object.keys(F).forEach(k => F[k] = null); EE.$("#bar").innerHTML = renderBar("hunts"); document.querySelectorAll("[data-popbody]").forEach(b => { b.hidden = false; }); APP.reload(true); }, true);
 
-function renderList(view, rows) {
-  if (view === "plan" && window.EEPlan) return EEPlan.list();
+// the end of the list: the sentinel the scroll watches (asks for the next 10), or the quiet last line
+const sentinel = () => PAGE.legacy || !PAGE.total ? "" : PAGE.more ? `<div data-sentinel class="px-6 py-6 text-center text-[12.5px] text-dim">Loading more…</div>` : `<div data-end class="px-6 py-6 text-center text-[12.5px] text-dim">${PAGE.total} hunt${PAGE.total === 1 ? "" : "s"}${Q.q ? " match" : ""}, that is all</div>`;
+function renderList(view, rows, all = rows) {
+  if (view === "money" && window.EEMoney) return EEMoney.list(EE.data?.money, EE.data?.roosts, EE.data?.jobhunt);
   if (view === "roosts" && window.EERoosts) return EERoosts.list(rows);
-  if (view === "hunts" && SHOW_REJECTED) return rejectedHTML();
-  NEWEST = Math.max(0, ...rows.map(r => r.ts ? Date.parse(r.ts) : 0));
-  if (view === "hunts" && F.type === "job" && !F.needs && !rows.length) return `<div class="empty">${icon("job")}Starts tonight</div>`;
-  if (!rows.length) return `<div class="empty">${icon("inbox")}${F.needs ? "Nothing needs you" : "No hunts"}</div>`;
-  return rows.map(r => rowHTML(r, view)).join("");
+  if (F.kind === "deals" && window.EERoosts) { const p = EE.prospectRows(EE.data?.roosts); return `<div data-pursuit>${EERoosts.pursuit(EE.data?.roosts, EE.data?.pipelines) || ""}</div>` + (p.length ? "" : `<div class="empty">${icon("inbox")}No open deals</div>`); }   // Deals = people with an open deal (Hunts kind)
+  if (F.kind === "cold_apps" && window.EEJobHunt) return EEJobHunt.compact(EE.data?.jobhunt);   // Job hunt = the Cold apps chip (Tyler 12-03): the pipeline strip + its rows
+  if (F.kind === "playbooks" && window.EEKit) return EEKit.list();   // Playbooks = the resource kit (UTO-6611): entries by ADR-0049 domain, each with the hunts and roosts that used it
+  NEWEST = all.reduce((m, r) => Math.max(m, r.ts ? Date.parse(r.ts) : 0), 0);   // the whole list, not the window on screen (UTO-7172)
+  if (!rows.length && PAGE.more) return sentinel();
+  if (!rows.length) return `<div class="empty">${icon("inbox")}${EE.REVIEW ? "Nothing is ready to send" : Q.q ? `No hunt matches "${esc(Q.q)}" <button data-qclear class="ml-2 rounded px-1 text-pale underline underline-offset-2">Clear</button>` : EE.filtered() ? "No hunts match these filters" : "No hunts"}</div>`;
+  // Tyler 12-01 (vsl_review_flow_1201): the list opens on hunts in status order; the people and pipelines block sits below them
+  return (EE.REVIEW || !window.EECalls ? "" : EECalls.strip("hunts")) + rows.map(r => rowHTML(r, view)).join("") + sentinel() + (EE.REVIEW || F.kind ? "" : `<div data-pursuit>${window.EERoosts ? EERoosts.pursuit(EE.data?.roosts, EE.data?.pipelines) : ""}</div>`);
 }
+// the Deals block (people with an open deal + the four pipelines, shown under the hunts in All and alone under the Deals chip): filled again once /api/roosts has answered
+// Hunts is ONE list (Tyler 12-03): a chip per kind (counts = the list's own window), then the saved views; Roosts gets its group chips. Job hunt is the Cold apps chip.
+const KCH = [["upwork", "Upwork"], ["founder", "Founder"], ["cold_apps", "Cold apps"], ["sprint", "Sprint"], ["investor", "Investor"], ["deals", "Deals"], ["playbooks", "Playbooks"]];   // the five hunt types + Deals (+ Playbooks); Egypt is the market chip beside them   // Playbooks: UTO-6611, the resource kit
+const KC = {};   // kind -> hunts in the list's window, read once per minute
+async function kindCounts() {
+  await Promise.all([["", "all"], ["", "egypt", "egypt"], ...KCH.filter(k => k[0] !== "cold_apps" && k[0] !== "prospect" && k[0] !== "playbooks" && k[0] !== "deals").map(k => [k[0], k[0]])].map(([k, n, mk]) =>
+    fetch(EE_URL("/api/v2/hunts", "limit=1" + (k ? "&kind=" + k : "") + (mk ? "&market=" + mk : "") + "&_=" + Date.now())).then(r => r.json()).then(d => { KC[n] = d.total ?? null; }).catch(() => {})));
+  paintSubviews(document.body.dataset.view || "money");
+}
+const VIEWS = [["active", "Active"], ["strong", "Strong fit"], ["warm", "Warm"], ["needs", "Needs me"], ["waiting", "Waiting on reply"], ["sent", "Sent"], ["week", "Posted this week"]];
+const JVIEWS = [["replied", "Replied"], ["applied", "Applied"], ["all", "All"]];
+function paintSubviews(view) {
+  const el = EE.$("#subviews"); if (!el) return;
+  document.body.dataset.kind = F.kind || "";
+  let h = "";
+  if (view === "hunts") {
+    const jh = EE.data?.jobhunt?.summary, open = jh ? jh.total - (jh.stages.find(x => x.stage === "closed")?.count || 0) : null;
+    const cnt = k => k === "playbooks" ? (window.EEKit ? EEKit.total() : null) : k === "cold_apps" ? open : k === "deals" ? (EE.data?.roosts ? EE.prospectRows(EE.data.roosts).length : null) : KC[k];
+    const chip = (k, l, n) => `<button type="button" data-f="kind" data-v="${k}" aria-pressed="${(F.kind || "") === k}" class="svchip">${l}${n != null ? ` <b>${n}</b>` : ""}</button>`;
+    h = chip("", "All", KC.all) + KCH.map(([k, l]) => chip(k, l, cnt(k))).join("")
+      + `<button type="button" data-f="market" data-v="egypt" aria-pressed="${F.market === "egypt"}" class="svchip" title="Market filter: rows tagged Egypt (founder and cold apps)">Egypt${KC.egypt != null ? ` <b>${KC.egypt}</b>` : ""}</button>`;
+    const cold = F.kind === "cold_apps", vs = cold ? JVIEWS : VIEWS, cur = cold ? EEJobHunt.view : HV.view;
+    if (F.kind !== "playbooks") h += `<div class="svviews">Views: ${vs.map(([k, l]) => `<button type="button" data-${cold ? "jv" : "hv"}="${k}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>`;
+  } else if (view === "roosts") {
+    const rows = EE.data?.roosts || [], g = c => rows.filter(x => x.roost?.view === "roosts" && (c === "all" || ({client: "client", owner: "owner", friend: "close_friend", close_friend: "close_friend"})[x.roost?.type] === c)).length;
+    h = [["all", "All"], ["client", "Clients"], ["owner", "Owners"], ["close_friend", "Close friends"]].map(([k, l]) => `<button type="button" data-rc="${k}" aria-pressed="${EE.RV.chip === k}" class="svchip">${l} <b>${g(k)}</b></button>`).join("");
+  }
+  el.hidden = !h;
+  if (el._h !== h) { el.innerHTML = h; el._h = h; }
+}
+document.addEventListener("click", e => {
+  const hv = e.target.closest("[data-hv]"), jv = e.target.closest("[data-jv]"), rc = e.target.closest("[data-rc]");
+  if (hv) { EE.HV.set(hv.dataset.hv); EE.PAGE.size = ["needs", "waiting", "active", "strong", "warm"].includes(hv.dataset.hv) ? 30 : 10; EE.$("#bar").innerHTML = renderBar("hunts"); APP.reload(true); }
+  else if (jv) { EEJobHunt.view = jv.dataset.jv; EE.$("#bar").innerHTML = renderBar("hunts"); APP.paint(false, true); }
+  else if (rc) { EE.RV.chip = rc.dataset.rc; EE.$("#bar").innerHTML = renderBar("roosts"); APP.paint(false, true); }
+});
+window.paintPursuit = () => { paintSubviews(document.body.dataset.view || "money"); const el = EE.$("[data-pursuit]"); if (!el || !window.EERoosts) return; const h = EERoosts.pursuit(EE.data?.roosts, EE.data?.pipelines); if (el._h !== h) { el.innerHTML = h; el._h = h; } };   // an unchanged block is never touched (no flicker on a live refresh)
 
-// new rows from the 60 s poll: animate in at the top, never re-render the list
+// new rows from the live push: animate in at the top, never re-render the list
 function addRows(view, rows) {
-  if (view === "hunts" && SHOW_REJECTED) return;
   const list = EE.$("#list"), M = window.Motion;
-  rows.slice().reverse().forEach(r => {
+  rows.filter(EE.HV.ok).reverse().forEach(r => {
     if (r.ts) NEWEST = Math.max(NEWEST, Date.parse(r.ts));
     const t = document.createElement("template"); t.innerHTML = rowHTML(r, view).trim();
     const el = t.content.firstChild; el.classList.add("fresh");
     list.prepend(el);
     if (M && !RM) M.animate(el, {opacity: [0, 1], y: [-16, 0], scale: [.985, 1]}, {duration: .45, easing: [.2, .8, .2, 1]});
   });
+}
+// the next page (infinite scroll): its rows go in above the sentinel, which then becomes the next sentinel or the last line
+function appendRows(rows) {
+  const list = EE.$("#list"), s = list.querySelector("[data-sentinel]"), pu = list.querySelector("[data-pursuit]"), t = document.createElement("template");
+  t.innerHTML = rows.filter(EE.HV.ok).map(r => rowHTML(r, "hunts")).join("") + sentinel();
+  const nodes = [...t.content.childNodes], last = nodes.pop();
+  nodes.forEach(n => list.insertBefore(n, s || pu || null));
+  if (s) s.replaceWith(last); else list.insertBefore(last, pu || null);
+  paintVideos();
 }
 
 // ---------- detail: hands off to /opt/detail.js when present ----------
@@ -389,66 +572,14 @@ function renderDetail(r, nav) {
       <aside class="border-l border-line px-6 py-8">
         <div data-in>${prop("Status", `<span class="sub">${esc(r.status || "")}</span>`)}${prop("Type", badge(r))}
           ${hunt && r.vsl ? prop("VSL", vsl(r.vsl)) : ""}${r.fit != null ? prop("Fit", `<b class="text-pale">${esc(r.fit)}</b>`) : ""}${replyN(r) != null ? prop("Replies", reply(r)) : ""}
-          ${prop("Agents", agents(r))}${r.location ? prop("Location", esc(r.location)) : ""}${prop("Signal", r.ts ? hm(r.ts) + " " + esc(EE.zone(r.ts)) : "")}${r.found ? prop("Found", hm(r.found) + " " + esc(EE.zone(r.found))) : ""}${prop("Sent", r.sends && r.sends.length ? hm(r.sends[0].ts) + " " + esc(EE.zone(r.sends[0].ts)) : "—")}${r.ts ? prop("Since signal", `<span class="${spd(r.ts)} age !min-w-0"><b>${since(r.ts)}</b></span>`) : ""}
+          ${r.location ? prop("Location", esc(r.location)) : ""}${prop("Signal", r.ts ? hm(r.ts) + " " + esc(EE.zone(r.ts)) : "")}${r.found ? prop("Found", hm(r.found) + " " + esc(EE.zone(r.found))) : ""}${prop("Sent", r.sends && r.sends.length ? hm(r.sends[0].ts) + " " + esc(EE.zone(r.sends[0].ts)) : "—")}${r.ts ? prop("Since signal", `<span class="${spd(r.ts)} age !min-w-0"><b>${since(r.ts)}</b></span>`) : ""}
           ${r.url ? prop("Posting", `<a class="text-gold" target="_blank" href="${esc(r.url)}">${esc(new URL(r.url).host)}</a>`) : ""}</div>
       </aside>
     </div>`;
 }
 
-// /oneshot/clocks.json = upwork's one-shot job records (published every 30 s by chief's oneshot-clocks timer); the clock starts when the
-// fleet sees the job (`start`), stops at READY (`built`). Ticks every second in place; never re-renders the list.
-let CLK = {target: 10, by: new Map()};
-const clkKey = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-function clkFind(r) {
-  if (r.type !== "upwork") return null;
-  const id = (String(r.url || "").match(/~0\d{10,}/) || [])[0];
-  return (id && CLK.by.get(id)) || CLK.by.get(clkKey(r.title)) || CLK.by.get(clkKey(r.signal)) || CLK.by.get(clkKey(r.target)) || null;
-}
-const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-// each REVISION under 5 min. One chip per stage that has started; red when exceeded; ticks in place.
-function clkParts(j) {
-  const now = Date.now(), M = 60000, st = j.start ? Date.parse(j.start) : null, out = [];
-  const T = CLK.target * M, R = (CLK.rec || 5) * M, V = (CLK.rev || 5) * M;
-  if (j.state === "blocked") out.push({k: "Built", t: "Blocked" + (st ? " " + mmss(now - st) : ""), red: true});
-  else if (j.state === "skipped") out.push({k: "Built", t: "Skipped", red: false});
-  else if (j.state === "ready" && j.built && st) out.push({k: "Built", t: mmss(Date.parse(j.built) - st) + " / " + CLK.target + ":00", red: Date.parse(j.built) - st > T});
-  else if (st) out.push({k: "Built", t: mmss(now - st) + " / " + CLK.target + ":00", red: now - st > T});
-  if (j.state === "ready" && j.built) {
-    const b = Date.parse(j.built), rs = j.rec_start ? Date.parse(j.rec_start) : null;
-    out.push(rs ? {k: "Rec started", t: mmss(rs - b) + " / " + (CLK.rec || 5) + ":00", red: rs - b > R}
-                : {k: "Rec start", t: mmss(now - b) + " / " + (CLK.rec || 5) + ":00", red: now - b > R});
-  }
-  const rv = (j.revisions || []).filter(r => r.minutes != null);
-  if (rv.length) { const last = rv[rv.length - 1]; out.push({k: "Revision " + rv.length, t: mmss(last.minutes * M) + " / " + (CLK.rev || 5) + ":00", red: last.minutes * M > V}); }
-  return out;
-}
-function clkText(j) { const p = clkParts(j); return {t: p.map(x => x.k + " " + x.t).join(" · "), red: p.some(x => x.red), why: j.blocked_by}; }
-function osClock(r) {
-  if (r.tl?.vsl?.sent_at || r.vsl === "sent") return "";   // every clock stops at Sent (knowledge#18540): the hunt page's stage track carries the times
-  const j = clkFind(r); if (!j) return "";
-  return `<span class="inline-flex flex-wrap gap-1" data-clk="${esc(j.slug)}">${clkChips(j)}</span>`;
-}
-function clkChips(j) {
-  return clkParts(j).map(x => `<span class="oss" style="${x.red ? "color:#e08a72;border-color:#b4533c" : ""}" title="One-shot SLA: built within ${CLK.target} min of the job being seen; recording started within ${CLK.rec || 5} min of built; a revision under ${CLK.rev || 5} min${j.blocked_by ? " · " + esc(j.blocked_by) : ""}">${icon("bot", "!w-3.5 !h-3.5")}<span class="k">${esc(x.k)}:</span><span>${esc(x.t)}</span></span>`).join("");
-}
-async function clkLoad() {
-  try {
-    const d = await fetch("/oneshot/clocks.json?" + Date.now(), {cache: "no-store"}).then(x => x.json());
-    const by = new Map();
-    (d.jobs || []).forEach(j => { if (j.job) by.set(j.job, j); if (j.title) by.set(clkKey(j.title), j); });
-    const first = !CLK.by.size; CLK = {target: d.target_min || 10, rec: d.rec_min || 5, rev: d.rev_min || 5, by};
-    if (first) document.querySelectorAll("[data-row]").forEach(el => { const r = (EE.data?.rows || []).find(x => x.id === el.dataset.row); const h = r && osClock(r); const l1 = el.querySelector(".l1"); if (h && l1 && !l1.querySelector("[data-clk]")) l1.querySelector(".tgt")?.insertAdjacentHTML("afterend", h); });
-  } catch (e) {}
-}
-function clkTick() {
-  document.querySelectorAll("[data-clk]").forEach(el => {
-    let j = null; for (const v of CLK.by.values()) if (v.slug === el.dataset.clk) { j = v; break; }
-    if (!j) return; const h = clkChips(j); if (el.innerHTML !== h) el.innerHTML = h;
-  });
-}
-clkLoad(); setInterval(clkLoad, 30000); setInterval(clkTick, 1000);
-
 // WHO: Cloudflare Access names the signed-in person; /api/me lists the tenants they may see. One tenant = nothing to switch;
+// several (Tyler) = a select, which reloads this same page with ?tenant=<slug>.
 fetch(EE_URL("/api/me")).then(r => r.json()).then(m => {
   const w = m.workspaces || [], el = EE.$("#who"); if (!el || w.length < 2) return;
   const cur = EE_TENANT && w.some(x => x.slug === EE_TENANT) ? EE_TENANT : m.current;
@@ -457,6 +588,73 @@ fetch(EE_URL("/api/me")).then(r => r.json()).then(m => {
   el.firstChild.onchange = e => { const u = new URL(location.href); u.searchParams.set("tenant", e.target.value); u.hash = "#hunts"; location.href = u.toString(); };
 }).catch(() => {});
 
+// ACCOUNT chip (fleet#6125): the signed-in email Cloudflare Access names (/api/me reads Cf-Access-Authenticated-User-Email) and a Sign out link.
+fetch(EE_URL("/api/me")).then(r => r.json()).then(m => {
+  const el = EE.$("#acct"); if (!el || !m.email) return;
+  el.hidden = false;
+  el.innerHTML = `<span class="inline-flex items-center gap-2 text-[13px] text-mute">${icon("user", "!w-3.5 !h-3.5")}<span data-acct-email>${esc(m.email)}</span><a href="/cdn-cgi/access/logout" class="text-dim underline-offset-2 hover:text-ink hover:underline">Sign out</a></span>`;
+}).catch(() => {});
+
+// Goals strip (fleet#6125): the tenant's goals-status.json through /api/goals. Hidden when the tenant has none; unknown when unreadable, never green.
+const GOAL_C = {green: "ok", red: "warn", unknown: "warn"};
+function goalsHTML(g) {
+  const st = c => c.status === "green" ? "Green" : c.status === "red" ? "Red" : "Unknown";
+  const val = c => c.value == null ? "" : `${esc(c.value)}${c.threshold == null ? "" : " / " + esc(c.threshold)}`;
+  const chk = c => `<span class="pill ${GOAL_C[c.status]}" data-goal="${esc(c.id)}" data-status="${esc(c.status)}" title="${esc(c.summary || c.why || "")}">${icon(c.status === "green" ? "check" : c.status === "red" ? "x" : "inbox", "")}<b class="font-semibold">${esc(c.id)}</b>${val(c) ? `<span>${val(c)}</span>` : ""}<span class="text-dim">${st(c)}</span></span>`;
+  if (g.unreadable) return `<div class="px-6 py-3 border-b border-line"><div class="${cap}">Goals</div><div class="mt-2 text-[13px] text-mute">Unknown: ${esc(g.why || "goals status is not readable")}</div></div>`;
+  return `<div class="px-6 py-3 border-b border-line"><div class="flex flex-wrap items-center gap-x-4 gap-y-2"><span class="${cap}">Goals</span>
+    ${g.tracks.map(t => `<span class="sub" data-track="${esc(t)}">${esc(t)}</span>`).join("")}
+    <span class="text-[12px] text-dim">${g.counts.green} green · ${g.counts.red} red · ${g.counts.unknown} unknown${g.at ? " · as of " + esc(exact(g.at)) : ""}</span></div>
+    <div class="mt-2 flex flex-wrap gap-2">${g.checks.map(chk).join("")}</div></div>`;
+}
+async function goalsLoad() {
+  try { const g = await fetch(EE_URL("/api/goals")).then(r => r.json()), el = EE.$("#goals"); if (el) { el.hidden = !g.available; if (g.available) el.innerHTML = goalsHTML(g); } }
+  catch (e) { const el = EE.$("#goals"); if (el) el.hidden = true; }
+}
+goalsLoad(); every(goalsLoad, 300000);
+
+
+// Eagle health strip (fleet#2097): /api/slo = the probe's last pass. Same origin (server.py), hunts tab only. Unreadable = no strip, never a green one.
+async function sloLoad() {
+  const el = EE.$("#slo"); if (!el) return;
+  try {
+    const d = await fetch("/api/slo", {cache: "no-store"}).then(r => r.json());
+    const onHunts = !(EE.$("#page") && !EE.$("#page").hidden) && (document.querySelector(".tabs [aria-selected=true]")?.dataset.tab || "hunts") === "hunts";
+    const stale = d.epoch && Date.now() / 1000 - d.epoch > 300;
+    if (!d.targets.length || !onHunts) { el.hidden = true; return; }
+    el.innerHTML = `<div class="strip" role="list" aria-label="Eagle health">${d.sends_paused ? `<span class="t paused" role="listitem" title="outbound sending is paused">sends paused</span>` : ""}${stale ? `<span class="t red" role="listitem" title="the probe has not run for 5 minutes">probe stale</span>` : ""}${d.targets.map(t => `<span class="t${t.ok ? "" : t.red ? " red" : ""}" role="listitem" data-slo="${esc(t.id)}" data-ok="${t.ok}" title="${esc(t.desc + ": " + t.detail)}">${esc(t.label)}</span>`).join("")}</div>`;
+    el.hidden = false;
+  } catch (e) { el.hidden = true; }
+}
+sloLoad(); every(sloLoad, 30000); addEventListener("hashchange", () => setTimeout(sloLoad, 50));
+
+// Speed panel (ADR 0029 item 3, fleet#2097): /api/v2/speed = median and p90 per stage over the last 7 days of Upwork + founder hunts, against the targets
+// (resume 5 min, AI VSL 30 min, take to finished 10 min), with the gap. Hunts tab only; unreadable = no panel, never a made-up number.
+let SPEED_OPEN = false;
+const fmtMin = m => m == null ? "–" : m >= 120 ? (m / 60).toFixed(1) + " h" : (Math.round(m * 10) / 10) + " min";
+const gapHTML = (g, n) => g == null ? `<span class="na">${n ? "–" : "no data"}</span>` : g > 0 ? `<span class="over">+${esc(fmtMin(g))} over</span>` : `<span class="ok">${esc(fmtMin(-g))} under</span>`;
+function speedHTML(d) {
+  const S = d.stages || [];
+  const head = [["Resume", S.find(s => s.key === "resume")], ["AI VSL", S.find(s => s.key === "ai_vsl")], ["Take to finished", S.find(s => s.key === "finished")]].filter(([, s]) => s);
+  const lab = s => s.variant_id ? `VSL ready: <span class="nm">${esc(s.variant_name || "")}</span> <span class="mono vid">${esc(s.variant_id)}</span>` : esc(s.label);
+  const row = s => `<tr data-speed="${esc(s.key)}"><td>${lab(s)} <span class="from">from ${s.from === "take" ? "take" : "post"} · ${s.n}</span></td><td>${esc(fmtMin(s.median_min))}</td><td class="p90">${esc(fmtMin(s.p90_min))}</td><td>${s.target_min == null ? "–" : esc(s.target_min + " min")}</td><td>${s.target_min == null ? "" : gapHTML(s.gap_min, s.n)}</td></tr>`;
+  return `<details${SPEED_OPEN ? " open" : ""}><summary><span class="cap">Speed · 7 days</span>${head.map(([k, s]) => `<span class="g" data-speed-gap="${esc(s.key)}">${esc(k)} <b>${esc(fmtMin(s.median_min))}</b> / ${esc(s.target_min)} · ${gapHTML(s.gap_min, s.n)}</span>`).join("")}<span class="g na">${d.hunts} hunts</span></summary>
+    <table><thead><tr><th>Stage</th><th>Median</th><th class="p90">p90</th><th>Target</th><th>Gap</th></tr></thead><tbody>${S.map(row).join("")}</tbody></table>
+    <div class="foot">Upwork ${d.by_kind?.upwork || 0} · founder ${d.by_kind?.founder || 0} · posted ${esc(exact(d.since))} to ${esc(exact(d.until))}. Gap = median minus target.</div></details>`;
+}
+async function speedLoad() {
+  const el = EE.$("#speed"); if (!el) return;
+  const onHunts = !(EE.$("#page") && !EE.$("#page").hidden) && (document.querySelector(".tabs [aria-selected=true]")?.dataset.tab || "hunts") === "hunts";
+  if (!onHunts) { el.hidden = true; return; }
+  try {
+    const d = await fetch(EE_URL("/api/v2/speed"), {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    if (!d.stages) throw new Error("no stages");
+    el.innerHTML = speedHTML(d); el.hidden = false;
+    el.querySelector("details").addEventListener("toggle", e => { SPEED_OPEN = e.target.open; });
+  } catch (e) { el.hidden = true; }
+}
+speedLoad(); every(speedLoad, 60000); addEventListener("hashchange", () => setTimeout(speedLoad, 50));
+
 // Weekly update (tenants with a `weekly` block in /api/feed): this week's date, what got built, the numbers, next steps.
 function weeklyHTML(w) {
   const li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join("");
@@ -464,12 +662,13 @@ function weeklyHTML(w) {
     <div class="mt-3 flex flex-wrap gap-6">${w.numbers.map(n => `<div><div class="text-[22px]">${n.week}<span class="text-dim text-[13px]"> / ${n.total} total</span></div><div class="text-[12px] text-mute">${esc(n.label)} this week</div></div>`).join("")}</div>
     <div class="mt-3 grid gap-6 md:grid-cols-2"><div><div class="${cap}">What got built</div><ul class="list-disc pl-5 text-[13px]">${li(w.built)}</ul></div><div><div class="${cap}">Next steps</div><ul class="list-disc pl-5 text-[13px]">${li(w.next)}</ul></div></div></div>`;
 }
-async function weeklyLoad() {
-  try { const d = await fetch(EE_URL("/api/feed")).then(r => r.json()), el = EE.$("#weekly"); if (el && d.weekly) { el.innerHTML = weeklyHTML(d.weekly); el.hidden = false; } } catch (e) {}
-}
-weeklyLoad(); setInterval(weeklyLoad, 300000);
+// the weekly block rides on the one /api/feed call (EE.data.weekly): no second request
+let WEEKLY_AT = null;
+function weeklyLoad() { const w = EE.data?.weekly, el = EE.$("#weekly"); if (!el) return; const k = w ? JSON.stringify(w) : null; if (k === WEEKLY_AT) return; WEEKLY_AT = k; if (w) { el.innerHTML = weeklyHTML(w); el.hidden = false; } else el.hidden = true; }
+every(weeklyLoad, 2000);
 
-EE.app({list: EE.$("#list"), bar: EE.$("#bar"), page: EE.$("#page"), renderList, renderBar, renderDetail, addRows, noIntro: true, poll: 60000});
+kindCounts(); every(kindCounts, 60000);
+const APP = EE.app({list: EE.$("#list"), bar: EE.$("#bar"), page: EE.$("#page"), renderList, renderBar, renderDetail, addRows, appendRows, rowHTML, sentinel, onTotal, noIntro: true});
 </script>
 </body>
 </html>

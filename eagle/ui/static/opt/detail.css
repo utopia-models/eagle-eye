@@ -193,6 +193,8 @@
 .ed-ts>div{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
 .ed-ts b{font:600 13px Inter,sans-serif;color:var(--ink-11)}
 .ed-ts.on b{color:var(--ink)}
+/* a step note (text proposal sent, queued in Vizier) wraps inside its quarter column, never into the next step (fleet RC6) */
+.ed-ts .ed-sub{white-space:normal;height:auto;min-height:22px;padding:4px 8px;line-height:1.3;max-width:100%}
 .ed-ts .when{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
 .ed-prop{font:600 11.5px Inter,sans-serif;color:var(--gold-11);text-decoration:none}
 .ed-prop:hover{text-decoration:underline}
@@ -214,3 +216,23 @@
 .ed-main,.ed-col{min-width:0}
 .ed-tl li .ed-kv.mono{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .ed-vslchip.on{background:var(--gold-5);outline:1px solid var(--gold-9)}
+.ed-ts.bad .dot{border-color:#b4533c;color:#e08a72;background:var(--ink-1)}.ed-ts.bad .when{color:#e08a72}
+
+/* Data fold (Tyler 12-01): the VSL fold's own width and header; the body is capped at the video's 70vh and scrolls */
+.ed-fold[data-card="data"]>.ed-body{max-height:70vh;overflow:auto}
+.ed-gens{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:var(--card)}
+.ed-gens>summary{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 12px;cursor:pointer;color:var(--pale)}
+.ed-gens>summary .ed-dim{font-size:12px}
+.ed-gensb{padding:4px 12px 12px}
+.ed-genlbl{margin:10px 0 4px;font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.ed-genpre{margin:0;padding:10px;border:1px solid var(--line);border-radius:6px;background:#000;color:var(--ink);font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+.ed-gentbl{overflow-x:auto}
+.ed-gentbl table{border-collapse:collapse;width:100%;font-size:12.5px}
+.ed-gentbl th,.ed-gentbl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ed-gentbl th{color:var(--dim);font-weight:500;white-space:nowrap}
+/* fleet#2097 mobile: thumb-sized taps on the hunt page (Send/Stop/Claim, back, prev/next, link chips); the switch gets a 44px hit area */
+@media (pointer:coarse){
+  .ed-back,.ed-nav{min-height:44px;min-width:44px}
+  #page button.pill,#page .ed-row a{min-height:40px;display:inline-flex;align-items:center;padding-top:0;padding-bottom:0}
+  .eec-tg{position:relative}.eec-tg::before{content:"";position:absolute;inset:-8px -4px}
+}

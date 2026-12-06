@@ -1,0 +1,13 @@
+node_modules/
+*.log
+.env
+send/state/
+send/__pycache__/
+node_modules
+# private config: copy the _template files, never commit the copies
+tenants/*.json
+!tenants/_template.json
+seed/*.json
+!seed/_template.json
+deploy.json
+data/

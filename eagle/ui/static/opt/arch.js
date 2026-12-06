@@ -1,7 +1,12 @@
+// Click the "One-shot system" chip (hunt list or hunt detail) -> full-screen one-shot pipeline view.
+// Served by the LIVE Eagle Eye origin (Ra :8797, public/opt/arch.js). Everything shown is read from feeds:
+//   /pipelines.json (wi/registry/pipelines.yaml): stages + each stage's provenance (inputs, generator, checks, output)
+//   /offer.json     (MAX-FOUNDER-PACKAGE-FINAL.md "The offer" via _infra/scripts/offer-feed.py): THE OFFER panel
 // The chip carries the row (data-oss-row = its r.oss record), so the view shows THIS row's stage and facts.
 // Pure render (archFlow, stageDetail, offerPanel) is exported for opt/test_arch.mjs.
 (function (root) {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Tyler 11-24: the system is "Upwork"; intro vs entire is a property of the job (its take), never part of the system name.
   const sysName = s => String(s || "").replace(/\s+(entire|intro)\s+vsl\b.*$/i, "").replace(/\s+one-shot$/i, "").trim() || String(s || "");
   const pick = (P, name) => {
     const ps = (P && P.pipelines) || [], n = sysName(name).toLowerCase();

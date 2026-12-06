@@ -1,0 +1,7 @@
+[
+  {"id": "h-opens", "stored": {"at": "2026-12-05T14:00:00Z", "why": "opens", "opens": 2}, "reply": null},
+  {"id": "h-one-open", "stored": {"at": "2026-12-05T15:00:00Z", "why": "opens", "opens": 1}, "reply": null},
+  {"id": "h-reply", "stored": null, "reply": "2026-12-05T16:30:00Z"},
+  {"id": "h-arch-reply", "stored": {"at": "2026-12-04T09:00:00Z", "why": "reply", "opens": 0}, "reply": null},
+  {"id": "h-cold", "stored": null, "reply": null}
+]
