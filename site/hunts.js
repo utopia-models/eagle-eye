@@ -1,0 +1,44 @@
+// eagleeye.sh/hunts (fleet#10554): one list of every hunt with kind chips, Needs me by default. A copy of Linear's custom
+// views (https://linear.app/docs/custom-views): saved views as tabs over one table, filter chips under them, the view in the URL.
+(() => {
+  const VIEWS = [['needs', 'Needs me'], ['sent', 'Sent'], ['all', 'All']];
+  const KINDS = [['upwork', 'Upwork'], ['founder', 'Founder'], ['cold_apps', 'Jobs'], ['sprint', 'Funding'], ['investor', 'Investor']];
+  const LABEL = Object.fromEntries(KINDS);
+  const qs = new URLSearchParams(location.search);
+  const S = { view: VIEWS.some(v => v[0] === qs.get('view')) ? qs.get('view') : 'needs', kind: LABEL[qs.get('kind')] ? qs.get('kind') : null, data: null };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ago = t => { const m = (Date.now() - Date.parse(t)) / 6e4; if (!(m >= 0)) return ''; return m < 60 ? `${Math.round(m)}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+  const url = () => { const q = new URLSearchParams(); if (S.view !== 'needs') q.set('view', S.view); if (S.kind) q.set('kind', S.kind);
+    history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); };
+
+  function render() {
+    $('views').innerHTML = VIEWS.map(([k, l]) => `<button type="button" role="tab" data-view="${k}" aria-selected="${k === S.view}">${l}</button>`).join('');
+    const rows = S.data?.rows || [];
+    const n = k => rows.filter(r => r.kind === k).length;
+    $('kinds').innerHTML = `<button type="button" class="chip" data-kind="" aria-pressed="${!S.kind}">All <span>${rows.length}</span></button>` +
+      KINDS.map(([k, l]) => `<button type="button" class="chip k-${k}" data-kind="${k}" aria-pressed="${S.kind === k}">${l} <span>${n(k)}</span></button>`).join('');
+    if (!S.data) return;
+    const shown = rows.filter(r => !S.kind || r.kind === S.kind);
+    $('status').textContent = shown.length ? `${shown.length} hunts${S.data.partial ? ' (some kinds did not load)' : ''}` : 'No hunts in this view.';
+    $('table').hidden = !shown.length;
+    $('rows').innerHTML = shown.map(r => `<tr data-kind="${esc(r.kind)}"><td><span class="chip k-${esc(r.kind)}">${esc(LABEL[r.kind] || r.kind)}</span></td>` +
+      `<td class="h-title">${esc(r.title)}${r.fit != null ? ` <span class="h-fit">fit ${esc(r.fit)}</span>` : ''}</td>` +
+      `<td class="h-state">${esc(r.state?.label || '')}</td><td class="h-ago"><time datetime="${esc(r.posted_at)}">${esc(r.posted_at ? ago(r.posted_at) : '')}</time></td></tr>`).join('');
+  }
+  async function load() {
+    S.data = null; render(); $('status').textContent = 'Loading hunts…'; $('table').hidden = true;
+    try {
+      const r = await fetch(`/hunts/data.json?view=${S.view}`);
+      if (!r.ok) throw new Error(r.status);
+      S.data = await r.json();
+    } catch (e) { $('status').textContent = 'Hunts could not load. Reload the page to try again.'; return; }
+    render();
+  }
+  document.addEventListener('click', e => {
+    const v = e.target.closest('[data-view]'), k = e.target.closest('#kinds [data-kind]');
+    if (v && v.dataset.view !== S.view) { S.view = v.dataset.view; url(); load(); }
+    if (k) { S.kind = k.dataset.kind || null; url(); render(); }
+  });
+  load();
+})();
