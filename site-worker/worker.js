@@ -63,6 +63,36 @@ async function huntsData(url, env, ctx) {
   return res;
 }
 
+// ROOSTS (fleet#10555): eagleeye.sh/roosts lists the people who replied or held a call (Tyler's first-reply rule: the first reply moves
+// a hunt to Roosts). Built from the Eagle Eye server's /api/roosts, redacted like /hunts: no name, company, message or id leaves the
+// private app, only the origin, the status, how and when they connected, and the channel.
+async function roostsData(env, ctx) {
+  const cache = caches.default, key = new Request('https://eagleeye.sh/roosts/data.json');
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  if (!env.EAGLE_API || !env.CF_ACCESS_CLIENT_ID || !env.CF_ACCESS_CLIENT_SECRET) {
+    return Response.json({ error: 'roosts source not configured' }, { status: 503 });
+  }
+  const headers = { 'CF-Access-Client-Id': env.CF_ACCESS_CLIENT_ID, 'CF-Access-Client-Secret': env.CF_ACCESS_CLIENT_SECRET, Accept: 'application/json' };
+  let d;
+  try {
+    const r = await fetch(`${env.EAGLE_API}/api/roosts`, { headers });
+    if (!r.ok) throw new Error(r.status);
+    d = await r.json();
+  } catch (e) { return Response.json({ error: 'roosts source unreachable' }, { status: 502 }); }
+  const rows = (d.rows || []).filter(r => r.view === 'roosts' && r.connected).map(r => ({
+    origin: String(r.origin || '').slice(0, 40),
+    status: String(r.status || '').slice(0, 40),
+    via: r.connected.via || null,
+    connected_at: r.connected.at || null,
+    channel: r.last?.channel || null,
+  }));
+  rows.sort((a, b) => String(b.connected_at || '').localeCompare(String(a.connected_at || '')));
+  const res = Response.json({ total: rows.length, rows, at: new Date().toISOString() }, { headers: { 'Cache-Control': 'public, max-age=60' } });
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -75,6 +105,7 @@ export default {
       return Response.redirect(`https://eagle.utopiamodels.ai${pathname}${url.search}`, 307);
     }
     if (pathname === '/hunts/data.json') return withHeaders(await huntsData(url, env, ctx), pathname);
+    if (pathname === '/roosts/data.json') return withHeaders(await roostsData(env, ctx), pathname);
     if (pathname === '/install' || pathname === '/install.sh') {
       return withHeaders(await fetch(INSTALL), pathname);
     }

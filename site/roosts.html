@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roosts: Eagle Eye</title>
+<meta name="description" content="Everyone who replied or held a call with Eagle Eye: a reply turns a hunt into a roost.">
+<link rel="canonical" href="https://eagleeye.sh/roosts">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/styles.css">
+<meta name="robots" content="noindex">
+</head>
+<body class="doc hunts">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="rail" id="top">
+  <a class="logo" href="/" aria-label="Eagle Eye home"><img src="/assets/logo-horus.svg" alt="" width="25" height="25"></a>
+  <nav aria-label="Primary" id="nav">
+    <a href="/hunts"><span>[1]</span><span>Hunts</span></a>
+    <a href="/roosts"><span>[2]</span><span>Roosts</span></a>
+    <a href="/docs"><span>[3]</span><span>Docs</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye"><span>[4]</span><span>GitHub</span></a>
+    <a href="/"><span>[5]</span><span>Home</span></a>
+  </nav>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg>
+  </button>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <h1 id="hero-title">Roosts</h1>
+      <p class="lead">Everyone who replied or held a call. The first reply moves a hunt out of Hunts and into Roosts, and the hunt closes as roosted.</p>
+    </div>
+  </section>
+
+  <section class="hunt-list" aria-label="Roosts">
+    <p class="h-status" id="status" role="status">Loading roosts…</p>
+    <table class="h-table" id="table" hidden>
+      <thead><tr><th scope="col">Origin</th><th scope="col">Status</th><th scope="col">Connected by</th><th scope="col">Channel</th><th scope="col">When</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+</main>
+<script src="/site.js" defer></script>
+<script src="/roosts.js" defer></script>
+</body>
+</html>
