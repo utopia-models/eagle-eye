@@ -575,7 +575,7 @@ const EE = (() => {
       const NOUNS = ["video", "item", "company", "person", "roost", "touch", "reply", "recording", "one_shot", "one_shot_system", "next_step", "hunt_type", "viewer", "event"];
       const VERBS = ["created", "updated", "deleted", "restored"];
       const EXTRA = ["item.found", "item.qualified", "item.merged", "fact.applied", "touch.queued", "touch.sent", "touch.opened", "touch.watched",
-                     "touch.cancelled", "reply.received", "recording.final", "one_shot.ready"];
+                     "touch.cancelled", "reply.received", "recording.final", "one_shot.ready", "resync"];
       for (const t of new Set([...NOUNS.flatMap(n => VERBS.map(v => n + "." + v)), ...EXTRA])) es.addEventListener(t, kick);
     }
     return {open, shut, paint, reload, search, more};
