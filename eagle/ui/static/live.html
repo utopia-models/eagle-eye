@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live submission</title>
+<style>body{font:14px system-ui;margin:0;padding:12px;background:#111;color:#eee}.card{background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:10px;overflow-wrap:anywhere}
+.dim{color:#999}.live{color:#e3b341}table{border-collapse:collapse;width:100%}td{padding:3px 6px;border-bottom:1px solid #333}</style></head><body>
+<h2>Live application submission</h2><div id="o">loading…</div>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function go(){const r=await (await fetch("/api/live_submission")).json();
+document.getElementById("o").innerHTML=r.map(c=>`<div class="card"><b>${esc(c.company||c.url)}</b> ${esc(c.role)} · <span class="${c.live?"live":""}">${esc(c.live?"in progress":c.outcome)}</span>
+<div class="dim">${esc(c.fields_filled)}/${esc(c.fields_seen)} fields · ${esc(c.submitted_at||c.started_at)}</div>
+<div>${c.steps.map(s=>`<span class="dim">${esc(s.step)}</span>`).join(" → ")}</div>
+<table>${c.answers.map(a=>`<tr><td>${esc(a.field)}</td><td>${esc(a.value)}</td></tr>`).join("")}</table></div>`).join("")||"No runs yet";}
+go();setInterval(go,5000);
+</script></body></html>

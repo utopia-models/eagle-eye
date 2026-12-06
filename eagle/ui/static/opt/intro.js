@@ -26,6 +26,13 @@ const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(
 const T0 = performance.now();                              // the one clock the intro and the top-bar eye share
 const clockAt = now => (now - T0) / 1000 / SLOW;
 const INTRO = {active: false, handoff: false};
+// IDLE (UTO-7172): 30 s with no pointer, key, wheel, touch or scroll and the ambient motion (the dust, the top-bar eye, the CSS loops
+// under html.ee-idle) holds its last frame; the next input resumes it. An untouched tab costs ~0 CPU (it sat at 15% while OBS recorded).
+const IDLE = {ms: 30000, on: false, t: 0, wake: new Set()};
+const idleArm = () => { clearTimeout(IDLE.t); IDLE.t = setTimeout(() => { IDLE.on = true; document.documentElement.classList.add("ee-idle"); }, IDLE.ms); };
+const idleWake = () => { if (IDLE.on) { IDLE.on = false; document.documentElement.classList.remove("ee-idle"); IDLE.wake.forEach(f => f()); } idleArm(); };
+["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "scroll"].forEach(ev => addEventListener(ev, idleWake, {passive: true, capture: true}));
+idleArm();
 
 // ---------- the dust eye: geometry (the original Eagle Eye eye) and its grains --------------------------------------
 const BW = 400, BH = 300, CX = 200, CY = 163, R = 106, LW = 1.75 * R, LH = 1.16 * R, PUP = .26 * R;
@@ -111,8 +118,10 @@ function akhetEye(wrap, img) {
     }
     a.globalAlpha = 1;
   };
-  const loop = now => { paint(now); if (!reduce) raf = requestAnimationFrame(loop); };
+  let drawn = -1e9;   // 24 frames a second, like the dust behind it (UTO-7172); the blink still reads (it lasts 0.32 s)
+  const loop = now => { if (now - drawn >= 1000 / 24 - 2) { drawn = now; paint(now); } raf = !reduce && !(IDLE.on && !INTRO.active) ? requestAnimationFrame(loop) : 0; };
   raf = requestAnimationFrame(loop);
+  IDLE.wake.add(() => { if (!raf && !reduce) raf = requestAnimationFrame(loop); });
   return {paint, refresh() { refreshAt = performance.now(); if (reduce) requestAnimationFrame(loop); }};
 }
 
@@ -254,9 +263,10 @@ function mountBackground() {
   };
   if (reduce) { paint(1, 0); return; }
   const t0 = performance.now(); let last = t0, raf = 0;
-  const loop = now => { raf = requestAnimationFrame(loop); if (document.getElementById("ee-intro")) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000); last = now; paint((now - t0) / 1000, dt); };
-  const go = () => { cancelAnimationFrame(raf); if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } };
-  document.addEventListener("visibilitychange", go); go();
+  // 24 frames a second (UTO-7172): the dust drifts a few px a second, so 60 fps bought nothing but a busy tab; the look is the same
+  const loop = now => { raf = IDLE.on ? 0 : requestAnimationFrame(loop); if (document.getElementById("ee-intro")) { last = now; return; } if (now - last < 1000 / 24 - 2) return; const dt = Math.min(.08, (now - last) / 1000); last = now; paint((now - t0) / 1000, dt); };
+  const go = () => { cancelAnimationFrame(raf); raf = 0; if (!document.hidden && !IDLE.on) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+  document.addEventListener("visibilitychange", go); IDLE.wake.add(go); go();
 }
 
 if (document.body) mountBackground();

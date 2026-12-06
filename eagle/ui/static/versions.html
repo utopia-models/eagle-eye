@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One-shot versions</title>
+<link rel="stylesheet" href="/opt/tokens.css"><style>*{box-sizing:border-box}body{font:15px system-ui;margin:0 auto;padding:12px;background:var(--ink-1,#000);color:var(--ink-12,#eaebed);max-width:1100px}
+h1{font-size:20px;margin:4px 0 12px;color:var(--gold-11,#a89067)}h2{font-size:16px;margin:22px 0 6px;color:var(--gold-12,#d9cdb3)}.d{color:var(--ink-10,#8f8f8f);font-size:13px;overflow-wrap:anywhere}
+.v{background:var(--ink-2,#090a0b);border:1px solid var(--ink-6,#28292a);border-radius:8px;padding:10px;margin:8px 0}.vh{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}.vh b{font-size:16px}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}td,th{padding:6px 8px;border-bottom:1px solid var(--ink-5,#1d1e1f);text-align:left;font-size:14px;vertical-align:top}th{color:var(--ink-10,#8f8f8f);font-weight:500}
+.st{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;border:1px solid var(--ink-7,#343537);color:var(--ink-11,#b6b7b9)}.st.live{border-color:var(--gold-8,#6b5a3a);color:var(--gold-11,#a89067)}
+button{font:inherit;min-height:44px;min-width:88px;border:0;border-radius:8px;background:var(--gold-metal,#9c8452);color:#0c0b09;font-weight:700;cursor:pointer;padding:0 14px}button:disabled{background:var(--ink-5,#1d1e1f);color:var(--ink-10,#8f8f8f)}
+button.sm{min-height:34px;min-width:0;font-size:13px}textarea{width:100%;min-height:64px;font:inherit;background:var(--ink-1,#000);color:inherit;border:1px solid var(--ink-6,#28292a);border-radius:8px;padding:8px;margin:6px 0}
+select{font:inherit;min-height:44px;background:var(--ink-1,#000);color:inherit;border:1px solid var(--ink-6,#28292a);border-radius:8px;padding:0 8px}.fb{color:var(--gold-12,#d9cdb3);font-size:13px;margin-top:3px;overflow-wrap:anywhere}
+@media(max-width:640px){table,tbody{display:block}tr{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ink-5,#1d1e1f)}tr:first-child{display:none}td{display:block;border:0;padding:0}td:nth-child(5){order:3}td:nth-child(6){order:5;flex:1 0 100%}td:nth-child(7){order:4;margin-left:auto}td:nth-child(3)::before{content:"videos ";color:var(--ink-10,#8f8f8f)}td:nth-child(4)::before{content:"sends ";color:var(--ink-10,#8f8f8f)}}
+a{color:var(--gold-11,#a89067)}</style></head><body>
+<h1>One-shot versions <span class="d">every version · reply rate with n · revert · feedback · outside research</span></h1>
+<div id="o">loading…</div>
+<h2>Feedback</h2><div class="d">Stored against the version you pick. The upgrade work reads it with the research feed.</div>
+<div><select id="fv"></select> <select id="fn"></select></div><textarea id="ft" placeholder="What should change in this version?"></textarea><button id="fs">Save feedback</button> <span class="d" id="fm"></span>
+<h2>Outside research</h2><div class="d">Daily from the resource kit; every entry cites its source.</div><div id="rs"></div>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ET=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const rate=v=>v.n?`${v.rate}% <span class="d">(${v.replies} of n=${v.n})</span>`:`<span class="d">no sends yet (n=0)</span>`;
+let D={variants:[]};
+async function go(){let r;try{r=await (await fetch("/api/versions")).json()}catch(e){r={error:String(e)}}
+const o=document.getElementById("o");if(!r.variants){o.textContent="Versions unavailable: "+(r.error||"");return}D=r;
+const vs=r.variants.filter(v=>v.versions.length);
+o.innerHTML=vs.map(v=>{const live=v.versions.filter(x=>x.status==="live").map(x=>x.version);return `<div class="v"><div class="vh"><b>${esc(v.id)}</b><span class="d">${esc(v.name)} · ${esc(v.status)} · voice ${esc(v.voice||"")}</span>
+<span style="flex:1"></span>${v.versions.length>1&&live.length?`<button class="sm" data-rv="${esc(v.id)}">Revert one version</button>`:""}</div>
+<table><tr><th>Version</th><th>Status</th><th>Videos</th><th>Sends</th><th>Reply rate</th><th>Note</th><th></th></tr>`+v.versions.map(x=>`<tr><td>v${x.version}${x.locked?" 🔒":""}</td><td><span class="st ${esc(x.status)}">${esc(x.status)}</span></td><td>${x.videos}</td><td>${x.sends}</td><td>${rate(x)}</td>
+<td class="d">${esc(x.note||"")}${(x.feedback||[]).map(f=>`<div class="fb">“${esc(f.note)}” · ${esc(f.by)} · ${esc(ET.format(Date.parse(f.at)))} ET</div>`).join("")}</td>
+<td>${x.status!=="live"&&x.status!=="draft"?`<button class="sm" data-lv="${esc(v.id)}" data-n="${x.version}">Make live</button>`:""}</td></tr>`).join("")+`</table></div>`}).join("")||"No versions";
+const fv=document.getElementById("fv"),cur=fv.value;fv.innerHTML=vs.map(v=>`<option>${esc(v.id)}</option>`).join("");if(cur)fv.value=cur;fillN();
+document.getElementById("rs").innerHTML=(r.research||[]).map(x=>`<div class="v"><b>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)}</b><div class="d">${esc(x.kit_id)} · found ${esc(ET.format(Date.parse(x.at)))} ET</div><div>${esc(x.finding)}</div></div>`).join("")||"<div class=d>The feed fills on its daily run.</div>";}
+function fillN(){const v=D.variants.find(x=>x.id===document.getElementById("fv").value);const fn=document.getElementById("fn"),live=v?Math.max(0,...v.versions.filter(x=>x.status==="live").map(x=>x.version)):0;
+fn.innerHTML=(v?v.versions:[]).map(x=>`<option value="${x.version}"${x.version===live?" selected":""}>v${x.version} (${esc(x.status)})</option>`).join("")}
+document.getElementById("fv").onchange=fillN;
+async function post(p,b){const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return [r.ok,await r.json().catch(()=>({}))]}
+document.getElementById("fs").onclick=async()=>{const t=document.getElementById("ft"),m=document.getElementById("fm");if(!t.value.trim()){m.textContent="Type the feedback first";return}
+const [ok,j]=await post("/api/versions/feedback",{id:document.getElementById("fv").value,version:+document.getElementById("fn").value,text:t.value,by:"tyler"});
+m.textContent=ok?"Saved against v"+j.feedback.version:(j.error||"failed");if(ok){t.value="";go()}};
+document.addEventListener("click",async e=>{const b=e.target.closest("button[data-rv],button[data-lv]");if(!b)return;b.disabled=true;
+const [ok,j]=b.dataset.rv?await post("/api/versions/revert",{id:b.dataset.rv,by:"tyler"}):await post("/api/versions/revert",{id:b.dataset.lv,to:+b.dataset.n,by:"tyler"});
+if(!ok){alert(j.error||"refused");b.disabled=false}else go()});
+go();setInterval(go,60000);
+</script></body></html>

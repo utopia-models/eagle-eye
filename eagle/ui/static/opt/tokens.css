@@ -8,10 +8,10 @@
    So this scale is HUE-ROTATED: 6-8 lean bronze (h 64-70), 9 is Tyler's #BFA46F, 10-12 lean pale (h 85-90).
    1-5 are near-neutral, so hover and selected surfaces no longer tint the page khaki. */
 :root{
-  /* gold: 1-5 near-neutral surfaces · 6-7 bronze borders · 8 deep bronze · 9 champagne (Tyler 11-21, C) · 10-11 text · 12 highlight */
+  /* gold: 1-5 near-neutral surfaces · 6-7 bronze borders · 8 deep bronze · 9 champagne (Tyler 11-21, C) · 10-12 SAND gold (web) */
   --gold-1:#060504; --gold-2:#0c0b09; --gold-3:#15120f; --gold-4:#1c1915; --gold-5:#24201b;
-  --gold-6:#33281c; --gold-7:#4f3d29; --gold-8:#6f5434; --gold-9:#9c8452; --gold-10:#ab9361;
-  --gold-11:#a89067; --gold-12:#d9cdb3;
+  --gold-6:#33281c; --gold-7:#4f3d29; --gold-8:#6f5434; --gold-9:#9c8452; --gold-10:#d8c59a;
+  --gold-11:#f6efd6; --gold-12:#d9cdb3;
   /* the metal: the one way gold is used as a FILL (Rolex gradient-gold, from/to, plus the crown's copper shadow) */
   --gold-metal:linear-gradient(180deg,#cdb98c 0%,#9c8452 48%,#6b4e2e 100%);
   --gold-hair:linear-gradient(90deg,transparent,#906d44 15%,#efe6cc 50%,#906d44 85%,transparent); /* 1px rules */
@@ -42,7 +42,5 @@
 .vsl{border-color:var(--gold-7)!important}
 /* 3. The only gold FILL is the primary action, and it's the shaded metal, never flat #BFA46F */
 .vsl.record,.ed-sub.s-ready-to-record,.ed-sub.s-staged,.ed-sub.s-record{background:var(--gold-metal)!important;border-color:#6b4e2e!important;color:#0b0906!important;box-shadow:inset 0 1px 0 rgba(255,250,235,.55),inset 0 -1px 0 rgba(0,0,0,.25)!important}
-/* 4. Badges are outlined, never solid */
-.tb,.ed-tb{color:var(--gold-11)!important;background:transparent!important;border-color:var(--gold-8)!important}
 /* 5. The active tab underline is a polished hairline, not a flat bar */
 .tabs button[aria-selected=true]{border-bottom-color:transparent!important;border-image:var(--gold-hair) 1!important}

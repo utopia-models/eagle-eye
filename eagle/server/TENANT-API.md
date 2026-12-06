@@ -1,0 +1,42 @@
+# Tenant write API (fleet#6125; a tenant is any workspace seeded from config)
+
+There is ONE Eagle Eye UI, at `https://eagle.utopiamodels.ai/` (behind Cloudflare Access). Who you are decides the tenant: a tenant member (their email is in `workspace_members`, set by `npm run seed`) sees only
+their own workspace; the owner sees theirs and switches tenant with the select in the top bar (`?tenant=<slug>`). There is no per-person page and no second UI:
+rows written here appear in the same Hunts and Roosts views, through the same `/api/feed` and `/api/roosts`.
+Per-tenant settings (roles, boards, locations, clearance/citizenship filters, resume versions, campaign) are `eagle/server/tenants/<slug>.json`; a tenant is
+any workspace whose config lists `roles`. Data: Eagle Eye Postgres, workspace `<slug>` (hunt types `job_post`, `hiring_manager`, `application`).
+
+## Token (one per agent, minted on Ra)
+    cd eagle/server && node_modules/.bin/tsx src/keys-cli.ts mint milli --workspace <slug> --scopes applicationEvents:write,huntItems:write --ttl 7776000
+The token prints once on stdout: store it with `infisical-set.sh` (project fleet-infra, key `EAGLE_<SLUG>_TOKEN`).
+
+## Post an event
+`POST https://eagle.utopiamodels.ai/rest/applicationEvents` (Access service token headers + `Authorization: Bearer <EAGLE_<SLUG>_TOKEN>`);
+body is one object or an array of at most 200. Same `key` + same `event` replaces that step (idempotent); a new `event` appends to the timeline.
+
+    {"kind":"application",              // application (default) | job | manager
+     "key":"acme-solutions-architect",   // optional natural key; default company+role slug
+     "company":"Acme","role":"Solutions Architect","track":"solutions architect",   // track: systems engineering | business analyst | solutions architect | salesforce admin
+     "event":"emailed",                  // found | applied | emailed | replied | screen | technical | offer | rejected
+     "method":"bot",                     // bot | cursor (how the application was submitted)   "emailArm":"A",   // cold-email A/B arm
+     "at":"2026-11-29T20:00:00Z","note":"optional",
+     "jobUrl":"https://...","jobId":"greenhouse:acme:123","board":"LinkedIn","location":"Remote","salary":"$140k",
+     "jobDescription":"optional text, scanned only",
+     "resumeVersion":"the tenant - Solutions Architect v3","resumeFileId":"<Drive file id from folder 1G8Pun9QyMZzbErvaQDBUaXFiol-3b1xc>",
+     "hiringManager":{"name":"Jane Roe","title":"VP Eng","email":"jane@acme.com","emailStatus":"verified","verifiedBy":"MX + SMTP probe"},   // emailStatus: guessed | verified | bounced
+     "coldEmail":{"subject":"...","body":"...","sentAt":"2026-11-29T20:00:00Z","messageId":"..."},
+     "vslSent":false,"vslUrl":null}
+
+`kind:"job"` and `kind:"manager"` fill the Hunts list (a job's `board` must be one of the tenant's boards: the `boards` list in tenants/<slug>.json; guest: Ashby, Greenhouse, Lever, Workable, LinkedIn, Indeed, Glassdoor, Google Jobs, ZipRecruiter, Workday, SimplifyJobs, Handshake). On a `kind:"job"` row `method` is the apply route: `cursor` = a portal the apply bot cannot do (Workday, iCIMS, Taleo, Oracle, SuccessFactors ...; the cursor fallback must), `bot` = Greenhouse / Lever / Ashby / Workable. Shown as the chip `apply via`. Each application is a one-shot row; its timeline is applied, emailed, replied, screen, technical (offer / rejected join when reached). Response: `{"data":{"applicationEvents":[{"id","key","status","stage"}]}}`.
+
+A job or note matching the tenant filters (clearance, US citizenship) or an on-site location outside the tenant list is refused with 422 and never shown; `track` must be one of the tenant roles.
+Delete a row: `DELETE /rest/huntItems/<id>`. Fields not sent keep their value; only the field names above are stored.
+
+## LinkedIn contacts (the Roosts tab)
+`POST /rest/linkedinContacts` (same token), one object or an array of at most 200:
+
+    {"name":"Jane Roe","headline":"Technical Recruiter at Acme","company":"Acme","linkedinUrl":"https://www.linkedin.com/in/janeroe","email":null,
+     "relation":"recruiter",            // connection | recruiter | hiring_manager
+     "message":{"id":"<LinkedIn message id>","at":"2026-11-29T20:00:00Z","body":"...","direction":"in"}}   // optional; in = they wrote, out = Guest wrote
+
+Same `linkedinUrl` = same person. A contact becomes a network roost; an inbound message is a reply, so the person shows in Roosts with the next step (Reply within 5 min).
