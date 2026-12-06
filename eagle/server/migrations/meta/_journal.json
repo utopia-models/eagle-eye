@@ -295,6 +295,13 @@
       "when": 1795305600043,
       "tag": "0043_oneshot_upgrade",
       "breakpoints": false
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795305600044,
+      "tag": "0044_stage_counts",
+      "breakpoints": false
     }
   ]
 }
