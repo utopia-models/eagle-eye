@@ -247,13 +247,26 @@ export async function pipelineCounts(tx: Tx) {
       from pipelines p left join deal_rows d on d.pipeline = p.key group by p.key, p.label, p.position order by p.position`)).rows
     .map((r: any) => ({ key: r.key, label: r.label, open: Number(r.open), total: Number(r.total) }));
 }
+/** Writes the per-stage counts back to the stage_counts domain records (fleet#10557) and returns what was stored, read back from the table. */
+export async function writeBackStageCounts(tx: Tx) {
+  await tx.query(`insert into stage_counts (workspace_id, pipeline, stage, open_n, total_n, written_at)
+      select nullif(current_setting('app.workspace_id', true), '')::uuid, s.pipeline, s.stage, count(d.id) filter (where d.open), count(d.id), now()
+      from pipeline_stages s left join deal_rows d on d.pipeline = s.pipeline and d.stage = s.stage group by s.pipeline, s.stage
+      on conflict (workspace_id, pipeline, stage) do update set open_n = excluded.open_n, total_n = excluded.total_n, written_at = excluded.written_at`);
+  return readStageCounts(tx);
+}
+export async function readStageCounts(tx: Tx) {
+  return (await tx.query(`select c.pipeline, c.stage, c.open_n, c.total_n, c.written_at from stage_counts c join pipeline_stages s using (pipeline, stage)
+      join pipelines p on p.key = c.pipeline order by p.position, s.position`)).rows
+    .map((r: any) => ({ pipeline: r.pipeline, stage: r.stage, open: r.open_n, total: r.total_n, writtenAt: iso(new Date(r.written_at)) }));
+}
 export async function buildRoosts(ws: string) {
   return withWorkspace(ws, async tx => {
     const self = (await tx.query("select slug from workspaces where id = $1", [ws])).rows[0]?.slug ?? null;
-    const rows = await roostRows(tx), pipelines = await pipelineCounts(tx);
+    const rows = await roostRows(tx), pipelines = await pipelineCounts(tx), stageCounts = await writeBackStageCounts(tx);
     // the roost system (profiles, hold, ledger) is the owner's own fleet on Ra: other tenants get their rows without it
     let system: RoostSystem | null = null;
     if (self === OWNER) { const crm = await roostCrm(); attachCrm(rows, crm); system = crm.system; }
-    return { rows, pipelines, system, built: iso(new Date()), self };
+    return { rows, pipelines, stageCounts, system, built: iso(new Date()), self };
   });
 }
