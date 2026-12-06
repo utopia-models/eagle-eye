@@ -90,3 +90,15 @@ test("a burst of writes in one transaction reaches the client complete and in or
   assert.equal(found.length, 30);
   assert.deepEqual(found.map(f => f.id), found.map(f => f.id).slice().sort());
 });
+
+test("the LISTEN connection killed by the server (pg_terminate_backend): it reconnects, the open stream gets a resync frame, and the next insert still arrives (fleet#10614)", async () => {
+  const frames = await collect(`${base}/api/stream?workspace=owner`, {}, { type: "item.found", n: 1 }, async () => {
+    const k = await pool.query("select pg_terminate_backend(pid) from pg_stat_activity where query ilike 'listen eagle_events%' and pid <> pg_backend_pid()");
+    assert.ok(k.rowCount! >= 1, "no LISTEN backend found to kill");
+    await new Promise(r => setTimeout(r, 3500));   // first retry is ~1 s
+    assert.equal((await api(tok, "POST", "/rest/huntItems?upsert=true", item({ externalId: "sse-reconnect" }))).status, 201);
+  }, 12000);
+  const names = frames.map(f => f.event);
+  assert.ok(names.includes("resync"), "no resync frame: " + names.join());
+  assert.ok(names.includes("item.found"), "no item.found after reconnect: " + names.join());
+});
