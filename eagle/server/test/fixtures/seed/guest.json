@@ -1,0 +1,86 @@
+{
+  "name": "Guest Workspace",
+  "slug": "guest",
+  "members": [
+    {
+      "email": "guest@example.com",
+      "name": "Guest",
+      "role": "owner"
+    },
+    {
+      "email": "guest2@example.com",
+      "name": "Guest",
+      "role": "owner"
+    },
+    {
+      "email": "owner@example.com",
+      "name": "Owner",
+      "role": "viewer"
+    },
+    {
+      "email": "owner2@example.com",
+      "name": "Owner",
+      "role": "viewer"
+    }
+  ],
+  "huntTypes": [
+    {
+      "key": "application",
+      "icon": "job",
+      "label": "Application",
+      "version": "0.1.0",
+      "roostRules": {
+        "kind": "client",
+        "roost_when": {
+          "reply_status": "won"
+        }
+      },
+      "fieldsSchema": {},
+      "extensionTable": null
+    },
+    {
+      "key": "cold_apps",
+      "icon": "job",
+      "label": "Cold apps",
+      "version": "0.2.0",
+      "roostRules": {
+        "fit": "every fitting remote engineering post at any size gets the application + resume and nothing else; master vs tailored resume is a variant",
+        "kind": "client",
+        "roost_when": {
+          "reply_status": "won"
+        }
+      },
+      "fieldsSchema": {},
+      "extensionTable": "job_posts"
+    },
+    {
+      "key": "founder",
+      "icon": "job",
+      "label": "Founder",
+      "version": "0.2.0",
+      "roostRules": {
+        "fit": "startup + remote engineering posts answered with a demo, a Full VSL (the owner's own take) and a candidate sequence",
+        "kind": "client",
+        "roost_when": {
+          "reply_status": "won"
+        }
+      },
+      "fieldsSchema": {},
+      "extensionTable": "job_posts"
+    },
+    {
+      "key": "hiring_manager",
+      "icon": "job",
+      "label": "Hiring manager",
+      "version": "0.1.0",
+      "roostRules": {
+        "kind": "client",
+        "roost_when": {
+          "reply_status": "won"
+        }
+      },
+      "fieldsSchema": {},
+      "extensionTable": null
+    }
+  ]
+}

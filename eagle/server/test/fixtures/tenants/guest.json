@@ -1,0 +1,25 @@
+{
+  "name": "Guest",
+  "title": "GUEST \u00b7 EAGLE EYE",
+  "roles": [
+    "Data Engineer",
+    "Solutions Architect",
+    "AI Engineer"
+  ],
+  "locations": {
+    "remote": true,
+    "onsite": []
+  },
+  "filters": {},
+  "resumes": {
+    "Data Engineer": {
+      "name": "Data Engineer"
+    },
+    "Solutions Architect": {
+      "name": "Solutions Architect"
+    },
+    "AI Engineer": {
+      "name": "AI Engineer"
+    }
+  }
+}

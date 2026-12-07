@@ -1,0 +1,39 @@
+{
+  "slug": "acme",
+  "name": "Acme (the workspace's display name)",
+  "members": [
+    {
+      "email": "owner@example.com",
+      "name": "Your Name",
+      "role": "owner"
+    }
+  ],
+  "huntTypes": [
+    {
+      "key": "upwork",
+      "label": "Upwork",
+      "icon": "upwork",
+      "version": "0.2.0",
+      "extensionTable": "upwork_jobs",
+      "fieldsSchema": {},
+      "roostRules": {
+        "kind": "client",
+        "roost_when": {
+          "reply_status": "won"
+        }
+      }
+    }
+  ],
+  "oneShotSystems": [
+    {
+      "key": "upwork-intro-vsl",
+      "label": "Upwork Intro VSL",
+      "huntType": "upwork",
+      "take": "intro",
+      "template": "upwork",
+      "status": "active",
+      "isDefault": true,
+      "sort": 10
+    }
+  ]
+}

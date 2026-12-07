@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0b0d10;color:#eef1f4;font:16px/1.4 system-ui,-apple-system,sans-serif;padding:12px 12px 80px}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:#8b94a0;font-size:14px;margin-bottom:14px}
+.card{background:#14181d;border:1px solid #232a32;border-radius:12px;padding:10px;margin-bottom:16px}
+video{width:100%;border-radius:8px;background:#000;max-height:60vh}
+.t{font-weight:650;margin:8px 2px 2px}.st{font-size:13px;margin:0 2px 8px;color:#e6b84a}.st.approved{color:#4ecb71}.st.declined{color:#8b94a0}
+.row{display:flex;gap:10px}.row button{flex:1;min-height:52px;border:0;border-radius:10px;font-size:17px;font-weight:700}
+.ok{background:#e6b84a;color:#1a1400}.no{background:#3a2024;color:#ffb3bb}button:disabled{opacity:.45}
+input{width:100%;margin:0 0 8px;padding:12px;border-radius:8px;border:1px solid #2b333c;background:#0f1216;color:#eef1f4;font-size:16px}
+.note{font-size:14px;margin-top:8px;color:#4ecb71}.note.bad{color:#ff8a94}h2{font-size:15px;color:#8b94a0;margin:22px 2px 8px}
+</style></head><body>
+<h1>Review</h1><div class="sub" id="sub">Loading…</div><div id="open"></div><h2 id="doneh" hidden>Decided</h2><div id="done"></div>
+<script>
+const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const SAY={in_review:"Waiting for your review",approved:"Approved",declined:"Declined"};
+async function load(){
+  let r; try{r=await (await fetch("api/items",{cache:"no-store"})).json()}catch(e){document.getElementById("sub").textContent="Could not load: "+e;return}
+  const open=r.items.filter(i=>i.state==="in_review"), done=r.items.filter(i=>i.state!=="in_review");
+  document.getElementById("sub").textContent=open.length+" waiting for you · tap Play, then Approve or Decline";
+  const keep=new Set([...document.querySelectorAll("video")].filter(v=>!v.paused).map(v=>v.dataset.id));
+  if(keep.size) return;   // never rebuild the list under a video that is playing
+  document.getElementById("open").innerHTML=open.map(card).join("")||'<div class="sub">Nothing is waiting.</div>';
+  document.getElementById("doneh").hidden=!done.length;
+  document.getElementById("done").innerHTML=done.map(card).join("");
+}
+const card=i=>`<div class="card" data-id="${E(i.kind+":"+i.key)}"><video data-id="${E(i.kind+":"+i.key)}" controls playsinline preload="none" src="${E(i.video)}"></video>
+<div class="t">${E(i.title)}</div><div class="st ${i.state}">${SAY[i.state]}${i.reason&&i.state==="declined"?" · "+E(i.reason):""}</div>
+${i.state==="in_review"?`<input placeholder="Reason (optional, for Decline)" data-r><div class="row"><button class="ok" onclick="ans(this,'approve')">Approve</button><button class="no" onclick="ans(this,'decline')">Decline</button></div><div class="note" hidden></div>`:""}</div>`;
+async function ans(b,a){
+  const c=b.closest(".card"), [kind,...k]=c.dataset.id.split(":"), key=k.join(":"), n=c.querySelector(".note");
+  if(!confirm((a==="approve"?"Approve":"Decline")+" this video?\n"+c.querySelector(".t").textContent))return;
+  c.querySelectorAll("button").forEach(x=>x.disabled=true);
+  const r=await fetch("api/answer",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({kind,key,answer:a,reason:c.querySelector("[data-r]").value})});
+  const d=await r.json().catch(()=>({}));n.hidden=false;n.className="note"+(r.ok?"":" bad");
+  n.textContent=r.ok?(a==="approve"?"Approved. It goes out at human pace.":"Declined."):"Failed: "+(d.error||r.status);
+  if(r.ok)setTimeout(()=>{c.querySelector("video").pause();load()},1500);else c.querySelectorAll("button").forEach(x=>x.disabled=false);
+}
+load();setInterval(load,20000);
+</script></body></html>

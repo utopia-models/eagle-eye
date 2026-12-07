@@ -52,7 +52,7 @@ html.intro-done #intro{display:none}
 .empty{display:grid;place-items:center;gap:10px;padding:80px 0;color:var(--dim);font:13px var(--caps);letter-spacing:.24em;text-transform:uppercase}
 .empty .i{width:28px;height:28px;color:var(--gold-7)}
 .page{position:fixed;inset:var(--top) 0 0 0;z-index:15;background:var(--bg);overflow:auto;overscroll-behavior:contain;outline:none}
-/* chief 11-22: while a hunt page is open the list behind it is locked, so wheel/PgDn/Space scroll the page you see, not the hidden list */
+/* 11-22: while a hunt page is open the list behind it is locked, so wheel/PgDn/Space scroll the page you see, not the hidden list */
 html{scrollbar-gutter:stable}
 /* lock on BODY, never html (Tyler 11-23 photo: a list row showed above the detail breadcrumb): overflow on html stops body's overflow
    propagating to the viewport, so body (overflow-x:hidden) became its own non-scrolling scroll box, the sticky header stuck to it
@@ -63,3 +63,5 @@ html.ee-open body{overflow:hidden}
   .top{grid-template-columns:auto 1fr;padding:0 12px}.word span,.optlabel{display:none}.word b{font-size:13px}#mark{height:30px}
   .tabs{justify-self:end}.tabs button{padding:0 10px;font-size:12px;letter-spacing:.18em}
 }
+@media (max-width:480px){.word b{display:none}.tabs{gap:0;min-width:0;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{padding:0 5px;font-size:10.5px;letter-spacing:.04em;white-space:nowrap}}   /* five tabs (Job hunt UTO-6316, Systems UTO-6375) fit beside the mark at 412 px; narrower screens scroll the tabs */
+
