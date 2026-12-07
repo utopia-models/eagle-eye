@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Record queue</title>
+<link rel="stylesheet" href="/opt/tokens.css"><style>*{box-sizing:border-box}body{font:15px system-ui;margin:0 auto;padding:12px;background:var(--ink-1,#000);color:var(--ink-12,#eaebed);max-width:1100px}
+h1{font-size:20px;margin:4px 0 12px;color:var(--gold-11,#a89067)}.row{display:grid;grid-template-columns:2.2em 1fr auto;gap:10px;align-items:center;background:var(--ink-2,#090a0b);border:1px solid var(--ink-6,#28292a);border-radius:8px;padding:10px;margin:8px 0}
+.n{color:var(--gold-9,#9c8452);font-variant-numeric:tabular-nums}.t{font-weight:600;overflow-wrap:anywhere}.t a{color:inherit;text-decoration:none}.d{color:var(--ink-10,#8f8f8f);font-size:13px;overflow-wrap:anywhere}
+.l{color:var(--gold-12,#d9cdb3);font-size:13px;overflow-wrap:anywhere;margin-top:2px}.lane{display:inline-block;font-size:12px;padding:1px 6px;border-radius:4px;border:1px solid var(--ink-7,#343537);color:var(--ink-11,#b6b7b9);margin-right:6px}.lane.founder{border-color:var(--gold-7,#4f3d29);color:var(--gold-10,#ab9361)}
+button{font:inherit;min-height:44px;min-width:88px;border:0;border-radius:8px;background:var(--gold-metal,#9c8452);color:#0c0b09;font-weight:700;cursor:pointer}button:disabled{background:var(--ink-5,#1d1e1f);color:var(--ink-10,#8f8f8f)}
+@media(min-width:700px){.row{grid-template-columns:3em 1fr 14em auto}.parts{display:block!important}}.parts{display:none;color:var(--ink-10,#8f8f8f);font-size:13px}</style></head><body>
+<h1>Record queue <span class="d">top 10 · Upwork + founder · budget × fit × recency</span></h1><div id="o">loading…</div>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ET=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const ago=s=>{const t=Date.parse(s);if(isNaN(t))return"";const h=(Date.now()-t)/36e5;return "posted "+ET.format(t)+" ET ("+(h<1?Math.round(h*60)+" min":h<48?Math.round(h)+" h":Math.round(h/24)+" d")+" ago)"};
+async function go(){let r;try{r=await (await fetch("/api/record/queue")).json()}catch(e){r={error:String(e)}}
+const o=document.getElementById("o");if(!r.items){o.textContent="Queue unavailable: "+(r.error||"");return}
+o.innerHTML=r.items.map((c,i)=>`<div class="row"><div class="n">${i+1}</div><div><div class="t"><span class="lane ${esc(c.lane)}">${c.lane==="founder"?"Founder":c.lane==="call"?"Call":"Upwork"}</span>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a>`:esc(c.title)}</div>
+<div class="d">${c.company?esc(c.company)+" · ":""}${esc(c.budget||"no budget")} · ${esc(ago(c.posted))} · score ${c.score}</div><div class="l">${esc(c.label)}</div></div>
+<div class="parts">budget ${c.parts.budget} · fit ${c.parts.fit} · recency ${c.parts.recency}</div><button data-s="${esc(c.slug)}"${c.queued?" disabled":""}>${c.lane==="call"?"Queued":c.queued?"In Vizier":"Record"}</button></div>`).join("")||"Nothing to record";}
+document.addEventListener("click",async e=>{const b=e.target.closest("button[data-s]");if(!b)return;b.disabled=true;b.textContent="…";
+try{const r=await fetch("/api/record/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:b.dataset.s})});const j=await r.json();b.textContent=r.ok?"In Vizier":(j.error||"failed");if(!r.ok)b.disabled=false}catch(x){b.textContent="failed";b.disabled=false}});
+go();setInterval(go,60000);
+</script></body></html>

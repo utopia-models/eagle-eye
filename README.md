@@ -1,4 +1,4 @@
-# Eagle Eye: one screen for everything your agents send out and everything that comes back
+# Eagle Eye: the #1 open-source networking machine
 
 ![Eagle Eye drawing the demo feed](docs/eagle-eye.gif)
 

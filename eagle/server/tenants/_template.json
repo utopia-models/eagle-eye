@@ -1,0 +1,24 @@
+{
+  "name": "",
+  "title": "",
+  "roles": [],
+  "locations": {
+    "remote": false,
+    "onsite": []
+  },
+  "filters": {},
+  "resumes": {
+    "Data Engineer": {
+      "name": ""
+    },
+    "Solutions Architect": {
+      "name": ""
+    },
+    "AI Engineer": {
+      "name": ""
+    }
+  },
+  "owner": false,
+  "goalsStatus": "",
+  "goalsHideWhenMissing": false
+}
