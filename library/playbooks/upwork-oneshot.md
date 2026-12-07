@@ -8,6 +8,11 @@ diataxis: how-to
 inputs: [job_post]
 outputs: [sent_proposal]
 license: Apache-2.0
+origin: own
+source: own
+tier: A
+feeds: [upwork-oneshot]
+copied_from: []
 ---
 # Upwork one-shot: a letter, a working demo and a video for one job post
 
