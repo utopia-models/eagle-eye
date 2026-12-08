@@ -5,7 +5,7 @@
   const KINDS = [['upwork', 'Upwork'], ['founder', 'Founder'], ['cold_apps', 'Jobs'], ['sprint', 'Funding'], ['investor', 'Investor']];
   const LABEL = Object.fromEntries(KINDS);
   const qs = new URLSearchParams(location.search);
-  const S = { view: VIEWS.some(v => v[0] === qs.get('view')) ? qs.get('view') : 'needs', kind: LABEL[qs.get('kind')] ? qs.get('kind') : null, data: null };
+  const S = { view: VIEWS.some(v => v[0] === qs.get('view')) ? qs.get('view') : 'needs', kind: LABEL[qs.get('kind')] ? qs.get('kind') : null, data: null, limit: 40 };
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ago = t => { const m = (Date.now() - Date.parse(t)) / 6e4; if (!(m >= 0)) return ''; return m < 60 ? `${Math.round(m)}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
@@ -19,9 +19,10 @@
     $('kinds').innerHTML = `<button type="button" class="chip" data-kind="" aria-pressed="${!S.kind}">All <span>${rows.length}</span></button>` +
       KINDS.map(([k, l]) => `<button type="button" class="chip k-${k}" data-kind="${k}" aria-pressed="${S.kind === k}">${l} <span>${n(k)}</span></button>`).join('');
     if (!S.data) return;
-    const shown = rows.filter(r => !S.kind || r.kind === S.kind);
-    $('status').textContent = shown.length ? `${shown.length} hunts${S.data.partial ? ' (some kinds did not load)' : ''}` : 'No hunts in this view.';
+    const all = rows.filter(r => !S.kind || r.kind === S.kind), shown = all.slice(0, S.limit);
+    $('status').textContent = shown.length ? `${all.length} hunts${S.data.partial ? ' (some kinds did not load)' : ''}` : 'No hunts in this view.';
     $('table').hidden = !shown.length;
+    $('more').hidden = all.length <= shown.length; $('more').textContent = `Show more (${all.length - shown.length} left)`;
     $('rows').innerHTML = shown.map(r => `<tr data-kind="${esc(r.kind)}"><td><span class="chip k-${esc(r.kind)}">${esc(LABEL[r.kind] || r.kind)}</span></td>` +
       `<td class="h-title">${esc(r.title)}${r.fit != null ? ` <span class="h-fit">fit ${esc(r.fit)}</span>` : ''}</td>` +
       `<td class="h-state">${esc(r.state?.label || '')}</td><td class="h-ago"><time datetime="${esc(r.posted_at)}">${esc(r.posted_at ? ago(r.posted_at) : '')}</time></td></tr>`).join('');
@@ -37,8 +38,9 @@
   }
   document.addEventListener('click', e => {
     const v = e.target.closest('[data-view]'), k = e.target.closest('#kinds [data-kind]');
-    if (v && v.dataset.view !== S.view) { S.view = v.dataset.view; url(); load(); }
-    if (k) { S.kind = k.dataset.kind || null; url(); render(); }
+    if (v && v.dataset.view !== S.view) { S.view = v.dataset.view; S.limit = 40; url(); load(); }
+    if (k) { S.kind = k.dataset.kind || null; S.limit = 40; url(); render(); }
+    if (e.target.closest('#more')) { S.limit += 40; render(); }
   });
   load();
 })();
