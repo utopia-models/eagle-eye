@@ -609,7 +609,10 @@ export function qMatches(r: Light, q: string): boolean {
 // The five hunt types (hunt_types.ts) are the chips. The old chip keys still answer for an old page or the app: job -> founder, funding -> sprint, egypt_jobs -> cold_apps in the Egypt market.
 const KIND: Record<string, string[]> = { upwork: ["upwork"], founder: ["founder"], cold_apps: ["cold_apps"], sprint: ["sprint"], investor: ["investor"], job: ["founder"], funding: ["sprint"], egypt_jobs: ["cold_apps"] };
 
-export type HuntFilter = { kind?: string; market?: string; state?: string; posted?: string; since?: string; q?: string; all?: boolean; warm?: boolean };
+export type HuntFilter = { kind?: string; market?: string; state?: string; posted?: string; since?: string; q?: string; all?: boolean; warm?: boolean; planned?: boolean };
+/** UTO-10806 (the owner 12-08: "only show hunts that are planned to actually submit"): a hunt is planned when it went out, or when something is committed to
+ *  sending it (a claim, a video, a build or recording underway). A fit post nobody picked up (state posted, no claim, no video) is only a candidate. */
+export const isPlanned = (r: Pick<Light, "state" | "claimed" | "video">): boolean => r.state.key !== "posted" || r.claimed || r.video;
 /** The hunts a list shows, newest first, after the filters: the last 7 days unless a search or a posted window says otherwise. Shared by /api/feed and /api/v2/hunts. */
 export async function selectHunts(ws: string, o: HuntFilter): Promise<Light[]> {
   const kinds = o.kind ? KIND[o.kind] ?? null : null, founderOnly = o.kind === "founder" || o.kind === "job", market = o.market || (o.kind === "egypt_jobs" ? "egypt" : undefined);
@@ -625,7 +628,8 @@ export async function selectHunts(ws: string, o: HuntFilter): Promise<Light[]> {
   const shown = (r: Light) => !!o.q || !!o.all || r.video || r.state.key === "sent" || (r.fit_ok !== "false" && (r.claimed || r.video || !(r.founder && r.state.key === "posted" && !founderOnly)));
   // UTO-8109 Warm view: only hunts flagged warm (2 separate demo opens OR a reply), newest warm first
   if (o.warm) return (await lightRows(ws)).filter(r => r.warm && (!kinds || kinds.includes(r.type)) && (!market || r.market === market) && (!o.q || qMatches(r, o.q))).sort(byWarmAt);
-  return (await lightRows(ws)).filter(r => shown(r) && (recent == null || r.ts >= recent) && (!kinds || kinds.includes(r.type)) && (!market || r.market === market) && (!o.state || r.state.key === o.state) && (since == null || r.ts >= since) && (!o.q || qMatches(r, o.q)));
+  const plannedOnly = o.planned !== false && !o.q && !o.all;   // default on; planned=0, a search or all=1 lists the candidates too
+  return (await lightRows(ws)).filter(r => shown(r) && (!plannedOnly || isPlanned(r)) && (recent == null || r.ts >= recent) && (!kinds || kinds.includes(r.type)) && (!market || r.market === market) && (!o.state || r.state.key === o.state) && (since == null || r.ts >= since) && (!o.q || qMatches(r, o.q)));
 }
 /** Forget the cached rows (a claim changed: the state reads the claim). */
 export const dropLight = () => { lightCache.clear(); fullCache.clear(); laneCache.clear(); };
