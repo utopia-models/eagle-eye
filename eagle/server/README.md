@@ -48,3 +48,6 @@ EAGLE_OWNER_WORKSPACE=me EAGLE_OPEN_READ=me EAGLE_UI_DIR=../ui/static npm start
 
 `check_no_private_data.py` fails on any email, tailnet IP, secret, Drive link, home path or phone number in this tree; the fleet's sync also runs it with
 its private config as a deny list before anything is published.
+
+## Sign-in (Better Auth, UTO-10228)
+`/api/auth/*` is Better Auth (`src/auth.ts`, tables `ba_*` from migration 0045). Only emails in `workspace_members` can create an account. A signed-in person is the Cloudflare Access email header or a Better Auth session cookie (`signedInEmail`), and `/api/me` names them. Env: `BETTER_AUTH_SECRET` (required), `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (read-only Contacts + Gmail scopes, one consent), `EAGLE_AUTH_PASSWORD=1` (tests only). Design and the desktop spec: `docs/ONE-CODEBASE-AND-DESKTOP.md`.
