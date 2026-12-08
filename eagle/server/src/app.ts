@@ -32,6 +32,7 @@ import { join } from "node:path";
 import { existsSync } from "node:fs";
 import { OWNER } from "./owner.ts";
 import { deploy } from "./deploy.ts";
+import { auth, signedInEmail } from "./auth.ts";
 /** fleet#9128: finished VSLs published to Eagle Eye (one <slug>.mp4 each; oneshot/video_publish.py writes here). */
 export const VSL_DIR = process.env.EAGLE_VSL_DIR || "/var/lib/eagle-vsl";
 
@@ -83,7 +84,7 @@ async function readWorkspace(c: Context): Promise<{ ws: string; key: ApiKey | nu
     need(k, "huntItems", "read");
     return { ws: k.workspaceId, key: k };
   }
-  const who0 = (c.req.header("cf-access-authenticated-user-email") || "").toLowerCase();
+  const who0 = await signedInEmail(c);
   // no ?workspace= : a signed-in person gets their own tenant (Guest: his, never the owner's); a service token gets the default
   const slug = c.req.query("workspace") || (who0 ? (await memberWorkspaces(who0))[0]?.slug : "") || ([...OPEN_READ][0] ?? "");
   if (!slug || !OPEN_READ.has(slug)) throw new HttpError(401, "Authorization: Bearer <token> required");
@@ -91,7 +92,7 @@ async function readWorkspace(c: Context): Promise<{ ws: string; key: ApiKey | nu
   if (!ws) throw new HttpError(404, `no workspace ${slug}`);
   // Cloudflare Access names the signed-in person; they read only workspaces they are a member of (the owner: both; Guest: his).
   // A service token has no email header and passes as before.
-  const who = (c.req.header("cf-access-authenticated-user-email") || "").toLowerCase();
+  const who = who0;
   if (who && !(await isMember(ws, who))) throw new HttpError(403, `${who} is not a member of workspace ${slug}`);
   return { ws, key: null };
 }
@@ -109,6 +110,9 @@ export function buildApp() {
     console.error(e);
     return c.json({ statusCode: 500, error: "internal error" }, 500);
   });
+
+  // UTO-10228: Better Auth (sign-in, session, sign-out) under /api/auth/*
+  app.on(["GET", "POST"], "/api/auth/*", c => auth().handler(c.req.raw));
 
   // ---------- public one-shot viewer + watch beacon (no token; see viewer.ts) ----------
   app.route("/", viewerRoutes());
@@ -257,7 +261,7 @@ export function buildApp() {
   app.get("/api/vsl/:file{[A-Za-z0-9][A-Za-z0-9._-]{0,80}\\.mp4}", async c => { const u = sendFileUrl(c.req.param("file")); if (!u) throw new HttpError(404, "not found"); return serveFile(c, join(SEND_DIR, u.slice("/api/vsl/".length))); });
   // who is signed in (Cloudflare Access) and which tenants they may switch between; the one UI at / filters by this (fleet#6125)
   const meHandler = async (c: Context) => {
-    const email = (c.req.header("cf-access-authenticated-user-email") || "").toLowerCase();
+    const email = await signedInEmail(c);
     const workspaces = email ? await memberWorkspaces(email) : [];
     const want = c.req.query("workspace");
     return c.json({ email: email || null, workspaces, current: (want && workspaces.some(w => w.slug === want) ? want : workspaces[0]?.slug) ?? null });
