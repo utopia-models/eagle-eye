@@ -224,3 +224,21 @@ button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
 .h-state, .h-ago { color: var(--body); white-space: nowrap; }
 .h-ago { font-family: var(--mono); font-size: 13px; text-align: right; }
 @media (max-width: 900px) { .h-table th:nth-child(3), .h-table td:nth-child(3) { display: none; } }
+/* phone (UTO-10807): each hunt is a card row, not a four-column table whose title squeezed to ~120 px and ran the page to 10,000 px */
+@media (max-width: 640px) {
+  .hunt-list { margin-top: 28px; }
+  .hv-tabs button { flex: 1; text-align: center; padding: 12px 8px; font-size: 14px; }
+  .hk-chips { flex-wrap: nowrap; overflow-x: auto; margin: 16px -24px 0; padding: 0 24px 4px; scrollbar-width: none; }
+  .hk-chips::-webkit-scrollbar { display: none; }
+  button.chip { flex: none; padding: 8px 12px; }
+  .h-table, .h-table tbody { display: block; }
+  .h-table thead { display: none; }
+  .h-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "kind ago" "title title" "state state"; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .h-table td { display: block; padding: 0; border: 0; }
+  .h-table td:nth-child(1) { grid-area: kind; justify-self: start; }
+  .h-table td:nth-child(2) { grid-area: title; font-size: 15px; line-height: 21px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .h-table td:nth-child(3) { grid-area: state; display: block; font: 400 12px/18px var(--mono); color: var(--muted); white-space: normal; }
+  .h-table td:nth-child(4) { grid-area: ago; align-self: center; }
+  .h-more { display: block; width: 100%; margin: 16px 0 8px; padding: 12px; font: 400 14px/20px var(--mono); color: var(--text); background: none; border: 1px solid var(--rule); border-radius: 6px; cursor: pointer; }
+}
+.h-more[hidden] { display: none; }
