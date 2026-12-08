@@ -246,7 +246,7 @@ const EE = (() => {
   const F = {kind: null, market: null, state: null, posted: null};
   // ?kind=<chip> opens Hunts on that kind chip (UTO-6611: the app's eagleeye://hunts?kind=playbooks keeps its query)
   { const k = new URLSearchParams(location.search).get("kind"); if (k && /^[a-z_]{2,20}$/.test(k)) F.kind = k; }
-  const KINDS = [["upwork", "Upwork"], ["founder", "Founder"], ["cold_apps", "Cold apps"], ["sprint", "Sprint"], ["investor", "Investor"]];   // the five hunt types
+  const KINDS = [["upwork", "Upwork"], ["founder", "Founder"], ["cold_apps", "Cold apps"], ["sprint", "Sprint"], ["investor", "Investor"], ["all", "All"]];   // the five hunt types + all
   const MARKETS = [["egypt", "Egypt"]];   // a market is a tag on a founder or cold_apps row, a filter beside the types (never a type)
   const STATES = [["active", "Active"], ["posted", "Posted"], ["building", "Building"], ["recorded", "Recorded"], ["sent", "Sent"]];   // Tyler 12-01: the timeline's four, no "send failed"
   const POSTED = [["week", "This week"], ["all", "All time"], ["hour", "Last hour"], ["today", "Today"]];   // This week is the default (F.posted null); All time pages through every hunt
@@ -273,7 +273,7 @@ const EE = (() => {
   const postedSince = () => F.posted === "hour" ? Date.now() - 36e5 : F.posted === "week" ? Date.now() - 7 * 864e5 : F.posted === "today" ? startOfToday().getTime() : null;
   const filtered = () => !!(F.kind || F.market || F.state || (F.posted && F.posted !== "week"));
   // the whole-list fallback (a tenant feed with no page block): the same filters in the page
-  const kindOk = r => (!F.kind || r.huntType === F.kind) && (!F.market || r.market === F.market);
+  const kindOk = r => (F.kind === "all" || !F.kind || r.huntType === F.kind) && (!F.market || r.market === F.market);
   const match = r => kindOk(r) && (!F.state || F.state === "active" || (r.st?.key === F.state)) && (postedSince() == null || Date.parse(r.ts) >= postedSince()) && qMatch(r);
   const facets = kindOk;
   const STATUS = [];
