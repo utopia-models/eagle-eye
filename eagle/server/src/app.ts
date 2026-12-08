@@ -224,7 +224,7 @@ export function buildApp() {
     const { ws } = await readWorkspace(c);
     const g = (k: string) => c.req.query(k) || undefined, pg = Number(c.req.query("page"));
     if (!pg) return c.json(await buildFeed(ws));
-    return c.json(await buildFeedPage(ws, { page: pg, size: Number(c.req.query("size")) || 10, kind: g("kind"), market: g("market"), state: g("state"), posted: g("posted"), since: g("since"), q: g("q"), all: g("all") === "1", rejected: g("rejected") === "1" }));
+    return c.json(await buildFeedPage(ws, { page: pg, size: Number(c.req.query("size")) || 10, kind: g("kind"), market: g("market"), state: g("state"), posted: g("posted"), since: g("since"), q: g("q"), all: g("all") === "1", planned: g("planned") !== "0", rejected: g("rejected") === "1" }));
   });
   // knowledge#19850: send / reply / call counts of one campaign hunt (campaigns.ts)
   app.get("/api/campaigns", async c => { const { ws } = await readWorkspace(c); return c.json(await withWorkspace(ws, tx => campaignCounts(tx, c.req.query()))); });
@@ -331,7 +331,7 @@ export function buildApp() {
   app.get("/api/v2/hunts", async c => {
     const { ws } = await readWorkspace(c);
     const g = (k: string) => c.req.query(k) || undefined;
-    return c.json(await v2Hunts(ws, { cursor: g("cursor"), limit: Number(c.req.query("limit")) || 10, kind: g("kind"), market: g("market"), state: g("state"), posted: g("posted"), since: g("since"), q: g("q"), warm: c.req.query("warm") === "1" }));
+    return c.json(await v2Hunts(ws, { cursor: g("cursor"), limit: Number(c.req.query("limit")) || 10, kind: g("kind"), market: g("market"), state: g("state"), posted: g("posted"), since: g("since"), q: g("q"), warm: c.req.query("warm") === "1", planned: c.req.query("planned") !== "0" }));
   });
   app.get("/api/v2/hunts/:id", async c => {
     const { ws } = await readWorkspace(c);
