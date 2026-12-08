@@ -302,6 +302,13 @@
       "when": 1795305600044,
       "tag": "0044_stage_counts",
       "breakpoints": false
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795305600045,
+      "tag": "0045_better_auth",
+      "breakpoints": false
     }
   ]
 }
