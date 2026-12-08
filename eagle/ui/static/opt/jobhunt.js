@@ -30,13 +30,15 @@ details.jh-board>summary::-webkit-details-marker{display:none}
   async function load() {
     return fetch(EE_URL("/api/jobhunt", Date.now()), {cache: "no-store"}).then(x => { if (!x.ok) throw new Error(x.status); return x.json(); });
   }
+  // Job ID (Tyler 12-08, "I also want to see job IDs for mobile"): the row's job id (J-nnnn) when the API carries one, else its key, else the short deal id.
+  const jid = r => String(r.jobId || r.job_id || r.extKey || r.ext_key || String(r.id || "").slice(0, 8));
   const when = ts => ts ? EE.fmt(ts, {month: "short", day: "numeric"}) : "—";
   const BOARD_SHOWN = 50;   // board rows are volume: the newest 50 are drawn, the count says how many exist
 
   function row(r) {
     const {esc} = EE, last = (r.timeline || [])[r.timeline.length - 1] || {};
     return `<div class="jhrow" data-jh="${esc(r.id)}">
-      <div class="cell"><span class="tgt truncate">${esc(r.company || "—")}</span>${window.EECalls ? EECalls.slot("deal:" + r.id) : ""}<span class="m">${esc(r.lane === "named_person" ? "Named person" : "Job board")}${r.contact ? " · " + esc(r.contact) : ""}</span></div>
+      <div class="cell"><span class="tgt truncate">${esc(r.company || "—")}</span>${window.EECalls ? EECalls.slot("deal:" + r.id) : ""}<span class="m"><b class="jh-jid">${esc(jid(r))}</b> · ${esc(r.lane === "named_person" ? "Named person" : "Job board")}${r.contact ? " · " + esc(r.contact) : ""}</span></div>
       <div class="cell"><span class="truncate">${r.roleUrl ? `<a href="${esc(r.roleUrl)}" target="_blank" rel="noopener">${esc(r.role || "Role link")}</a>` : esc(r.role || "—")}</span><span class="m">${esc(r.events)} event${r.events === 1 ? "" : "s"} · opened ${esc(when(r.openedAt))}</span></div>
       <div class="cell"><span class="jh-st ${esc(r.stage)}">${esc(r.stageLabel || r.stage)}</span></div>
       <div class="cell"><span class="m">Last</span><span class="truncate" title="${esc(last.note || "")}">${esc(last.kind || "—")}${last.source ? ` <i class="meta">${esc(String(last.source).split(":")[0])}</i>` : ""}</span></div>
@@ -75,7 +77,7 @@ details.jh-board>summary::-webkit-details-marker{display:none}
       .sort((a, b) => Date.parse(b.lastEventAt || 0) - Date.parse(a.lastEventAt || 0));
     const strip = [[d.summary.total - cnt(d, ["target"]), "Applied"], [cnt(d, REPLIED), "Replied"], [cnt(d, ["screen_booked", "interviewing"]), "Screen"], [cnt(d, ["offer", "paid"]), "Offer"]]
       .map(([n, l]) => `<div><b>${esc(n)}</b><span>${l}</span></div>`).join("");
-    const line = r => `<div class="mn-row" data-jh="${esc(r.id)}" style="cursor:default"><span class="mn-chip">${r.lane === "named_person" ? "Named person" : "Cold app"}</span><span class="mn-chip ${REPLIED.includes(r.stage) ? "gold" : ""}">${esc(r.stageLabel || r.stage)}</span>
+    const line = r => `<div class="mn-row" data-jh="${esc(r.id)}" style="cursor:default"><span class="mn-chip jh-jid">${esc(jid(r))}</span><span class="mn-chip">${r.lane === "named_person" ? "Named person" : "Cold app"}</span><span class="mn-chip ${REPLIED.includes(r.stage) ? "gold" : ""}">${esc(r.stageLabel || r.stage)}</span>
       <div class="nm">${r.roleUrl ? `<a href="${esc(r.roleUrl)}" target="_blank" rel="noopener">${esc(r.role || "Role link")}</a>` : esc(r.role || "—")}</div>
       <div class="m">${esc(r.company || "—")} · ${esc(REPLIED.includes(r.stage) ? "replied" : r.stage === "closed" ? "closed" : "applied")} ${esc(when(r.lastEventAt))}</div></div>`;
     return `<div class="jc-strip">${strip}</div>` + (rows.length ? rows.slice(0, BOARD_SHOWN).map(line).join("") + (rows.length > BOARD_SHOWN ? `<div class="empty">Newest ${BOARD_SHOWN} of ${rows.length} shown</div>` : "") : `<div class="empty">${EE.icon("inbox")}Nothing in this view yet</div>`);
