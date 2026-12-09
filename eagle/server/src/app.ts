@@ -186,9 +186,9 @@ export function buildApp() {
     return res;
   });
   // fleet#10586: the public hostname sends every /api/ path here, but these live only in the UI server (eagle/ui/server.py, :8797), so the Active view, Money, Job hunt,
-  // Calls, the health strip, Systems, Playbooks and the sent-resume links answered 404 on eagle.utopiamodels.ai. They are the owner's own data: his workspace only.
+  // Calls, the health strip, Playbooks and the sent-resume links answered 404 on eagle.utopiamodels.ai. They are the owner's own data: his workspace only.
   const uiLocal = () => process.env.EAGLE_UI_LOCAL || deploy("uiLocal", "http://127.0.0.1:8797");
-  const UI_ONLY = ["/api/active", "/api/money", "/api/jobhunt", "/api/calls", "/api/slo", "/api/systems", "/api/kit", "/api/live_submission", "/api/record/queue"];   // fleet#10617: /api/record/queue (the /record ranking, the gold chip on hunt rows)
+  const UI_ONLY = ["/api/active", "/api/money", "/api/jobhunt", "/api/calls", "/api/slo", "/api/kit", "/api/live_submission", "/api/record/queue"];   // fleet#10617: /api/record/queue (the /record ranking, the gold chip on hunt rows)
   app.get("/api/resume/pdf/:file", async c => {
     const h = c.req.param("file").match(/^([0-9a-f]{12})(?:\.pdf)?$/)?.[1];
     if (!h) throw new HttpError(404, "not found");
