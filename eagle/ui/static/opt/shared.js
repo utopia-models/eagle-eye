@@ -149,18 +149,12 @@ const EE = (() => {
     if (!window.EEJobHunt) return;
     try { D.jobhunt = await window.EEJobHunt.load(); } catch (e) { D.jobhunt = null; }
   }
-  // SYSTEMS = the fleet systems catalog from /api/systems (opt/systems.js, UTO-6375); null = not readable
-  async function systemsInto(D) {
-    if (!window.EESystems) return;
-    try { D.systems = await window.EESystems.load(); } catch (e) { D.systems = null; }
-  }
   // MONEY = the opening view (Tyler cards 12-03): cash landed + outcome tiles; null parts = not readable
   async function moneyInto(D) {
     if (!window.EEMoney) return;
     try { D.money = await window.EEMoney.load(); } catch (e) { D.money = null; }
   }
   let REPAINT = null;
-  function setPlans(d) { if (DATA) DATA.plans = d; if (REPAINT) REPAINT(); }
   // PAGING (Tyler 11-30): the server returns 10 hunts per call (/api/feed?page=&size=) with the filters and the search applied; one call opens the page,
   // the next page is read when the user scrolls to the bottom. PAGE = where the list is; a `seq` drops an answer that a newer filter has outdated.
   const PAGE = {cursor: null, size: 30, total: null, more: false, loading: false, seq: 0, ms: null};
@@ -581,5 +575,5 @@ const EE = (() => {
     return {open, shut, paint, reload, search, more};
   }
 
-  return {REVIEW, steps, DEMO, demoOf, app, ICON, TYPE_ALL, $, esc, ago, day, exact, zone, fmt, SHORT_DT, TZ, icon, TYPE, VSL, VSL_L, STATUS, F, HV, STRONG, RV, prospectRows, Q, KINDS, MARKETS, HUNT_L, STATES, POSTED, KIND_L, KIND_OF, PAGE, facets, match, filtered, load, setPlans, brand, intro, ask, openFrom, close, streamIn, get data() { return DATA; }};
+  return {REVIEW, steps, DEMO, demoOf, app, ICON, TYPE_ALL, $, esc, ago, day, exact, zone, fmt, SHORT_DT, TZ, icon, TYPE, VSL, VSL_L, STATUS, F, HV, STRONG, RV, prospectRows, Q, KINDS, MARKETS, HUNT_L, STATES, POSTED, KIND_L, KIND_OF, PAGE, facets, match, filtered, load, brand, intro, ask, openFrom, close, streamIn, get data() { return DATA; }};
 })();
