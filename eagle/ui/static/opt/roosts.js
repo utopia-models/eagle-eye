@@ -39,8 +39,8 @@ const EERoosts = (() => {
 @media (max-width:1100px){.rrow,.rhead{grid-template-columns:200px 96px minmax(0,1fr) minmax(0,1fr) 80px;column-gap:12px;padding-left:16px;padding-right:16px}}
 @media (max-width:760px){.rhead{display:none}.rrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nx age" "who own" "said said";row-gap:8px;padding:12px 16px}
   .rrow .nx{grid-area:nx}.rrow .own{grid-area:own;justify-self:end}.rrow .who{grid-area:who}.rrow .said{grid-area:said}.rrow .age{grid-area:age}}
-  /* UTO-11414: bold last-reply date on roosts list (phone) */
-  @media (max-width:760px){.rrow .age{border:0;font-weight:600;color:var(--ink-12)}}
+/* UTO-11414: bold last-reply date on roosts list (phone) */
+@media (max-width:760px){.rrow .age{font-weight:700;color:var(--ink-12)}}`;
   if (!document.getElementById("ee-roosts-css")) { const s = document.createElement("style"); s.id = "ee-roosts-css"; s.textContent = css; document.head.appendChild(s); }
 
   // the relationship labels (Tyler 11-30): an unknown kind is shown as network, never as a client
