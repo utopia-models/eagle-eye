@@ -236,3 +236,8 @@
   #page button.pill,#page .ed-row a{min-height:40px;display:inline-flex;align-items:center;padding-top:0;padding-bottom:0}
   .eec-tg{position:relative}.eec-tg::before{content:"";position:absolute;inset:-8px -4px}
 }
+
+/* UTO-11414: green border on hunt detail screen (phone) */
+@media (max-width:900px){
+  .ed{border:2px solid var(--green-9);border-radius:0}
+}
