@@ -1,19 +1,23 @@
-// Eagle Eye: the open-source networking machine, every hunt in one list. The eye in the middle, your hunts (what you send out)
-// on the outer ring, your roosts (what comes back) on the inner ring, and the live lane's funnel in a card.
+// Eagle Eye: the open-source networking machine, every lead in one list. The eye in the middle, your leads (what you send out)
+// on the outer ring, your accounts (what comes back) on the inner ring, and the live lane's funnel in a card.
 // Copyright 2026 Utopia Models, Inc. Licensed under the Apache License 2.0 (see LICENSE).
 // Config: window.EAGLE_EYE = {feed, title, pipes, doors, stages, key4, liveLabel, hero:false, pipelines:false}
 // (config.js documents every key). Feed shape: docs/FEED.md.
+// 0.2.0 rename (CHANGELOG.md): hunts -> leads, roosts -> accounts. Feeds still carrying the old keys (hunts, roosts, a row's
+// `hunt`, a lane's hk/rk) are read for this release; new feeds and configs use leads, accounts, `lead`, lk/ak.
 const keep = {};
 const CFG = (typeof window!=='undefined' && window.EAGLE_EYE) || {};
 const TAU = Math.PI*2;
 const PIPES = [
-  {id:'applications', ring:0, hk:'applications', name:'Applications', short:'Applications', w:3},
-  {id:'outreach', ring:0, hk:'outreach', name:'Outreach', short:'Outreach', w:1},
-  {id:'network', ring:1, rk:'network', name:'Network', short:'Network', w:1},
+  {id:'applications', ring:0, lk:'applications', name:'Applications', short:'Applications', w:3},
+  {id:'outreach', ring:0, lk:'outreach', name:'Outreach', short:'Outreach', w:1},
+  {id:'network', ring:1, ak:'network', name:'Network', short:'Network', w:1},
 ];
 const DOORS = {};   // lane -> {agent, kind:'desk'|'view', url, where}; config.js (window.EAGLE_EYE.doors) fills it
 if(CFG.doors){ for(const k in DOORS) delete DOORS[k]; Object.assign(DOORS, CFG.doors); }
 if(CFG.pipes) PIPES.splice(0, PIPES.length, ...CFG.pipes.map(p=>({...p})));
+PIPES.forEach(p=>{ if(p.lk==null) p.lk=p.hk; if(p.ak==null) p.ak=p.rk; });   // old lane keys, read for one release
+const LEADS = d => d.leads || d.hunts, ACCOUNTS = d => d.accounts || d.roosts;   // old feed keys, read for one release
 const FEED = CFG.feed || '/data.json';
 const SRCNAME = {};
 const ago = ts => { const m=Math.max(0,Math.round((Date.now()-Date.parse(ts))/60000)); return m<90?`${m} min ago`:m<2880?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} d ago`; };
@@ -201,14 +205,14 @@ const esc = t => String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&l
 let data = keep.data || {};
 function gstate(p){
   if(p.ring===0){
-    const h=(data.hunts||{})[p.hk];
-    if(!data.hunts) return {empty:true,reason:'loading'};
+    const h=(LEADS(data)||{})[p.lk];
+    if(!LEADS(data)) return {empty:true,reason:'loading'};
     if(!h) return {empty:true,reason:'not in the feed'};
     if(h.sent==null||h.status==='empty') return {empty:true,reason:h.reason||'not tracked yet',h};
     return {sent:h.sent,ans:h.answered||0,h,partial:h.status==='partial'};
   }
-  const r=(data.roosts||{})[p.rk];
-  if(!data.roosts) return {empty:true,reason:'loading'};
+  const r=(ACCOUNTS(data)||{})[p.ak];
+  if(!ACCOUNTS(data)) return {empty:true,reason:'loading'};
   if(!r) return {empty:true,reason:'not in the feed'};
   const rows=r.rows||[];
   if(!rows.length) return {empty:true,reason:r.reason||r.note||'no rows yet',r};
@@ -224,19 +228,19 @@ function glyphSvg(s){
   return `<svg viewBox="-11 -11 22 22">${g}</svg>`;
 }
 function glyphText(p,s){
-  const nm=`${p.short}<i class="ag" title="the agent working this lane">${esc(String((DOORS[p.hk||p.rk]||{}).agent||'').toUpperCase())}</i>`;
+  const nm=`${p.short}<i class="ag" title="the agent working this lane">${esc(String((DOORS[p.lk||p.ak]||{}).agent||'').toUpperCase())}</i>`;
   if(s.empty) return `${nm}<small class="why">${esc(String(s.reason||'').replace(/^./,c=>c.toUpperCase()))}</small>`;
   if(p.ring===0) return `${nm}<small class="num">${s.sent}<em>sent</em> ${s.ans}<em>back</em></small>`;
-  const unit = (CFG.units||{})[p.rk] || (p.rk==='clients' ? (s.sent===1?'client':'clients') : (s.sent===1?'person':'people'));
+  const unit = (CFG.units||{})[p.ak] || (p.ak==='clients' ? (s.sent===1?'client':'clients') : (s.sent===1?'person':'people'));
   return `${nm}<small class="num">${s.sent}<em>${unit}</em></small>`;
 }
-const laneHref = p => !CFG.lanePages ? null : (CFG.laneBase||'') + '/' + (p.ring?'roost':'hunt') + '/' + (p.hk||p.rk);
+const laneHref = p => !CFG.lanePages ? null : (CFG.laneBase||'') + '/' + (p.ring?'account':'lead') + '/' + (p.lk||p.ak);
 const glyphs = PIPES.map(p=>{ const h=laneHref(p); return h ? `<a class="gly dim" data-i="${p.i}" href="${h}" aria-label="${esc(p.name)}: open its page"><span class="gs"></span><span class="gt"></span></a>` : `<div class="gly dim" data-i="${p.i}" role="button" tabindex="0"><span class="gs"></span><span class="gt"></span></div>`; });
-const grp = (r,t)=>`<div class="grp" id="grp${r}" data-region="${r?'roosts':'hunts'}"><h3>${t}</h3><div class="row">${PIPES.filter(p=>p.ring===r).map(p=>glyphs[p.i]).join('')}</div></div>`;
+const grp = (r,t)=>`<div class="grp" id="grp${r}" data-region="${r?'accounts':'leads'}"><h3>${t}</h3><div class="row">${PIPES.filter(p=>p.ring===r).map(p=>glyphs[p.i]).join('')}</div></div>`;
 const numsHtml = ()=>KEY4.map(([k,l])=>`<div><b data-k="${k}">0</b><i>${l}</i></div>`).join('');
 root.innerHTML = `<div id="stg"><canvas class="main"></canvas>
-<div id="gl" class="hud">${grp(0,'HUNTS')}${grp(1,'ROOSTS')}</div>
-<div id="lv" class="hud"><div class="card" id="livecard" data-region="live"><div class="eyebrow"><span class="dot"></span>${esc(CFG.liveLabel||'HUNT')} &middot; LIVE</div>
+<div id="gl" class="hud">${grp(0,'LEADS')}${grp(1,'ACCOUNTS')}</div>
+<div id="lv" class="hud"><div class="card" id="livecard" data-region="live"><div class="eyebrow"><span class="dot"></span>${esc(CFG.liveLabel||'LEAD')} &middot; LIVE</div>
 <h2>${PIPES[LIVE].name}</h2><div class="nums">${numsHtml()}</div><canvas class="stream"></canvas><div class="age" title="the newest hand-action row in this lane's ledger"></div></div></div>
 <div id="gr" class="hud"></div><div id="eyebox" data-region="eye"></div><div id="lift"></div><div id="mark" data-region="mark">${esc(CFG.title||'EAGLE EYE')}</div></div>
 <iframe id="hero" title="pipeline"></iframe><button id="back">&larr; &nbsp;EAGLE EYE</button>
@@ -264,7 +268,7 @@ function updateGlyphs(){
 let pipeIds = new Set();
 const pipesReady = CFG.pipelines===false ? Promise.resolve() : fetch(CFG.pipelines||'/pipelines.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{pipeIds=new Set((j.pipelines||[]).map(x=>x.id));}).catch(()=>{});
 const numEls = {}; liveCard.querySelectorAll('b[data-k]').forEach(b=>numEls[b.dataset.k]=b);
-const ageEl = liveCard.querySelector('.age'); const paintAge = ()=>{ if(ageEl) ageEl.textContent = lastRow((data.hunts||{})[PIPES[LIVE].hk]); };
+const ageEl = liveCard.querySelector('.age'); const paintAge = ()=>{ if(ageEl) ageEl.textContent = lastRow((LEADS(data)||{})[PIPES[LIVE].lk]); };
 
 let liveAct = keep.liveAct ?? 0.5, liveTarget = liveAct;
 const shown = {}; for(const [k] of STAGES) shown[k] = data[k]||0;
@@ -348,7 +352,7 @@ function segAt(x,y){
 
 let liftFor=-2;
 function liftHtml(p){
-  const s=gstate(p), kind=p.ring?'ROOST':'HUNT';
+  const s=gstate(p), kind=p.ring?'ACCOUNT':'LEAD';
   if(s.empty) return `<div class="card"><div class="eyebrow">${kind}</div><h2>${p.name}</h2><div class="idle why">${esc(s.reason)}</div></div>`;
   if(p.live) return `<div class="card"><div class="eyebrow"><span class="dot"></span>LIVE</div><h2>${p.name}</h2><div class="nums">${KEY4.map(([k,l])=>`<div><b>${data[k]||0}</b><i>${l}</i></div>`).join('')}</div><div class="idle why">${esc(s.h.window||'')}</div>${lastRow(s.h)?`<div class="idle why">${esc(lastRow(s.h))}</div>`:''}</div>`;
   if(p.ring===0) return `<div class="card"><div class="eyebrow">${kind}</div><h2>${p.name}</h2><div class="nums two"><div><b>${s.sent}</b><i>sent</i></div><div><b>${s.ans}</b><i>came back</i></div></div><div class="idle why">${esc(s.h.window||'')}</div>${lastRow(s.h)?`<div class="idle why">${esc(lastRow(s.h))}</div>`:''}</div>`;
@@ -411,7 +415,7 @@ function drawStream(t,dt){
 
 let route = 'home', busy = false, curP = null, panelFor = -1, panelSig = '';
 function sliceXY(p){ const m=segMid(p), rr=R*(p.ring?.46:.81)*1; return [cx+Math.cos(m)*rr, cy+Math.sin(m)*rr]; }
-const deskHtml = p => { const d=DOORS[p.hk||p.rk]||{}, who=String(d.agent||'?').toUpperCase();
+const deskHtml = p => { const d=DOORS[p.lk||p.ak]||{}, who=String(d.agent||'?').toUpperCase();
   return d.url
   ? `<a class="chip door" href="${esc(d.url)}" target="desk-${esc(p.id)}" title="${esc(d.where||'')}"><span>GO TO</span><code>${esc(who)}&#39;S ${d.kind==='desk'?'DESK':'VIEW'}</code><em>&rsaquo;</em></a>`
   : `<div class="nodesk"><b>GO TO THE DESK</b>${esc(who)} &middot; no desk and no view declared for this lane</div>`; };
@@ -442,16 +446,16 @@ function renderSheet(p,nRows){
     if(s.empty) body=`<div class="notrack"><b>NOT TRACKED YET</b>${esc(s.reason)}</div>`;
     else body=`<div class="big"><div><b>${s.sent}</b><i>SENT</i></div><div><b>${s.ans}</b><i>CAME BACK</i></div></div>`;
     const dl=[['last row',h.last_action&&h.last_action.ts?`${ago(h.last_action.ts)} · ${h.last_action.event} · ${h.last_action.ts}`:null],['window',h.window],['counts',h.what],['source',h.source],['note',s.empty?null:h.reason]].filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd title="${esc(v)}">${esc(v)}</dd>`).join('');
-    return sheetHead(p,'HUNT')+body+(dl?`<dl>${dl}</dl>`:'')+`<div class="deskrow">${deskHtml(p)}</div>`;
+    return sheetHead(p,'LEAD')+body+(dl?`<dl>${dl}</dl>`:'')+`<div class="deskrow">${deskHtml(p)}</div>`;
   }
-  const r=(data.roosts||{})[p.rk]||{};
-  if(s.empty) return sheetHead(p,'ROOST')+`<div class="notrack"><b>NOTHING HERE YET</b>${esc(s.reason)}</div>`+(r.source?`<dl><dt>source</dt><dd title="${esc(r.source)}">${esc(r.source)}</dd></dl>`:'')+`<div class="deskrow">${deskHtml(p)}</div>`;
+  const r=(ACCOUNTS(data)||{})[p.ak]||{};
+  if(s.empty) return sheetHead(p,'ACCOUNT')+`<div class="notrack"><b>NOTHING HERE YET</b>${esc(s.reason)}</div>`+(r.source?`<dl><dt>source</dt><dd title="${esc(r.source)}">${esc(r.source)}</dd></dl>`:'')+`<div class="deskrow">${deskHtml(p)}</div>`;
   let rows=s.rows.slice();
-  if(p.rk==='network'){ const rk=x=>/offer/i.test(x.stage)?0:/interview/i.test(x.stage)?1:/screen|call/i.test(x.stage)?2:3; rows=rows.map((x,i)=>[x,i]).sort((a,b)=>rk(a[0])-rk(b[0])||String(b[0].at||'').localeCompare(String(a[0].at||''))||a[1]-b[1]).map(a=>a[0]); }
+  if(p.ak==='network'){ const rk=x=>/offer/i.test(x.stage)?0:/interview/i.test(x.stage)?1:/screen|call/i.test(x.stage)?2:3; rows=rows.map((x,i)=>[x,i]).sort((a,b)=>rk(a[0])-rk(b[0])||String(b[0].at||'').localeCompare(String(a[0].at||''))||a[1]-b[1]).map(a=>a[0]); }
   const shown=rows.slice(0,Math.max(1,nRows));
-  const tr=shown.map(x=>`<tr><td title="${esc(x.name)}">${esc(x.name)}</td><td title="${esc(srcName(x.hunt))}">${esc(srcName(x.hunt))}</td><td title="${esc(x.stage)}">${esc(x.stage)}</td><td>${+x.contracts||0}</td><td title="${esc(x.paid)}">${esc(x.paid||'$0')}</td></tr>`).join('');
+  const tr=shown.map(x=>`<tr><td title="${esc(x.name)}">${esc(x.name)}</td><td title="${esc(srcName(x.lead||x.hunt))}">${esc(srcName(x.lead||x.hunt))}</td><td title="${esc(x.stage)}">${esc(x.stage)}</td><td>${+x.contracts||0}</td><td title="${esc(x.paid)}">${esc(x.paid||'$0')}</td></tr>`).join('');
   const more=rows.length-shown.length;
-  return sheetHead(p,`ROOST &middot; ${rows.length} ${rows.length===1?'ROW':'ROWS'}`)+`<table><thead><tr><th>Name</th><th>Source</th><th>Stage</th><th>Contracts</th><th>Paid</th></tr></thead><tbody>${tr}</tbody></table>`+(more>0?`<div class="more">+ ${more} MORE</div>`:'')+`<div class="deskrow">${deskHtml(p)}</div>`;
+  return sheetHead(p,`ACCOUNT &middot; ${rows.length} ${rows.length===1?'ROW':'ROWS'}`)+`<table><thead><tr><th>Name</th><th>Source</th><th>Stage</th><th>Contracts</th><th>Paid</th></tr></thead><tbody>${tr}</tbody></table>`+(more>0?`<div class="more">+ ${more} MORE</div>`:'')+`<div class="deskrow">${deskHtml(p)}</div>`;
 }
 function fillSheet(p){
   const maxH=innerHeight*.94-2;

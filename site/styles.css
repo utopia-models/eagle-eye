@@ -196,8 +196,8 @@ main, .foot-main { margin-left: 289.6px; padding: 82px 24px 0 16px; max-width: 1
 }
 @media (prefers-reduced-motion: reduce) { .demo-media video { display: none; } .demo-media { background: var(--card) url(/assets/demo-poster.jpg) center / cover no-repeat; } }
 
-/* ── /hunts (fleet#10554): Linear's custom views: view tabs, kind chips, one table ── */
-.hunt-list { margin-top: 48px; max-width: 1110px; }
+/* ── /leads (fleet#10554): Linear's custom views: view tabs, kind chips, one table ── */
+.lead-list { margin-top: 48px; max-width: 1110px; }
 .hv-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); }
 .hv-tabs button { font: 400 15px/20px var(--mono); color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; margin-bottom: -1px; cursor: pointer; }
 .hv-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
@@ -225,9 +225,9 @@ button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
 .h-reply { font-weight: 700; color: var(--body); white-space: nowrap; }
 .h-ago { font-family: var(--mono); font-size: 13px; text-align: right; }
 @media (max-width: 900px) { .h-table th:nth-child(3), .h-table td:nth-child(3) { display: none; } }
-/* phone (UTO-10807): each hunt is a card row, not a four-column table whose title squeezed to ~120 px and ran the page to 10,000 px */
+/* phone (UTO-10807): each lead is a card row, not a four-column table whose title squeezed to ~120 px and ran the page to 10,000 px */
 @media (max-width: 640px) {
-  .hunt-list { margin-top: 28px; }
+  .lead-list { margin-top: 28px; }
   .hv-tabs button { flex: 1; text-align: center; padding: 12px 8px; font-size: 14px; }
   .hk-chips { flex-wrap: nowrap; overflow-x: auto; margin: 16px -24px 0; padding: 0 24px 4px; scrollbar-width: none; }
   .hk-chips::-webkit-scrollbar { display: none; }
@@ -240,7 +240,7 @@ button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
   .h-table td:nth-child(2) { grid-area: title; font-size: 15px; line-height: 21px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .h-table td:nth-child(3) { grid-area: state; display: block; font: 400 12px/18px var(--mono); color: var(--muted); white-space: normal; }
   .h-table td:nth-child(4) { grid-area: ago; align-self: center; }
-  /* roosts (UTO-11704): six columns; the last reply date sits bold on its own line under the status */
+  /* accounts (UTO-11704): six columns; the last reply date sits bold on its own line under the status */
   .r-table tr { grid-template-areas: "kind ago" "title title" "state state" "reply reply"; }
   .r-table td:nth-child(2) { grid-area: title; }
   .r-table td:nth-child(3) { grid-area: state; }
