@@ -1,6 +1,7 @@
 // proxied paths and headers the site needs.
 const INSTALL = 'https://raw.githubusercontent.com/utopia-models/eagle-eye/main/install.sh';
-const DEMO = 'https://utopia-models.github.io/eagle-eye/';
+// The demo is the app at the repo root (index.html + demo/data.json). The old GitHub Pages copy is gone (404), so jsDelivr serves the repo.
+const DEMO = 'https://cdn.jsdelivr.net/gh/utopia-models/eagle-eye@main/';
 
 function withHeaders(res, pathname) {
   const out = new Response(res.body, res);
@@ -121,7 +122,10 @@ export default {
     }
     if (pathname.startsWith('/demo/')) {
       // Concatenated, not resolved: a path such as /demo//host must stay under DEMO.
-      return withHeaders(await fetch(DEMO + pathname.slice('/demo/'.length) + url.search), pathname);
+      const sub = pathname.slice('/demo/'.length) || 'index.html';
+      const res = withHeaders(await fetch(DEMO + sub + url.search), pathname);
+      if (sub.endsWith('.html')) res.headers.set('Content-Type', 'text/html; charset=utf-8');   // jsDelivr serves .html as text/plain
+      return res;
     }
     return withHeaders(await env.ASSETS.fetch(request), pathname);
   },
