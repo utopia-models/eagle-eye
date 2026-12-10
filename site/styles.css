@@ -222,6 +222,7 @@ button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
 .h-title { color: var(--text); }
 .h-fit { font: 400 12px/18px var(--mono); color: var(--muted); margin-left: 6px; }
 .h-state, .h-ago { color: var(--body); white-space: nowrap; }
+.h-reply { font-weight: 700; color: var(--body); white-space: nowrap; }
 .h-ago { font-family: var(--mono); font-size: 13px; text-align: right; }
 @media (max-width: 900px) { .h-table th:nth-child(3), .h-table td:nth-child(3) { display: none; } }
 /* phone (UTO-10807): each hunt is a card row, not a four-column table whose title squeezed to ~120 px and ran the page to 10,000 px */
@@ -239,6 +240,14 @@ button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
   .h-table td:nth-child(2) { grid-area: title; font-size: 15px; line-height: 21px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .h-table td:nth-child(3) { grid-area: state; display: block; font: 400 12px/18px var(--mono); color: var(--muted); white-space: normal; }
   .h-table td:nth-child(4) { grid-area: ago; align-self: center; }
+  /* roosts (UTO-11704): six columns; the last reply date sits bold on its own line under the status */
+  .r-table tr { grid-template-areas: "kind ago" "title title" "state state" "reply reply"; }
+  .r-table td:nth-child(2) { grid-area: title; }
+  .r-table td:nth-child(3) { grid-area: state; }
+  .r-table td:nth-child(4) { display: none; }
+  .r-table td:nth-child(5) { grid-area: reply; font-size: 15px; line-height: 21px; }
+  .r-table td:nth-child(5)::before { content: "Last reply "; font-weight: 400; color: var(--muted); }
+  .r-table td:nth-child(6) { grid-area: ago; align-self: center; }
   .h-more { display: block; width: 100%; margin: 16px 0 8px; padding: 12px; font: 400 14px/20px var(--mono); color: var(--text); background: none; border: 1px solid var(--rule); border-radius: 6px; cursor: pointer; }
 }
 .h-more[hidden] { display: none; }

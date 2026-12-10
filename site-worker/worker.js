@@ -86,6 +86,7 @@ async function roostsData(env, ctx) {
     via: r.connected.via || null,
     connected_at: r.connected.at || null,
     channel: r.last?.channel || null,
+    last_reply_at: r.last?.at || null,
   }));
   rows.sort((a, b) => String(b.connected_at || '').localeCompare(String(a.connected_at || '')));
   const res = Response.json({ total: rows.length, rows, at: new Date().toISOString() }, { headers: { 'Cache-Control': 'public, max-age=60' } });
