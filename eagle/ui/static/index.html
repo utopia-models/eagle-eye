@@ -78,7 +78,11 @@
 @media (max-width:760px){.tl{flex-direction:column;align-items:flex-start;gap:7px}.tl .bar,.tl .gap{display:none}.tl .st .dur{display:inline}
   /* phone: the stacked timeline carries its ET on the first time, never on a line of its own (fleet RC6). A real text node, not ::after
      content, so innerText, copy and screen readers get "ET" too (UTO-5493: page_ci L-05 read no ET at 412 px) */
-  .tl > .tz{display:none}.tl time .tz1{display:inline}}
+  .tl > .tz{display:none}.tl time .tz1{display:inline}
+  /* UTO-11775: the stacked steps hang on one rail (GitHub Actions' vertical steps), gold up to the last step reached; a step's note wraps under it */
+  .tl{gap:9px}.tl .st{position:relative;align-items:flex-start;flex-wrap:wrap;row-gap:4px;white-space:normal}
+  .tl .st:not(:nth-last-child(2))::before{content:"";position:absolute;left:6.25px;top:17px;bottom:-8px;width:1.5px;background:var(--ink-7)}
+  .tl .st:has(+ .bar.on,+ .gap)::before{background:var(--gold-8)}}
 .oss .k{font-weight:500;color:var(--ink-10);flex:none}
 .oss.niche{color:var(--ink-12);border-color:var(--ink-7)}
 .oss.none{font-weight:500;color:var(--ink-10);border:1px dashed var(--ink-7)}

@@ -136,7 +136,7 @@
     const ev = r.activity || [], tl = r.tl || {};
     let prev = null;
     const li = ev.map(e => { const g = prev ? dur(prev, e.at) : ""; prev = e.at;
-      return `<li><span class="dot ch">${icon(e.bad ? "x" : "check")}</span><span class="what">${esc(e.what)}${e.note ? ` <span class="ed-dim">${esc(e.note)}</span>` : ""}${e.proposal_id ? propLink(e.proposal_id) : ""}</span>${g ? `<span class="ed-dim" title="time from the previous event">+${esc(g)}</span>` : ""}<span class="ed-sp"></span>${e.seconds != null ? `<span class="ed-dim">${esc(e.seconds)} s</span>` : ""}${sub(esc(exact(e.at)), e.bad ? "warn" : "")}</li>`; }).join("");
+      return `<li><span class="dot ch">${icon(e.bad ? "x" : "check")}</span><span class="what">${esc(e.what)}${e.note ? ` <span class="ed-dim">${esc(e.note)}</span>` : ""}${e.proposal_id ? propLink(e.proposal_id) : ""}</span>${g ? `<span class="ed-dim" title="time from the previous event">+${esc(g)}</span>` : ""}<span class="ed-sp"></span>${e.seconds != null ? `<span class="ed-dim" title="seconds this step ran">${esc(secs(e.seconds))}</span>` : ""}${sub(esc(exact(e.at)), e.bad ? "warn" : "")}</li>`; }).join("");
     const stuck = tl.stuck ? `<div class="ed-kv" style="margin-top:10px;color:var(--warn,#d97706)" data-stuck="1">Stuck: ${esc(tl.stuck.hours)} h at "${esc(tl.stuck.stage)}", budget ${esc(tl.stuck.budget_h)} h, waiting for "${esc(tl.stuck.waiting_for)}"</div>` : "";
     const total = tl.run?.ready_min != null ? `<div class="ed-kv" style="margin-top:10px">Take ended to ready: <b style="margin-left:4px">${esc(tl.run.ready_min)} min</b></div>` : "";
     // UTO-7704 (Tyler 12-05): the send / outreach events (email 1, demo link, no video ...) live here, not in the VSL section; the slot is filled by reviewLoad
@@ -232,10 +232,11 @@
     const A = r.activity || [], f = re => A.find(e => re.test(e.what)), sec = re => { const e = f(re); return e && e.seconds != null ? secs(e.seconds) : ""; };
     const rec = (r.timeline || []).find(x => x.key === "recorded") || {}, bt = (r.timeline || []).find(x => x.key === "built") || {};
     const S = [["Found", r.found || f(/Detected/)?.at, ""], ["Scored", f(/^Targeted$/)?.at, sec(/^Targeted$/)], ["Built", bt.at || r.st?.ready_at || f(/^(Built|Ready)$/)?.at, sec(/^(App built|Built)$/)],
-      ["Script written", f(/Script written/)?.at, sec(/Script written/)], ["Recorded", rec.at || f(/Video recorded/)?.at, rec.render_s != null ? secs(rec.render_s) + " render" : ""],
-      ["Queued in Vizier", f(/Queued in Vizier/)?.at || rec.queued_at, ""], ["Sent", r.st?.sent_at || f(/Proposal sent$/)?.at, ""], ["Replied", f(/^Reply|replied/i)?.at, ""]];
+      ["Script written", f(/Script written/)?.at, sec(/Script written/)], ["Queued in Vizier", f(/Queued in Vizier/)?.at || rec.queued_at, ""],
+      ["Recorded", rec.at || f(/Video recorded/)?.at, rec.render_s != null ? secs(rec.render_s) + " render" : ""], ["Sent", r.st?.sent_at || f(/Proposal sent$/)?.at, ""], ["Replied", f(/^Reply|replied/i)?.at, ""]];
     let prev = null;
-    const li = S.map(([label, at, own]) => { const d = at && prev ? dur(prev, at) : ""; if (at) prev = at;
+    // UTO-11775: the steps run in the order they happen (queued in Vizier before recorded); the gap is to the latest earlier step, never a "+0 min" from an out-of-order one
+    const li = S.map(([label, at, own]) => { const d = at && prev && Date.parse(at) >= Date.parse(prev) ? dur(prev, at) : ""; if (at && (!prev || Date.parse(at) > Date.parse(prev))) prev = at;
       return `<li class="ed-ts ${at ? "on" : ""}" data-stage="${esc(label)}"><span class="dot">${at ? icon("check") : ""}</span><div><b>${esc(label)}</b><span class="when">${at ? esc(exact(at)) : "pending"}</span>${d ? `<span class="clk" title="time since the previous step">+${esc(d)}</span>` : ""}${own ? `<span class="ed-sub">${esc(own)}</span>` : ""}</div></li>`; }).join("");
     return card("fulltimeline", "log", "Timeline", S.filter(x => x[1]).length + "/" + S.length, `<ol class="ed-track" data-fulltimeline>${li}</ol>`);
   }
