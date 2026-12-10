@@ -222,6 +222,7 @@ button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
 .h-title { color: var(--text); }
 .h-fit { font: 400 12px/18px var(--mono); color: var(--muted); margin-left: 6px; }
 .h-state, .h-ago { color: var(--body); white-space: nowrap; }
+.h-reply { font-weight: 700; color: var(--body); white-space: nowrap; }
 .h-ago { font-family: var(--mono); font-size: 13px; text-align: right; }
 @media (max-width: 900px) { .h-table th:nth-child(3), .h-table td:nth-child(3) { display: none; } }
 /* phone (UTO-10807): each hunt is a card row, not a four-column table whose title squeezed to ~120 px and ran the page to 10,000 px */
