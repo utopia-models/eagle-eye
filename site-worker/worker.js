@@ -14,20 +14,25 @@ function withHeaders(res, pathname) {
   return out;
 }
 
-// HUNTS (fleet#10554): eagleeye.sh/hunts lists every hunt kind in one table. The page reads /hunts/data.json; the worker
+// LEADS (fleet#10554, renamed from Hunts in 0.2.0): eagleeye.sh/leads lists every lead kind in one table. The page reads /leads/data.json; the worker
 // builds it from the Eagle Eye server's /api/v2/hunts (Ra, behind Cloudflare Access: service token in the worker's secrets)
 // and passes on only kind, title, state and posted time: no client, link, letter, contact or id leaves the private app.
 // Secrets: wrangler secret put CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET (-c site-worker/wrangler.jsonc).
+// Old path -> new path (0.2.0 rename; the Stripe API-versioning plan: the old name keeps working for one release).
+const OLD_PATHS = {
+  '/hunts': '/leads', '/hunts/data.json': '/leads/data.json', '/hunts.js': '/leads.js',
+  '/roosts': '/accounts', '/roosts/data.json': '/accounts/data.json', '/roosts.js': '/accounts.js',
+};
 const KINDS = ['upwork', 'founder', 'cold_apps', 'sprint', 'investor'];
 const VIEWS = { needs: ['building', 'recorded'], sent: ['sent'], all: [null] };   // Needs me = a VSL built or building, not sent (the app's HV.ok)
 
-async function huntsData(url, env, ctx) {
+async function leadsData(url, env, ctx) {
   const view = VIEWS[url.searchParams.get('view')] ? url.searchParams.get('view') : 'needs';
-  const cache = caches.default, key = new Request(`https://eagleeye.sh/hunts/data.json?view=${view}`);
+  const cache = caches.default, key = new Request(`https://eagleeye.sh/leads/data.json?view=${view}`);
   const hit = await cache.match(key);
   if (hit) return hit;
   if (!env.EAGLE_API || !env.CF_ACCESS_CLIENT_ID || !env.CF_ACCESS_CLIENT_SECRET) {
-    return Response.json({ error: 'hunts source not configured' }, { status: 503 });
+    return Response.json({ error: 'leads source not configured' }, { status: 503 });
   }
   const headers = { 'CF-Access-Client-Id': env.CF_ACCESS_CLIENT_ID, 'CF-Access-Client-Secret': env.CF_ACCESS_CLIENT_SECRET, Accept: 'application/json' };
   const reads = [];
@@ -40,7 +45,7 @@ async function huntsData(url, env, ctx) {
   }
   const got = await Promise.allSettled(reads);
   const ok = got.filter(g => g.status === 'fulfilled').map(g => g.value);
-  if (!ok.length) return Response.json({ error: 'hunts source unreachable' }, { status: 502 });
+  if (!ok.length) return Response.json({ error: 'leads source unreachable' }, { status: 502 });
   const totals = {}, seen = new Set(), rows = [];
   for (const { kind, total, items } of ok) {
     totals[kind] = (totals[kind] || 0) + total;
@@ -63,15 +68,15 @@ async function huntsData(url, env, ctx) {
   return res;
 }
 
-// ROOSTS (fleet#10555): eagleeye.sh/roosts lists the people who replied or held a call (Tyler's first-reply rule: the first reply moves
-// a hunt to Roosts). Built from the Eagle Eye server's /api/roosts, redacted like /hunts: no name, company, message or id leaves the
+// ACCOUNTS (fleet#10555, renamed from Roosts in 0.2.0): eagleeye.sh/accounts lists the people who replied or held a call (Tyler's first-reply rule: the first reply moves
+// a hunt to Roosts). Built from the Eagle Eye server's /api/roosts, redacted like /leads: no name, company, message or id leaves the
 // private app, only the origin, the status, how and when they connected, and the channel.
-async function roostsData(env, ctx) {
-  const cache = caches.default, key = new Request('https://eagleeye.sh/roosts/data.json');
+async function accountsData(env, ctx) {
+  const cache = caches.default, key = new Request('https://eagleeye.sh/accounts/data.json');
   const hit = await cache.match(key);
   if (hit) return hit;
   if (!env.EAGLE_API || !env.CF_ACCESS_CLIENT_ID || !env.CF_ACCESS_CLIENT_SECRET) {
-    return Response.json({ error: 'roosts source not configured' }, { status: 503 });
+    return Response.json({ error: 'accounts source not configured' }, { status: 503 });
   }
   const headers = { 'CF-Access-Client-Id': env.CF_ACCESS_CLIENT_ID, 'CF-Access-Client-Secret': env.CF_ACCESS_CLIENT_SECRET, Accept: 'application/json' };
   let d;
@@ -79,7 +84,7 @@ async function roostsData(env, ctx) {
     const r = await fetch(`${env.EAGLE_API}/api/roosts`, { headers });
     if (!r.ok) throw new Error(r.status);
     d = await r.json();
-  } catch (e) { return Response.json({ error: 'roosts source unreachable' }, { status: 502 }); }
+  } catch (e) { return Response.json({ error: 'accounts source unreachable' }, { status: 502 }); }
   const rows = (d.rows || []).filter(r => r.view === 'roosts' && r.connected).map(r => ({
     origin: String(r.origin || '').slice(0, 40),
     status: String(r.status || '').slice(0, 40),
@@ -105,8 +110,12 @@ export default {
     if (pathname.startsWith('/p/') && pathname.slice(3) && !pathname.slice(3).includes('/')) {
       return Response.redirect(`https://eagle.utopiamodels.ai${pathname}${url.search}`, 307);
     }
-    if (pathname === '/hunts/data.json') return withHeaders(await huntsData(url, env, ctx), pathname);
-    if (pathname === '/roosts/data.json') return withHeaders(await roostsData(env, ctx), pathname);
+    // 0.2.0 rename: Hunts -> Leads, Roosts -> Accounts. Old pages and old data URLs 301 to the new ones for this release
+    // (CHANGELOG.md). The old paths are matched with or without a trailing slash or .html, and keep the query string.
+    const moved = OLD_PATHS[pathname.replace(/\/$/, '').replace(/\.html$/, '')];
+    if (moved) return Response.redirect(`https://eagleeye.sh${moved}${url.search}`, 301);
+    if (pathname === '/leads/data.json') return withHeaders(await leadsData(url, env, ctx), pathname);
+    if (pathname === '/accounts/data.json') return withHeaders(await accountsData(env, ctx), pathname);
     if (pathname === '/install' || pathname === '/install.sh') {
       return withHeaders(await fetch(INSTALL), pathname);
     }

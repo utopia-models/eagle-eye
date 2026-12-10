@@ -1,0 +1,35 @@
+# Changelog
+
+## 0.2.0 (2026-12-10)
+
+Hunts are now **Leads** and Roosts are now **Accounts**. Everything the old names covered keeps working for this release;
+the old names are removed in 0.3.0.
+
+### What moved
+
+| Was (0.1.0) | Is (0.2.0) | Where |
+| --- | --- | --- |
+| `hunts` | `leads` | feed key ([docs/FEED.md](docs/FEED.md)) |
+| `roosts` | `accounts` | feed key |
+| `hunt` (on a roost row) | `lead` | feed row field |
+| `hk` / `rk` | `lk` / `ak` | lane keys in `config.js` `pipes` |
+| `HUNTS` / `ROOSTS`, `HUNT` / `ROOST` | `LEADS` / `ACCOUNTS`, `LEAD` / `ACCOUNT` | labels in the UI |
+| `<laneBase>/hunt/<hk>`, `/roost/<rk>` | `<laneBase>/lead/<lk>`, `/account/<ak>` | lane page links (`lanePages: true`) |
+| `eagleeye.sh/hunts`, `/hunts/data.json` | `eagleeye.sh/leads`, `/leads/data.json` | site pages |
+| `eagleeye.sh/roosts`, `/roosts/data.json` | `eagleeye.sh/accounts`, `/accounts/data.json` | site pages |
+| `adapters/csv_feed.py` output | writes `leads` and `accounts` | reference adapter |
+
+### Compatibility for one release
+
+- **Old feeds keep working.** The renderer reads `leads`/`accounts` first and falls back to `hunts`/`roosts`, a row's
+  `lead` then `hunt`, and a lane's `lk`/`ak` then `hk`/`rk`. Nothing to change to upgrade; change your adapter at your pace.
+- **Old links redirect.** `eagleeye.sh/hunts` and `/roosts` (and their `data.json`, `.js` and `.html` forms) answer
+  `301` to the new URL, query string kept.
+- **Removed in 0.3.0:** the old feed keys, old config keys and the old redirects.
+
+The rename follows [Stripe's API versioning](https://stripe.com/blog/api-versioning): ship the new names, keep reading the old
+ones for one release, say what moved.
+
+## 0.1.0
+
+First public release. People as one list with a lifecycle, Roosts and Clients as filtered views, and an opportunities table.

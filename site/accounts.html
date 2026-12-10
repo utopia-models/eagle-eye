@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hunts: Eagle Eye</title>
-<meta name="description" content="Every hunt Eagle Eye runs, Upwork, founder, job and funding, in one list.">
-<link rel="canonical" href="https://eagleeye.sh/hunts">
+<title>Accounts: Eagle Eye</title>
+<meta name="description" content="Everyone who replied or held a call with Eagle Eye: a reply turns a lead into an account.">
+<link rel="canonical" href="https://eagleeye.sh/accounts">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,14 +15,14 @@
 <link rel="stylesheet" href="/styles.css">
 <meta name="robots" content="noindex">
 </head>
-<body class="doc hunts">
+<body class="doc leads">
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="rail" id="top">
   <a class="logo" href="/" aria-label="Eagle Eye home"><img src="/assets/logo-eagle.svg" alt="" width="25" height="25"></a>
   <nav aria-label="Primary" id="nav">
-    <a href="/hunts"><span>[1]</span><span>Hunts</span></a>
-    <a href="/roosts"><span>[2]</span><span>Roosts</span></a>
+    <a href="/leads"><span>[1]</span><span>Leads</span></a>
+    <a href="/accounts"><span>[2]</span><span>Accounts</span></a>
     <a href="/docs"><span>[3]</span><span>Docs</span></a>
     <a href="https://github.com/utopia-models/eagle-eye"><span>[4]</span><span>GitHub</span></a>
     <a href="/"><span>[5]</span><span>Home</span></a>
@@ -35,23 +35,20 @@
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-text">
-      <h1 id="hero-title">Hunts</h1>
-      <p class="lead">Every hunt in one list: Upwork, founder, job and funding. Needs me shows the hunts with a VSL built or building and not yet sent.</p>
+      <h1 id="hero-title">Accounts</h1>
+      <p class="lead">Everyone who replied or held a call. The first reply moves a lead out of Leads and into Accounts, and the lead closes as an account.</p>
     </div>
   </section>
 
-  <section class="hunt-list" aria-label="Hunts">
-    <div class="hv-tabs" role="tablist" aria-label="View" id="views"></div>
-    <div class="hk-chips" role="group" aria-label="Kind" id="kinds"></div>
-    <p class="h-status" id="status" role="status">Loading hunts…</p>
-    <table class="h-table" id="table" hidden>
-      <thead><tr><th scope="col">Kind</th><th scope="col">Hunt</th><th scope="col">State</th><th scope="col">Posted</th></tr></thead>
+  <section class="lead-list" aria-label="Accounts">
+    <p class="h-status" id="status" role="status">Loading accounts…</p>
+    <table class="h-table r-table" id="table" hidden>
+      <thead><tr><th scope="col">Origin</th><th scope="col">Status</th><th scope="col">Connected by</th><th scope="col">Channel</th><th scope="col">Last reply</th><th scope="col">When</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
-    <button type="button" class="h-more" id="more" hidden></button>
   </section>
 </main>
 <script src="/site.js" defer></script>
-<script src="/hunts.js" defer></script>
+<script src="/accounts.js" defer></script>
 </body>
 </html>
