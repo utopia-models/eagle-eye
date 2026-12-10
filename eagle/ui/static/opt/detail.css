@@ -241,3 +241,23 @@
 @media (max-width:900px){
   .ed{border:2px solid var(--green-9);border-radius:0}
 }
+
+/* UTO-11775 (Tyler 12-09: "the timelines seem to be legacy"): every timeline on the hunt page is one vertical rail on a phone.
+   Header track, the full Timeline card and the event lists (Activity, VSL build, Sends, Replies, Versions): the dots sit on one
+   line (gold where the step was reached), the step name on the first line, its time and durations on the second, no row dividers. */
+.ed-track[data-fulltimeline]{row-gap:18px}
+@media (min-width:641px){.ed-track[data-fulltimeline] .ed-ts:nth-child(4n)::after{display:none}}
+@media (max-width:640px){
+  .ed-track{gap:12px}
+  .ed-ts:not(:last-child)::after{display:block;left:11px;right:auto;top:28px;bottom:-10px;width:2px;height:auto;border-radius:1px}
+  .ed-ts>div{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-top:3px}
+  .ed-ts>div>b{flex:1 1 100%}
+  .ed-ts .when{order:1}.ed-ts .clk{order:2}.ed-ts>div>.ed-sub,.ed-ts>div>.ed-prop{order:3}
+  .ed-tl li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:0;padding:0 0 14px 36px}
+  .ed-tl li+li{border-top:0}
+  .ed-tl li:last-child{padding-bottom:2px}
+  .ed-tl li>.dot{position:absolute;left:0;top:0}
+  .ed-tl li:not(:last-child)::before{content:"";position:absolute;left:11px;top:27px;bottom:3px;width:2px;border-radius:1px;background:var(--gold-6)}
+  .ed-tl li>.what{flex:1 1 100%;display:block;min-height:24px;padding-top:3px;line-height:1.4;overflow-wrap:anywhere}
+  .ed-tl li>.ed-sp{display:none}
+}
