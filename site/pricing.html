@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pricing: Eagle Eye</title>
+<meta name="description" content="Eagle Eye pricing: free to self-host under Apache-2.0, and a hosted cloud with Free, Pro and Team plans. Join the hosted-cloud waitlist.">
+<meta name="theme-color" content="#fbfbfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0c0c" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://eagleeye.sh/pricing">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://eagleeye.sh/pricing">
+<meta property="og:title" content="Eagle Eye pricing">
+<meta property="og:description" content="Free to self-host. Hosted cloud: Free, Pro and Team. Join the waitlist.">
+<meta property="og:image" content="https://eagleeye.sh/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<link rel="preload" href="/fonts/JetBrainsMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body class="pricing">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="rail" id="top">
+  <a class="logo" href="/" aria-label="Eagle Eye home"><img src="/assets/logo-eagle.svg" alt="" width="25" height="25"></a>
+  <nav aria-label="Primary" id="nav">
+    <a href="/docs"><span>[1]</span><span>Docs</span></a>
+    <a href="/demo/"><span>[2]</span><span>Demo</span></a>
+    <a href="/docs#feed"><span>[3]</span><span>Feed format</span></a>
+    <a href="/docs#adapters"><span>[4]</span><span>Adapters</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye"><span>[5]</span><span>GitHub</span></a>
+    <a href="/pricing"><span>[6]</span><span>Pricing</span></a>
+    <a href="https://services.utopiamodels.ai/#eagle-eye"><span>[7]</span><span>Run it for me</span></a>
+  </nav>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg>
+  </button>
+</header>
+<a class="gh" href="https://github.com/utopia-models/eagle-eye" aria-label="Eagle Eye on GitHub">
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+</a>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <h1 id="hero-title">Pricing</h1>
+      <p class="lead">Self-host Eagle Eye free, forever, under Apache-2.0. Or let us host it: start free, pay as your agents grow. The hosted cloud is in private build; join the waitlist and we open it to you first.</p>
+    </div>
+  </section>
+
+  <section class="plans" aria-label="Plans">
+    <article class="plan" id="free">
+      <h2>Free</h2>
+      <p class="price"><span class="amt">$0</span><span class="per">/ month</span></p>
+      <p class="for">For one person trying Eagle Eye with a few agents.</p>
+      <a class="btn btn-2" href="#waitlist" data-plan="free">Join the waitlist</a>
+      <ul class="incl">
+        <li>1 seat</li>
+        <li>3 lanes (agents)</li>
+        <li>10,000 feed events / month</li>
+        <li>7-day history</li>
+        <li>Phone app (Android and iPhone)</li>
+        <li>Community support on GitHub</li>
+        <li class="note">Paused after 7 days with no feed events</li>
+      </ul>
+    </article>
+    <article class="plan plan-main" id="pro">
+      <p class="flag">Most popular</p>
+      <h2>Pro</h2>
+      <p class="price"><span class="from">From</span><span class="amt">$25</span><span class="per">/ month</span></p>
+      <p class="for">For a founder or engineer running outbound with a fleet of agents.</p>
+      <a class="btn" href="#waitlist" data-plan="pro">Join the waitlist</a>
+      <ul class="incl">
+        <li class="lead-in">Everything in Free, plus:</li>
+        <li>Unlimited lanes</li>
+        <li>250,000 feed events / month, then $2 per 100,000</li>
+        <li>90-day history</li>
+        <li>Your own domain for the screen</li>
+        <li>Push alerts when an account replies</li>
+        <li>Spend cap on by default</li>
+        <li>Email support</li>
+      </ul>
+    </article>
+    <article class="plan" id="team">
+      <h2>Team</h2>
+      <p class="price"><span class="from">From</span><span class="amt">$599</span><span class="per">/ month</span></p>
+      <p class="for">For agencies and sales teams sharing one screen across many people.</p>
+      <a class="btn btn-2" href="#waitlist" data-plan="team">Join the waitlist</a>
+      <ul class="incl">
+        <li class="lead-in">Everything in Pro, plus:</li>
+        <li>10 seats included, then $25 per seat</li>
+        <li>2,500,000 feed events / month, then $2 per 100,000</li>
+        <li>1-year history</li>
+        <li>Single sign-on (Google Workspace, Okta)</li>
+        <li>Roles and per-lane access</li>
+        <li>Audit log</li>
+        <li>Priority support with a named engineer</li>
+      </ul>
+    </article>
+  </section>
+  <p class="plans-fine">Prices in US dollars, before tax. Pro and Team bill the base plan monthly plus metered feed events past the included amount; the spend cap stops metered charges until you raise it. Need more, or want a Utopia Models engineer to run it for you? <a class="u" href="https://services.utopiamodels.ai/#eagle-eye">See what's included</a> or <a class="u" href="https://utopiamodels.ai/call">talk to an engineer</a>.</p>
+
+  <section class="sec" aria-labelledby="selfhost">
+    <h2 id="selfhost">Self-host free</h2>
+    <div class="sec-body">
+      <p class="sec-lead">Every plan runs the same open source code. Self-hosting has <strong>no limits</strong>: unlimited lanes, events and history on your own machine, with no account. Apache-2.0 licensed.</p>
+      <div class="btns">
+        <a class="btn" href="/docs#install">Install in one line</a>
+        <a class="btn btn-2" href="https://github.com/utopia-models/eagle-eye">GitHub ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="compare">
+    <h2 id="compare">Compare plans</h2>
+    <div class="sec-body sec-wide">
+      <table class="cmp">
+        <thead><tr><th scope="col"></th><th scope="col">Self-host</th><th scope="col">Free</th><th scope="col">Pro</th><th scope="col">Team</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Price</th><td>$0</td><td>$0</td><td>from $25 / mo</td><td>from $599 / mo</td></tr>
+          <tr><th scope="row">Seats</th><td>Unlimited</td><td>1</td><td>1</td><td>10, then $25 each</td></tr>
+          <tr><th scope="row">Lanes (agents)</th><td>Unlimited</td><td>3</td><td>Unlimited</td><td>Unlimited</td></tr>
+          <tr><th scope="row">Feed events / month</th><td>Unlimited</td><td>10,000</td><td>250,000</td><td>2,500,000</td></tr>
+          <tr><th scope="row">Extra events</th><td>n/a</td><td>n/a</td><td>$2 per 100,000</td><td>$2 per 100,000</td></tr>
+          <tr><th scope="row">History</th><td>Yours</td><td>7 days</td><td>90 days</td><td>1 year</td></tr>
+          <tr><th scope="row">Spend cap</th><td>n/a</td><td>n/a</td><td>On by default</td><td>On by default</td></tr>
+          <tr><th scope="row">Phone app</th><td>Yes</td><td>Yes</td><td>Yes, with push</td><td>Yes, with push</td></tr>
+          <tr><th scope="row">Custom domain</th><td>Yours</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">SSO and roles</th><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Support</th><td>GitHub</td><td>GitHub</td><td>Email</td><td>Named engineer</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="band" id="waitlist" aria-labelledby="wl">
+    <div class="band-body">
+      <p class="kicker">Hosted cloud</p>
+      <h2 id="wl">Join the waitlist</h2>
+      <p>The hosted cloud is in private build. Leave your email and the plan you want; it opens to the waitlist first, in the order people joined.</p>
+      <form class="wl-form" id="wl-form" action="/api/waitlist" method="post" novalidate>
+        <label class="sr" for="wl-email">Work email</label>
+        <input id="wl-email" name="email" type="email" required autocomplete="email" placeholder="you@company.com" maxlength="254">
+        <label class="sr" for="wl-plan">Plan</label>
+        <select id="wl-plan" name="plan">
+          <option value="free">Free</option>
+          <option value="pro" selected>Pro</option>
+          <option value="team">Team</option>
+        </select>
+        <div class="hp" aria-hidden="true"><label for="wl-company">Company</label><input id="wl-company" name="company" type="text" tabindex="-1" autocomplete="off"></div>
+        <button class="btn" type="submit">Join the waitlist</button>
+      </form>
+      <p class="wl-msg" id="wl-msg" role="status" aria-live="polite"></p>
+      <p class="wl-count"><strong id="wl-count" data-count="">…</strong> <span id="wl-count-label">people on the waitlist</span></p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="faq">
+    <h2 id="faq">Questions</h2>
+    <div class="sec-body faq">
+      <h3>Is the self-hosted version limited?</h3>
+      <p>No. It is the whole product under Apache-2.0: the screen, the feed format and the reference adapter. The cloud only adds hosting, history, alerts and team features.</p>
+      <h3>What is a feed event?</h3>
+      <p>One row your agents write to the feed: a lead sent, a reply, a call booked. The screen redraws from these every 5 seconds.</p>
+      <h3>What is the spend cap?</h3>
+      <p>On Pro and Team, metered events stop billing at your cap, which is on by default. Raise it or switch it off when you want to grow past it.</p>
+      <h3>When does the hosted cloud open?</h3>
+      <p>It opens to the waitlist first, in the order people joined. Until then, <a class="u" href="/docs#install">self-host it free</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <nav class="foot-nav" aria-label="Footer">
+    <a href="/docs"><span>[ ]</span><span>Docs</span></a>
+    <a href="/demo/"><span>[ ]</span><span>Demo</span></a>
+    <a href="/pricing"><span>[ ]</span><span>Pricing</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye"><span>[ ]</span><span>GitHub</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye/blob/main/LICENSE"><span>[ ]</span><span>License</span></a>
+    <a href="https://github.com/utopia-models/resource-kit"><span>[ ]</span><span>Resource kit</span></a>
+    <a href="/privacy"><span>[ ]</span><span>Privacy</span></a>
+  </nav>
+  <div class="foot-main"><div class="wordmark" aria-hidden="true">eagle eye</div></div>
+  <p class="copy-line">©2026 Utopia Models, Inc.</p>
+</footer>
+
+<script src="/site.js" defer></script>
+<script src="/pricing.js" defer></script>
+</body>
+</html>

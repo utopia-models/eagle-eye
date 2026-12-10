@@ -100,6 +100,78 @@ async function accountsData(env, ctx) {
   return res;
 }
 
+// WAITLIST (fleet#12801): the hosted-cloud waitlist on /pricing (Supabase's "join the waitlist" pattern). One SQLite-backed Durable
+// Object holds every signup: strongly consistent, so the public count is exact, and it needs no KV namespace or D1 database id
+// created before the deploy. It stores the email (lowercased), the plan picked and the time; the client IP is kept only as a
+// salted hash for the rate limit. Nothing is ever sent to anyone: no email, no webhook, no outbound call.
+//   GET  /api/waitlist           -> { count }
+//   POST /api/waitlist {email, plan, company?}  -> { ok, count, already }   (company is a honeypot: humans leave it empty)
+const PLANS = ['free', 'pro', 'team'];
+const EMAIL = /^[^\s@<>()",;:]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const PER_IP_PER_HOUR = 10;
+
+export class Waitlist {
+  constructor(state) {
+    this.sql = state.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS signups (email TEXT PRIMARY KEY, plan TEXT NOT NULL, at TEXT NOT NULL, ip TEXT)`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS signups_ip_at ON signups (ip, at)`);
+  }
+  count() { return this.sql.exec('SELECT COUNT(*) AS n FROM signups').one().n; }
+  async fetch(request) {
+    if (request.method === 'GET') return Response.json({ count: this.count() });
+    const { email, plan, ip } = await request.json();
+    if (this.sql.exec('SELECT 1 FROM signups WHERE email = ?', email).toArray().length) {
+      return Response.json({ ok: true, already: true, count: this.count() });
+    }
+    const since = new Date(Date.now() - 3600e3).toISOString();
+    if (this.sql.exec('SELECT COUNT(*) AS n FROM signups WHERE ip = ? AND at > ?', ip, since).one().n >= PER_IP_PER_HOUR) {
+      return Response.json({ ok: false, error: 'Too many signups from this network. Try again in an hour.' }, { status: 429 });
+    }
+    this.sql.exec('INSERT INTO signups (email, plan, at, ip) VALUES (?, ?, ?, ?)', email, plan, new Date().toISOString(), ip);
+    return Response.json({ ok: true, already: false, count: this.count() });
+  }
+}
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function waitlist(request, env) {
+  const noStore = { 'Cache-Control': 'no-store' };
+  if (!env.WAITLIST) return Response.json({ error: 'waitlist not configured' }, { status: 503, headers: noStore });
+  const stub = env.WAITLIST.get(env.WAITLIST.idFromName('hosted-cloud'));
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const r = await stub.fetch('https://waitlist/count');
+    return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', ...noStore } });
+  }
+  if (request.method !== 'POST') return Response.json({ error: 'method not allowed' }, { status: 405, headers: { Allow: 'GET, POST', ...noStore } });
+  const origin = request.headers.get('Origin');
+  let originHost = null;
+  try { originHost = origin ? new URL(origin).host : null; } catch (_) { originHost = 'invalid'; }
+  if (originHost && originHost !== new URL(request.url).host && !['eagleeye.sh', 'www.eagleeye.sh'].includes(originHost) && !/^localhost(:\d+)?$/.test(originHost)) {
+    return Response.json({ ok: false, error: 'cross-site post refused' }, { status: 403, headers: noStore });
+  }
+  let body = {};
+  const type = request.headers.get('Content-Type') || '';
+  try {
+    if (type.includes('application/json')) body = await request.json();
+    else body = Object.fromEntries(await request.formData());
+  } catch (_) { return Response.json({ ok: false, error: 'unreadable form' }, { status: 400, headers: noStore }); }
+  const email = String(body.email || '').trim().toLowerCase();
+  const plan = PLANS.includes(String(body.plan || '').toLowerCase()) ? String(body.plan).toLowerCase() : 'pro';
+  if (String(body.company || '').trim()) {   // honeypot filled: answer like a success, store nothing
+    const r = await (await stub.fetch('https://waitlist/count')).json();
+    return Response.json({ ok: true, already: false, count: r.count }, { headers: noStore });
+  }
+  if (email.length > 254 || !EMAIL.test(email)) {
+    return Response.json({ ok: false, error: 'That does not look like an email address.' }, { status: 400, headers: noStore });
+  }
+  const ip = await sha256(`eagleeye-waitlist:${request.headers.get('CF-Connecting-IP') || ''}`);
+  const r = await stub.fetch('https://waitlist/add', { method: 'POST', body: JSON.stringify({ email, plan, ip }) });
+  return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', ...noStore } });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -115,6 +187,7 @@ export default {
     // (CHANGELOG.md). The old paths are matched with or without a trailing slash or .html, and keep the query string.
     const moved = OLD_PATHS[pathname.replace(/\/$/, '').replace(/\.html$/, '')];
     if (moved) return Response.redirect(`https://eagleeye.sh${moved}${url.search}`, 301);
+    if (pathname === '/api/waitlist') return withHeaders(await waitlist(request, env), pathname);
     if (pathname === '/leads/data.json') return withHeaders(await leadsData(url, env, ctx), pathname);
     if (pathname === '/accounts/data.json') return withHeaders(await accountsData(env, ctx), pathname);
     if (pathname === '/install' || pathname === '/install.sh') {
