@@ -21,7 +21,7 @@
   <a class="logo" href="/" aria-label="Eagle Eye home"><img src="/assets/logo-eagle.svg" alt="" width="25" height="25"></a>
   <nav aria-label="Docs" id="nav">
     <a href="#install"><span>[1]</span><span>Install</span></a>
-    <a href="#lanes"><span>[2]</span><span>Hunts and roosts</span></a>
+    <a href="#lanes"><span>[2]</span><span>Leads and accounts</span></a>
     <a href="#adapters"><span>[3]</span><span>Plug in your agents</span></a>
     <a href="#feed"><span>[4]</span><span>Feed format</span></a>
     <a href="#config"><span>[5]</span><span>config.js</span></a>
@@ -64,14 +64,14 @@ python3 -m http.server 8000      # or: npx serve .
   </section>
 
   <section class="sec" aria-labelledby="lanes">
-    <h2 id="lanes">Hunts and roosts</h2>
+    <h2 id="lanes">Leads and accounts</h2>
     <div class="sec-body">
       <p class="sec-lead">Each agent gets a lane on the eye. What it sent out sits on the outer ring; what came back sits on the inner ring.</p>
       <ul class="dots">
-        <li><strong>Hunts</strong> (ring 0): applications, proposals, cold email, posts. Each hunt shows what was sent and what was answered.</li>
-        <li><strong>Roosts</strong> (ring 1): replies, clients, your network. Each roost shows its rows.</li>
+        <li><strong>Leads</strong> (ring 0): applications, proposals, cold email, posts. Each lead shows what was sent and what was answered.</li>
+        <li><strong>Accounts</strong> (ring 1): replies, clients, your network. Each account shows its rows.</li>
       </ul>
-      <p>It fits whatever screen it is on, with no scroll bar: a phone, a laptop, a 1080p wall, an ultrawide, or half of a desk. At every size hunts and roosts sit side by side on top, and the eye takes the room below them.</p>
+      <p>It fits whatever screen it is on, with no scroll bar: a phone, a laptop, a 1080p wall, an ultrawide, or half of a desk. At every size leads and accounts sit side by side on top, and the eye takes the room below them.</p>
       <img src="/assets/architecture.svg" alt="Agents feed adapters, adapters write a JSON feed, Eagle Eye draws it" width="900" height="220" loading="lazy">
     </div>
   </section>
@@ -104,7 +104,7 @@ python3 adapters/csv_feed.py --self-test</code></pre>
   "updated": "2026-11-15T09:00:00Z",          // when your adapter measured it
   // funnel totals: every key named in config.js `stages` and `key4`
   "applied": 214, "replied": 31, "interviews": 7, "offers": 2,
-  "hunts": {                                   // one entry per ring-0 lane, keyed by `hk`
+  "leads": {                                   // one entry per ring-0 lane, keyed by `lk`
     "job_boards": {
       "sent": 214,                             // what you sent out (outer ring)
       "answered": 31,                          // what came back (inner ring)
@@ -114,9 +114,9 @@ python3 adapters/csv_feed.py --self-test</code></pre>
       "last_action": {"ts": "2026-11-15T08:41:00Z", "event": "applied"}
     }
   },
-  "roosts": {                                  // one entry per ring-1 lane, keyed by `rk`
+  "accounts": {                                  // one entry per ring-1 lane, keyed by `ak`
     "clients": {
-      "rows": [{"name": "Northwind Labs", "hunt": "referrals",
+      "rows": [{"name": "Northwind Labs", "lead": "referrals",
                 "stage": "contract", "contracts": 1, "paid": "$4,800"}],
       "reason": "..."                          // shown when rows is empty
     }
@@ -136,13 +136,13 @@ python3 adapters/csv_feed.py --self-test</code></pre>
       <p class="sec-lead">Everything in <code>config.js</code> is optional except a feed and at least one lane.</p>
       <pre><code>window.EAGLE_EYE = {
   feed: 'demo/data.json',   // any URL that returns the feed JSON
-  // ring 0 = a hunt, read from feed.hunts[hk]
-  // ring 1 = a roost, read from feed.roosts[rk].rows
+  // ring 0 = a lead, read from feed.leads[lk]
+  // ring 1 = an account, read from feed.accounts[ak].rows
   // w = the lane's share of its ring
   pipes: [
-    {id:'job-boards', ring:0, hk:'job_boards', name:'Job boards', w:3},
-    {id:'cold-email', ring:0, hk:'cold_email', name:'Cold email', w:2},
-    {id:'clients',    ring:1, rk:'clients',    name:'Clients',    w:1},
+    {id:'job-boards', ring:0, lk:'job_boards', name:'Job boards', w:3},
+    {id:'cold-email', ring:0, lk:'cold_email', name:'Cold email', w:2},
+    {id:'clients',    ring:1, ak:'clients',    name:'Clients',    w:1},
   ],
 };</code></pre>
       <p>The full file, with funnel stages and per-lane links: <a class="u" href="https://github.com/utopia-models/eagle-eye/blob/main/config.js">config.js on GitHub</a>.</p>

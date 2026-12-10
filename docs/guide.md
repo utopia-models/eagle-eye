@@ -1,6 +1,6 @@
 # Eagle Eye: guide
 
-**Promise:** the open-source networking machine: the open alternative to Apollo and Clay, designed for AI agents. Every hunt (Upwork, founder, job, funding) in one list.
+**Promise:** the open-source networking machine: the open alternative to Apollo and Clay, designed for AI agents. Every lead (Upwork, founder, job, funding) in one list.
 
 Video: "See every agent: Eagle Eye in 100 Seconds" on the [PharaohLive channel](https://www.youtube.com/@pharaohlivetv).
 
@@ -15,7 +15,7 @@ dependencies, no account.
 
 ## How it works
 
-The outer ring is **hunts**: what you send (applications, proposals, cold email, posts). The inner ring is **roosts**:
+The outer ring is **leads**: what you send (applications, proposals, cold email, posts). The inner ring is **accounts**:
 what came back (replies, clients, your network). Eagle Eye reads one JSON feed and redraws every 5 seconds, on a phone,
 a laptop or a wall.
 
