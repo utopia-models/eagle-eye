@@ -2,8 +2,8 @@
 
 ![Eagle Eye drawing the demo feed](docs/eagle-eye.gif)
 
-The open alternative to Apollo and Clay, designed for AI agents. What you send out sits on the outer ring (**hunts**:
-applications, proposals, cold email, posts); what came back sits on the inner ring (**roosts**: replies, clients, your
+The open alternative to Apollo and Clay, designed for AI agents. What you send out sits on the outer ring (**leads**:
+applications, proposals, cold email, posts); what came back sits on the inner ring (**accounts**: replies, clients, your
 network). It reads one JSON feed and redraws every 5 seconds, on a phone, a laptop or a wall.
 
 **Guide:** [docs/guide.md](docs/guide.md) · **Video:** [Eagle Eye in 100 Seconds](https://www.youtube.com/@pharaohlivetv) · **Docs:** [eagleeye.sh/docs](https://eagleeye.sh/docs) · **Live demo:** [eagleeye.sh/demo](https://eagleeye.sh/demo/)
@@ -49,6 +49,8 @@ Anything that can write JSON or a CSV: Claude Code agents, a CRM export, an ATS 
 Utopia Models, on its own fleet of Claude Code agents: every application, proposal and reply the fleet makes shows here.
 
 ## What's new
+
+[v0.2.0](CHANGELOG.md): **Hunts are now Leads, Roosts are now Accounts.** Old feeds keep working for this release and the old pages redirect. See the [changelog](CHANGELOG.md) for what moved.
 
 [v0.1.0](https://github.com/utopia-models/eagle-eye/releases): first public release. People as one list with a lifecycle, Roosts and Clients as filtered views, and an opportunities table.
 

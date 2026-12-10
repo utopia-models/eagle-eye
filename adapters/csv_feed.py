@@ -40,10 +40,10 @@ def feed(rows):
         a["seen"].add(r["status"].strip().lower())
         a["ts"], a["last"] = r["ts"].strip(), r["status"].strip().lower()
     out = {s: 0 for s in STAGES.values()}
-    hunts = {}
+    leads = {}
     for (lane, _, _), a in apps.items():
         got = reached(a["seen"])
-        h = hunts.setdefault(lane, {"sent": 0, "answered": 0, "status": "live", "source": "csv ledger", "_ts": ""})
+        h = leads.setdefault(lane, {"sent": 0, "answered": 0, "status": "live", "source": "csv ledger", "_ts": ""})
         h["sent"] += "applied" in got
         h["answered"] += "replied" in got
         for s in got:
@@ -51,10 +51,10 @@ def feed(rows):
                 out[STAGES[s]] += 1
         if a["ts"] > h["_ts"]:
             h["_ts"], h["last_action"] = a["ts"], {"ts": a["ts"].replace(" ", "T") + ":00Z", "event": a["last"]}
-    for h in hunts.values():
+    for h in leads.values():
         h.pop("_ts")
-    out["hunts"] = hunts
-    out["roosts"] = {}
+    out["leads"] = leads
+    out["accounts"] = {}
     out["updated"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return out
 
@@ -65,9 +65,9 @@ def self_test():
         "2026-11-01 10:00,job_boards,B,eng,applied", "2026-11-02 10:00,job_boards,B,eng,rejected",
         "2026-11-01 10:00,referrals,C,eng,found"]]
     f = feed(rows)
-    jb = f["hunts"]["job_boards"]
+    jb = f["leads"]["job_boards"]
     want = [(jb["sent"], 2), (jb["answered"], 2), (f["interviews"], 1), (f["applied"], 2),
-            (f["hunts"]["referrals"]["sent"], 0), (jb["last_action"]["event"], "interview")]
+            (f["leads"]["referrals"]["sent"], 0), (jb["last_action"]["event"], "interview")]
     bad = [(g, w) for g, w in want if g != w]
     print("self-test", "PASS" if not bad else f"FAIL {bad}")
     return 1 if bad else 0
