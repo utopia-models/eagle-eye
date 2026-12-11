@@ -24,4 +24,4 @@ Real operators' playbooks that Eagle Eye Systems copy from and cite.
 **One copy.** A consumer outside this repo reads the kit from a checkout pinned to a commit and points `EE_KIT` at its
 `library/` folder.
 
-**Agency playbook:** LLM-augmented agency playbook built from course notes. See `writeups/fazio.md`.
+**Agency playbook:** LLM-augmented course transcripts, not the exact course; kept in the kit, never stripped. See `writeups/fazio.md`.

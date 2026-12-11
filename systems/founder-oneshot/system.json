@@ -19,7 +19,7 @@
         ]
       },
       "fazio": {
-        "when": "the user says run it like Fazio: his method, the LLM-augmented agency playbook built from the course notes",
+        "when": "the user says run it like Fazio: his method, the LLM-augmented course transcripts (not the exact course)",
         "cites": [
           "kit:writeups/fazio",
           "lib:playbooks/founder-oneshot"
