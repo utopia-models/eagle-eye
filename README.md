@@ -14,6 +14,15 @@ network). It reads one JSON feed and redraws every 5 seconds, on a phone, a lapt
 curl -fsSL eagleeye.sh/install | sh      # downloads into ./eagle-eye and serves the demo on http://localhost:8000
 ```
 
+### The whole suite
+
+```bash
+curl -fsSL eagleeye.sh/install | EAGLE_EYE_SUITE=1 sh   # Eagle Eye, plus ../vizier and ../agent-eagle beside it
+```
+
+[Vizier](https://github.com/utopia-models/vizier) is the teleprompter and call screen an agent drives over HTTP or MCP;
+[Agent Eagle](https://github.com/utopia-models/agent-eagle) is the recording-desk agent's tools. They go together with Eagle Eye.
+
 ## Why
 
 - **No build, no dependencies, no account.** A static page and one JSON feed; `python3 -m http.server` serves it.
