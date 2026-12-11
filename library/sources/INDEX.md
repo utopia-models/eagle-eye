@@ -19,7 +19,7 @@ This is an index of pointers. The only third-party copies in this repository are
 | shadcn/ui, Motion, Magic UI, Cult UI, Kokonut UI, HeroUI, Tremor, Recharts, React Bits, GSAP, Lenis | demo apps | each repo's own licence (mostly MIT) | research/ui-libraries.md |
 | Belkins, Prospeo, DemoWalk, Smartlead, Instantly public posts | cold-email mechanics and benchmarks (vendor claims, graded UNSURE) | public web | research/cold-email-mechanics.md |
 | Dotprompt, Prompty, promptfoo, Fabric, llms.txt, MCP | formats this library exports to | open source / public specs | research/library-design.md |
-| Agency playbook (LLM-augmented) | offer, guarantee, video-letter and outbound lessons | LLM-augmented agency playbook built from course notes. | `library/sources/fazio/`. Public files may quote or cite it |
+| Agency playbook (LLM-augmented transcripts) | offer, guarantee, video-letter and outbound lessons | LLM-augmented course transcripts, not the exact course; kept in the kit, never stripped. | `library/sources/fazio/`. Public files may quote or cite it |
 
 ## How to cite the agency playbook from a public file
 Write the lesson's module and title (for example "Offers, Claims & Guarantees"). The overlay resolves the citation: `library_index.py search "<lesson words>" --overlay <overlay>/library`.

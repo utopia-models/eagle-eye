@@ -18,7 +18,7 @@ A knowledge base any person or any LLM can read: playbooks, meta prompts, templa
 | `research/` | dated reports with sources | `ui-libraries.md`, `upwork-contract-terms.md` |
 | `copy-rules/` | checks as data (YAML) read by `copy_lint.py` | `letter-caveats.yaml` |
 | `kit/` | operators' playbooks that `systems/` copy from and cite: our write-ups, MIT packs | `kit/README.md` |
-| `sources/` | an index of external sources; the agency playbook (LLM-augmented agency playbook built from course notes) | `INDEX.md` |
+| `sources/` | an index of external sources; the agency playbook (LLM-augmented course transcripts, not the exact course; kept in the kit, never stripped) | `INDEX.md` |
 
 ## Use it
 ```
@@ -46,7 +46,7 @@ license: Apache-2.0
 Variables are `{{name}}`. Exporters can turn `prompts/` into Dotprompt, Prompty or promptfoo files; no vendor format is canonical.
 
 ## Private overlay
-The private repo `a private overlay repo` holds `library/` with the same schema. A file at the same path overrides the public one; `library/sources/fazio/` holds the agency playbook. LLM-augmented agency playbook built from course notes. Agents search both.
+The private repo `a private overlay repo` holds `library/` with the same schema. A file at the same path overrides the public one; `library/sources/fazio/` holds the agency playbook. LLM-augmented course transcripts, not the exact course; kept in the kit, never stripped. Agents search both.
 
 ## Licence
 Apache-2.0, text and code. The MIT packs in `kit/hormozi-mit/` keep their own licences. Other third-party material is cited in `sources/INDEX.md` or a write-up, never copied.

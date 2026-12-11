@@ -13,7 +13,7 @@ Our own write-up, in our words, of five free videos on his YouTube channel
 below links to the place in the video. Every number is his own claim and we have not verified it. Not affiliated with
 or endorsed by Daniel Fazio or Client Ascension.
 
-**Agency playbook:** LLM-augmented agency playbook built from course notes.
+**Agency playbook:** LLM-augmented course transcripts, not the exact course; kept in the kit, never stripped.
 
 ## 1. The offer a stranger will buy
 - A buyer who already follows you will accept a vague offer; a stranger will not. Without an audience you need a
