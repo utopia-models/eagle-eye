@@ -32,6 +32,7 @@ import { join } from "node:path";
 import { existsSync } from "node:fs";
 import { OWNER } from "./owner.ts";
 import { deploy } from "./deploy.ts";
+import { publicKit } from "./kit.ts";
 import { auth, signedInEmail } from "./auth.ts";
 /** fleet#9128: finished VSLs published to Eagle Eye (one <slug>.mp4 each; oneshot/video_publish.py writes here). */
 export const VSL_DIR = process.env.EAGLE_VSL_DIR || "/var/lib/eagle-vsl";
@@ -195,7 +196,16 @@ export function buildApp() {
     await recorderWs(c);
     return passOn(c, uiLocal() + "/api/resume/pdf/" + h + ".pdf");
   });
-  for (const p of UI_ONLY) app.get(p, async c => { await recorderWs(c); return passOn(c, uiLocal() + p + new URL(c.req.url).search); });
+  for (const p of UI_ONLY.filter(p => p !== "/api/kit")) app.get(p, async c => { await recorderWs(c); return passOn(c, uiLocal() + p + new URL(c.req.url).search); });
+  // UTO-13260 (ask 6081): the resource kit is public (utopia-models/resource-kit, Apache-2.0) and given to roosts as free value: no workspace is gated out of Playbooks.
+  // The owner gets the kit with the hunts and roosts that used each entry; any other workspace gets the same entries with the usage stripped (that is the owner's own data).
+  app.get("/api/kit", async c => {
+    const { ws } = await readWorkspace(c);
+    const owner = (await slugOf(ws)) === OWNER;
+    const r = await passOn(c, uiLocal() + "/api/kit" + new URL(c.req.url).search);
+    if (owner || r.status !== 200) return r;
+    return c.json(publicKit(await r.json()));
+  });
   app.post("/api/calls/action", async c => {
     const key = await recorderWs(c);
     if (key) need(key, "huntItems", "write");
