@@ -2,37 +2,29 @@
    Measurements read off opencode.ai at 1440 px and 390 px: left rail 290 px, main padding 82/24/0/16, hero h1 mono
    57.9/60.8 at -0.03em, lead 18/25.2, sections 72 px rule + 72 px pad on a 303.5 | 790.9 grid with a 16 px gap. */
 
-:root {
-  --bg: #fbfbfb;
-  --text: #161616;
-  --muted: #6b6b6b;
-  --body: #5c5c5c;
-  --faint: rgba(22, 22, 22, .3);
-  --rule: #e5e5e5;
-  --tile: #e5e5e5;
-  --btn: #161616;
-  --btn-text: #ffffff;
-  --btn2: #eeeeee;
-  --btn2-text: #161616;
-  --card: #161616;
-  --card-text: #fafafa;
-  --card-muted: #a3a3a3;
-  --row-hover: #f2f2f2;
+:root, :root[data-theme="light"], :root[data-theme="dark"] {
+  /* kit tokens (https://brand.utopiamodels.ai/v1/tokens.css, loaded before this sheet): the gold sand look on the kit ground */
+  --gold: var(--uto-color-sand-gold, #d4af37);
+  --gold-lit: var(--uto-color-sand-lit, #f0d28a);
+  --gold-spark: var(--uto-color-sand-spark, #fff4d6);
+  --bg: #0a0907;
+  --text: #f6f1e7;
+  --muted: #a39a86;
+  --body: #bdb4a0;
+  --faint: rgba(246, 241, 231, .3);
+  --rule: rgba(212, 175, 55, .22);
+  --tile: rgba(212, 175, 55, .22);
+  --btn: var(--gold);
+  --btn-text: #0a0907;
+  --btn2: #1a1710;
+  --btn2-text: var(--gold-lit);
+  --card: #14110b;
+  --card-text: #f6f1e7;
+  --card-muted: #a39a86;
+  --row-hover: #14110b;
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0c0c0c; --text: #fafafa; --muted: #8f8f8f; --body: #a3a3a3; --faint: rgba(250, 250, 250, .3);
-    --rule: #2e2e2e; --tile: #2e2e2e; --btn: #fafafa; --btn-text: #0c0c0c; --btn2: #1f1f1f; --btn2-text: #fafafa;
-    --card: #161616; --card-text: #fafafa; --card-muted: #a3a3a3; --row-hover: #161616; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0c0c0c; --text: #fafafa; --muted: #8f8f8f; --body: #a3a3a3; --faint: rgba(250, 250, 250, .3);
-  --rule: #2e2e2e; --tile: #2e2e2e; --btn: #fafafa; --btn-text: #0c0c0c; --btn2: #1f1f1f; --btn2-text: #fafafa;
-  --card: #161616; --card-text: #fafafa; --card-muted: #a3a3a3; --row-hover: #161616; color-scheme: dark;
+  --sans: var(--uto-font-family-sans, Geist), 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -47,7 +39,7 @@ code, pre { font-family: var(--mono); }
 .skip { position: absolute; left: 8px; top: 8px; width: 1px; height: 1px; overflow: hidden; }
 .skip:focus { width: auto; height: auto; padding: 8px 12px; background: var(--btn); color: var(--btn-text); z-index: 10; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.u { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; color: var(--text); }
+.u { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; color: var(--gold-lit); }
 .u:hover { text-decoration-thickness: 2px; }
 
 /* ── left rail (opencode: header 290 wide, pad 25 16 0 21.7; nav rows 31 px, mono 15, muted) ── */
@@ -133,7 +125,7 @@ main, .foot-main { margin-left: 289.6px; padding: 82px 24px 0 16px; max-width: 1
 .band .kicker { font: 400 13px/18px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--card-muted); }
 .band h2 { margin-top: 12px; font-size: 28px; line-height: 32px; letter-spacing: -.01em; }
 .band p { margin-top: 16px; font: 400 18px/25.2px var(--sans); color: var(--card-muted); }
-.band .btn { margin-top: 24px; background: #fafafa; color: #0c0c0c; }
+.band .btn { margin-top: 24px; background: var(--gold); color: #0a0907; }
 .band .btns { margin-top: 24px; }
 .band .btns .btn { margin-top: 0; }
 .band .btn-2 { background: transparent; color: var(--card-text); box-shadow: inset 0 0 0 1px var(--card-muted); }
@@ -158,7 +150,7 @@ main, .foot-main { margin-left: 289.6px; padding: 82px 24px 0 16px; max-width: 1
 .doc code { font-size: 13px; background: var(--btn2); padding: 1px 5px; }
 .doc pre { margin: 0; padding: 14px 16px; border: 1px solid var(--rule); overflow-x: auto; font-size: 13px; line-height: 20px; color: var(--text); }
 .doc pre code { background: none; padding: 0; }
-.doc .sec-body img { border: 1px solid var(--rule); background: #0a0a09; }
+.doc .sec-body img { border: 1px solid var(--rule); background: #0a0907; }
 .doc .sec-body h3 { font-size: 15px; line-height: 24px; margin-top: 24px; color: var(--text); }
 
 /* ── phone (opencode at 390: top bar logo | GitHub + menu, 24 px gutters, one column, features as rows) ── */
@@ -280,7 +272,7 @@ button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
 .wl-form { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; }
 .wl-form input, .wl-form select { height: 36px; padding: 0 12px; border: 1px solid var(--card-muted); background: transparent; color: var(--card-text); font: 400 14px/20px var(--sans); border-radius: 0; }
 .wl-form input { flex: 1 1 220px; min-width: 0; }
-.wl-form select option { color: #0c0c0c; }
+.wl-form select option { color: #0a0907; }
 .wl-form .btn { margin-top: 0; }
 .wl-form .btn[disabled] { opacity: .5; cursor: default; }
 .wl-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
