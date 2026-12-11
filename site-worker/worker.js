@@ -105,7 +105,12 @@ async function accountsData(env, ctx) {
 // created before the deploy. It stores the email (lowercased), the plan picked and the time; the client IP is kept only as a
 // salted hash for the rate limit. Nothing is ever sent to anyone: no email, no webhook, no outbound call.
 //   GET  /api/waitlist           -> { count }
+//   GET  /api/waitlist/count     -> { count }   read-only public count feed for the front door (fleet#13461; CORS open, no-store)
 //   POST /api/waitlist {email, plan, company?}  -> { ok, count, already }   (company is a honeypot: humans leave it empty)
+//   GET    /api/waitlist/row?email=x  -> { row: {email, plan, at} | null }   operator readback, Bearer WAITLIST_ADMIN_TOKEN
+//   DELETE /api/waitlist/row?email=x  -> { deleted, count }                  operator delete (test rows), Bearer WAITLIST_ADMIN_TOKEN
+// The two /row routes answer 404 unless the worker secret WAITLIST_ADMIN_TOKEN is set (wrangler secret put WAITLIST_ADMIN_TOKEN
+// -c site-worker/wrangler.jsonc); the IP hash is never returned.
 const PLANS = ['free', 'pro', 'team'];
 const EMAIL = /^[^\s@<>()",;:]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const PER_IP_PER_HOUR = 10;
@@ -118,6 +123,16 @@ export class Waitlist {
   }
   count() { return this.sql.exec('SELECT COUNT(*) AS n FROM signups').one().n; }
   async fetch(request) {
+    const { pathname, searchParams } = new URL(request.url);
+    if (pathname === '/row') {
+      const email = searchParams.get('email') || '';
+      if (request.method === 'DELETE') {
+        const deleted = this.sql.exec('DELETE FROM signups WHERE email = ?', email).rowsWritten > 0;
+        return Response.json({ deleted, count: this.count() });
+      }
+      const rows = this.sql.exec('SELECT email, plan, at FROM signups WHERE email = ?', email).toArray();
+      return Response.json({ row: rows[0] || null, count: this.count() });
+    }
     if (request.method === 'GET') return Response.json({ count: this.count() });
     const { email, plan, ip } = await request.json();
     if (this.sql.exec('SELECT 1 FROM signups WHERE email = ?', email).toArray().length) {
@@ -137,10 +152,40 @@ async function sha256(text) {
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function waitlist(request, env) {
+// Constant-time enough for a bearer token: compare the SHA-256 of both sides, so length and prefix do not leak through timing.
+async function bearerOk(request, secret) {
+  const auth = request.headers.get('Authorization') || '';
+  if (!secret || !auth.startsWith('Bearer ')) return false;
+  const [a, b] = await Promise.all([sha256(auth.slice(7)), sha256(secret)]);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function waitlist(request, env, pathname) {
   const noStore = { 'Cache-Control': 'no-store' };
   if (!env.WAITLIST) return Response.json({ error: 'waitlist not configured' }, { status: 503, headers: noStore });
   const stub = env.WAITLIST.get(env.WAITLIST.idFromName('hosted-cloud'));
+  if (pathname === '/api/waitlist/count') {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS' };
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, ...noStore } });
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return Response.json({ error: 'method not allowed' }, { status: 405, headers: { Allow: 'GET, HEAD, OPTIONS', ...cors, ...noStore } });
+    }
+    const { count } = await (await stub.fetch('https://waitlist/count')).json();
+    return Response.json({ count, at: new Date().toISOString() }, { headers: { ...cors, ...noStore } });
+  }
+  if (pathname === '/api/waitlist/row') {
+    if (!env.WAITLIST_ADMIN_TOKEN) return new Response('Not found', { status: 404, headers: noStore });
+    if (!(await bearerOk(request, env.WAITLIST_ADMIN_TOKEN))) return Response.json({ error: 'unauthorized' }, { status: 401, headers: noStore });
+    if (request.method !== 'GET' && request.method !== 'DELETE') {
+      return Response.json({ error: 'method not allowed' }, { status: 405, headers: { Allow: 'GET, DELETE', ...noStore } });
+    }
+    const email = String(new URL(request.url).searchParams.get('email') || '').trim().toLowerCase();
+    if (!email) return Response.json({ error: 'email is required' }, { status: 400, headers: noStore });
+    const r = await stub.fetch(`https://waitlist/row?email=${encodeURIComponent(email)}`, { method: request.method });
+    return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', ...noStore } });
+  }
   if (request.method === 'GET' || request.method === 'HEAD') {
     const r = await stub.fetch('https://waitlist/count');
     return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', ...noStore } });
@@ -187,7 +232,9 @@ export default {
     // (CHANGELOG.md). The old paths are matched with or without a trailing slash or .html, and keep the query string.
     const moved = OLD_PATHS[pathname.replace(/\/$/, '').replace(/\.html$/, '')];
     if (moved) return Response.redirect(`https://eagleeye.sh${moved}${url.search}`, 301);
-    if (pathname === '/api/waitlist') return withHeaders(await waitlist(request, env), pathname);
+    if (pathname === '/api/waitlist' || pathname === '/api/waitlist/count' || pathname === '/api/waitlist/row') {
+      return withHeaders(await waitlist(request, env, pathname), pathname);
+    }
     if (pathname === '/leads/data.json') return withHeaders(await leadsData(url, env, ctx), pathname);
     if (pathname === '/accounts/data.json') return withHeaders(await accountsData(env, ctx), pathname);
     if (pathname === '/install' || pathname === '/install.sh') {
