@@ -14,6 +14,7 @@
 #   EAGLE_EYE_REF=main     branch or tag to install    (default: main)
 #   EAGLE_EYE_NO_SERVE=1   install only, do not start the server
 #   EAGLE_EYE_NO_RUN=1     do not run a System
+#   EAGLE_EYE_SUITE=1      also download Vizier and Agent Eagle next to it, as ../vizier and ../agent-eagle
 #   EAGLE_EYE_BASIS=name   ours, fazio, hormozi or max     (default: the AI picks)
 #
 # Licensed under the Apache License 2.0. Source: https://github.com/utopia-models/eagle-eye
@@ -58,6 +59,26 @@ main() {
   rm -rf "$tmp"
   trap - EXIT INT TERM
 
+  if [ -n "${EAGLE_EYE_SUITE:-}" ]; then
+    parent="$(dirname "$dir")"
+    for pair in vizier:vizier agent-eagle:agent-eagle; do
+      name="${pair%%:*}"; sub="${pair##*:}"; target="${parent}/${sub}"
+      if [ -e "$target" ] && [ -n "$(ls -A "$target" 2>/dev/null)" ]; then
+        say "Keeping ${target} (already there)"; continue
+      fi
+      say "Downloading utopia-models/${name} into ${target}"
+      stmp="$(mktemp -d 2>/dev/null || mktemp -d -t ee-suite)"
+      if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "https://codeload.github.com/utopia-models/${name}/tar.gz/main" -o "$stmp/s.tgz" || die "could not download ${name}"
+      else
+        wget -qO "$stmp/s.tgz" "https://codeload.github.com/utopia-models/${name}/tar.gz/main" || die "could not download ${name}"
+      fi
+      mkdir -p "$target"
+      tar -xzf "$stmp/s.tgz" -C "$target" --strip-components=1
+      rm -rf "$stmp"
+    done
+    say "Suite: Eagle Eye (${dir}), Vizier (${parent}/vizier: see its README to start the server), Agent Eagle (${parent}/agent-eagle: tools to read and adapt)."
+  fi
   say "Installed. The demo feed is ${dir}/demo/data.json; point 'feed' in ${dir}/config.js at your own."
   say "Feed format: https://github.com/${repo}/blob/main/docs/FEED.md"
 
