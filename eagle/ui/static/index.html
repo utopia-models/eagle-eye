@@ -146,6 +146,8 @@
 @media (prefers-reduced-motion:reduce){.hrow,.hrow:hover{transition:none;transform:none}.hrow.fresh::after,.hrow.fresh::before,.dot-live{animation:none}.vsl .seg i.on::after{animation:none}}
 @media (max-width:1100px){.hrow{grid-template-columns:170px 32px minmax(0,1fr) auto;column-gap:10px;padding:10px 16px}.hide-md{display:none!important}}
 @media (max-width:760px){.hrow{grid-template-columns:1fr;row-gap:8px}.hrow .logo{display:none}}
+@media (max-width:760px){.hrow{position:relative}.hrow [data-jid4]{position:absolute;top:10px;right:16px;font:700 .95rem ui-monospace,monospace;border:1px solid var(--line,#444);border-radius:6px;padding:1px 7px}.hrow [data-jobtag]{display:none}}
+[data-jid4]{display:none}@media (max-width:760px){[data-jid4]{display:inline-block}}
 /* Eagle health strip (fleet#2097): one dot per SLO target, green = on target, red = missed; under the search + Filter row, hunts tab only */
 body:not([data-view=hunts]) #autoclaim,body[data-kind=cold_apps] #autoclaim,body[data-kind=playbooks] #autoclaim,body:has(#page:not([hidden])) #autoclaim{display:none}
 html.review #autoclaim,html.review #slo,html.review #speed,html.review #goals,html.review #weekly{display:none!important}   /* /review/: the plain list of Ready hunts; Auto-claim lives only at the top of the hunt list */
@@ -292,6 +294,8 @@ const tlHTML = r => {
 const strongChip = r => r.job_tag && STRONG.has(String(r.job_tag)) ? `<span class="pill ok" data-strong-fit title="In Eagle Eye's /record ranking: budget x fit x recency, top 10">Strong fit</span>` : "";
 // UTO-8109 WARM: 2 separate demo opens OR a reply (the hunt row's warm = {at, why, opens}); a warm hunt is queued for Tyler's personal video in Vizier
 const warmChip = r => r.warm ? `<span class="pill ok" data-warm title="Warm ${r.warm.why === "reply" ? "(replied)" : "(" + esc(r.warm.opens) + " demo opens)"} ${esc(exact(r.warm.at))}: queued for Tyler's personal video">Warm</span>` : "";
+// UTO-11776 (Tyler ask 8451): last 4 of the job id pinned top right of every row on phone width. Sources in order: job_tag, job_id, the posting URL's ~0 id, ident.job_id; else the last 4 of the hunt id so no row is blank.
+const jid4 = r => { const c = [r.job_tag, r.job_id, ((String(r.url || r.posting_url || "").match(/~0?([0-9a-f]{6,})/i) || [])[1]), r.ident && r.ident.job_id, r.id].find(v => v != null && String(v).replace(/[^0-9a-z]/gi, "").length >= 4); return c == null ? "" : `<span data-jid4 title="Job id ends ${esc(String(c).slice(-4))}">${esc(String(c).replace(/[^0-9a-z]/gi, "").slice(-4))}</span>`; };
 const jobTag = r => r.job_tag ? `<span class="meta" data-jobtag title="Upwork job id ends ${esc(r.job_tag)}" style="font:700 .95rem ui-monospace,monospace;border:1px solid var(--line,#444);border-radius:6px;padding:1px 7px">${esc(r.job_tag)}</span>` : "";
 // JOB-5MIN: how long the job took to reach the hunt and to start building, on the row. Only a live-polled row
 // (details.poller) has both; Upwork's posted time is unknown (alert mail), and the label says so.
@@ -427,7 +431,7 @@ function outcomeHTML(r) {
 }
 function rowHTML(r, view) {
   const line1Meta = [r.location, r.roleClass, r.kind, r.type === "client" || r.type === "warm_prospect" || r.type === "network" ? r.stage : null].filter(Boolean).map(esc).join(" · ");
-  return `<div data-row="${r.id}" class="hrow ${isFresh(r) ? "fresh" : ""}${r.review?.status === "ready" ? " is-ready" : r.review?.status === "stopped" ? " is-stopped" : ""}">
+  return `<div data-row="${r.id}" class="hrow ${isFresh(r) ? "fresh" : ""}${r.review?.status === "ready" ? " is-ready" : r.review?.status === "stopped" ? " is-stopped" : ""}">${jid4(r)}
     <div class="flex min-w-0 flex-col items-start gap-1.5"><div class="flex flex-wrap items-center gap-1.5">${badge(r)}${jobTag(r)}${strongChip(r)}${warmChip(r)}${stChip(r)}</div>${(r.subs && r.subs.length) || r.closed ? `<div class="flex flex-wrap gap-1">${subs(r)}</div>` : ""}</div>
     ${logo(r)}
     <div class="flex min-w-0 flex-col gap-1.5">
