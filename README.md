@@ -6,7 +6,7 @@ The open alternative to Apollo and Clay, designed for AI agents. What you send o
 applications, proposals, cold email, posts); what came back sits on the inner ring (**accounts**: replies, clients, your
 network). It reads one JSON feed and redraws every 5 seconds, on a phone, a laptop or a wall.
 
-**Guide:** [docs/guide.md](docs/guide.md) · **Video:** [Eagle Eye in 100 Seconds](https://www.youtube.com/@pharaohlivetv) · **Docs:** [eagleeye.sh/docs](https://eagleeye.sh/docs) · **Live demo:** [eagleeye.sh/demo](https://eagleeye.sh/demo/)
+**Guide:** [docs/guide.md](docs/guide.md) · **Video:** [Eagle Eye in 100 Seconds, Utopia Models channel](https://www.youtube.com/@pharaohlivetv) · **Docs:** [eagleeye.sh/docs](https://eagleeye.sh/docs) · **Live demo:** [eagleeye.sh/demo](https://eagleeye.sh/demo/)
 
 ## Quick start
 
