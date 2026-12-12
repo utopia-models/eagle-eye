@@ -1,4 +1,4 @@
-# Eagle Eye: the #1 open-source networking machine
+# Eagle Eye: open-source Leads and Accounts CRM
 
 ![Eagle Eye drawing the demo feed](docs/eagle-eye.gif)
 

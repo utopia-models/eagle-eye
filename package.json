@@ -2,7 +2,7 @@
   "name": "eagle-eye",
   "version": "0.2.0",
   "private": false,
-  "description": "The #1 open-source networking machine. The open alternative to Apollo and Clay, designed for AI agents.",
+  "description": "Leads and Accounts in one list your team and your AI agents can write to. Open source.",
   "license": "Apache-2.0",
   "scripts": {
     "start": "python3 -m http.server 8000",
