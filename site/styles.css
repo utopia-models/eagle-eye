@@ -288,3 +288,32 @@ button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
   .plan .for { min-height: 0; }
   .cmp { font-size: 13px; }
 }
+
+/* /start (UTO-15583): three numbered steps, the plan grid's rules and tokens; no new colours */
+#st-pay[hidden] { display: none; }
+.start-form { margin-top: 56px; max-width: 1110px; border: 1px solid var(--rule); }
+.step { display: grid; grid-template-columns: 72px minmax(0, 1fr); padding: 28px 24px 32px; }
+.step + .step { border-top: 1px solid var(--rule); }
+.step-n { font: 400 13px/22px var(--mono); color: var(--muted); }
+.step h2 { font-size: 17px; line-height: 22.1px; }
+.step .sec-lead { margin-top: 8px; }
+.kinds { margin-top: 20px; border: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kind { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--rule); cursor: pointer; }
+.kind:hover { background: var(--row-hover); }
+.kind input { margin-top: 4px; accent-color: var(--gold); flex: none; }
+.kind b { display: block; font-weight: 500; font-size: 15px; line-height: 22px; }
+.kind small { display: block; color: var(--muted); font-size: 14px; line-height: 20px; }
+.kind:has(input:checked) { border-color: var(--text); }
+.st-row { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+.st-row input, .st-row select { height: 36px; padding: 0 12px; border: 1px solid var(--rule); background: transparent; color: var(--text); font: 400 14px/20px var(--sans); border-radius: 0; }
+.st-row input { flex: 1 1 220px; min-width: 0; }
+.st-row select option { color: #0a0907; }
+.st-row .btn[disabled] { opacity: .5; cursor: default; }
+.st-row .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.st-msg { margin-top: 12px; min-height: 22px; font-size: 15px; line-height: 22px; color: var(--body); }
+@media (max-width: 900px) {
+  .start-form { margin-top: 40px; }
+  .step { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 24px 16px 28px; }
+  .kinds { grid-template-columns: minmax(0, 1fr); }
+}
+.st-more { margin-top: 24px; }
