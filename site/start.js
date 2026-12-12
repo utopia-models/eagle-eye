@@ -20,6 +20,20 @@
     return u.href;
   };
   form.addEventListener('change', () => { call.href = callUrl(form.email.value.trim()); });
+  // UTO-15586 (Tyler ask 9927): "Buy leads" / "custom system" open the booking page with the picks on it; with an email filled in they
+  // first record the intent on the person's row (POST /api/waitlist intent=buy-leads|custom-system), so the call starts from it.
+  document.querySelectorAll('a[data-intent]').forEach((a) => a.addEventListener('click', (e) => {
+    const email = form.email.value.trim();
+    const u = new URL(a.href);
+    if (email) u.searchParams.set('email', email);
+    if (picked().length) u.searchParams.set('leads', picked().join(','));
+    if (!email || !form.email.checkValidity()) { a.href = u.href; return; }
+    e.preventDefault();
+    fetch('/api/waitlist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ email, plan: form.plan.value, product: 'eagle-eye', source: 'start', leads: picked(), intent: a.dataset.intent, company: form.company.value }),
+    }).catch(() => {}).finally(() => { location.href = u.href; });
+  }));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = form.email.value.trim();

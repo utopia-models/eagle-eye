@@ -108,7 +108,7 @@ async function accountsData(env, ctx) {
 // this same class (durable_objects script_name "eagleeye-site") and posts product=eagle-live from its own page, so one table holds both.
 //   GET  /api/waitlist[?product=]        -> { count }   (product defaults to eagle-eye, so the front-door count feed is unchanged)
 //   GET  /api/waitlist/count[?product=]  -> { count }   read-only public count feed for the front door (fleet#13461; CORS open, no-store)
-//   POST /api/waitlist {email, product?, plan?, source?, leads?, company?}  -> { ok, count, already }   (company is a honeypot: humans leave it empty)
+//   POST /api/waitlist {email, product?, plan?, source?, leads?, intent?, company?}  -> { ok, count, already }   (company is a honeypot: humans leave it empty)
 //   GET    /api/waitlist/row?email=x[&product=]  -> { row: {email, product, plan, source, at} | null }   operator readback, Bearer WAITLIST_ADMIN_TOKEN
 //   DELETE /api/waitlist/row?email=x[&product=]  -> { deleted, count }                                    operator delete (test rows), Bearer WAITLIST_ADMIN_TOKEN
 // The two /row routes answer 404 unless the worker secret WAITLIST_ADMIN_TOKEN is set (wrangler secret put WAITLIST_ADMIN_TOKEN
@@ -128,6 +128,10 @@ const LEAD_KINDS = ['upwork', 'founder', 'cold_apps', 'investor', 'local', 'netw
 const leadsOf = v => [...new Set((Array.isArray(v) ? v : String(v || '').split(','))
   .map(k => String(k).trim().toLowerCase()).filter(k => LEAD_KINDS.includes(k)))].join(',');
 const CALL_URL = 'https://utopiamodels.ai/call?c=eagle-eye';
+// INTENT (UTO-15586, Tyler ask 9927: "they can also contact us to buy leads and to build out systems ... custom systems for them"):
+// what the person wants from Utopia, stored on the row: self-serve (the pre-built app), buy-leads, custom-system. Unknown -> self-serve.
+const INTENTS = ['self-serve', 'buy-leads', 'custom-system'];
+const intentOf = v => (INTENTS.includes(String(v || '').toLowerCase()) ? String(v).toLowerCase() : 'self-serve');
 const CHECKOUT = /^https:\/\/(buy|checkout)\.stripe\.com\/[A-Za-z0-9_\/-]+$/;
 const productOf = v => (PRODUCTS.includes(String(v || '').toLowerCase()) ? String(v).toLowerCase() : DEFAULT_PRODUCT);
 
@@ -147,6 +151,10 @@ export class Waitlist {
     if (!this.sql.exec('PRAGMA table_info(signups)').toArray().some(r => r.name === 'leads')) {
       this.sql.exec(`ALTER TABLE signups ADD COLUMN leads TEXT NOT NULL DEFAULT ''`);
     }
+    // v4 (UTO-15586): intent. Additive and idempotent like v3.
+    if (!this.sql.exec('PRAGMA table_info(signups)').toArray().some(r => r.name === 'intent')) {
+      this.sql.exec(`ALTER TABLE signups ADD COLUMN intent TEXT NOT NULL DEFAULT 'self-serve'`);
+    }
   }
   create() {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS signups (email TEXT NOT NULL, product TEXT NOT NULL DEFAULT 'eagle-eye', plan TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'site', at TEXT NOT NULL, ip TEXT, PRIMARY KEY (email, product))`);
@@ -162,7 +170,7 @@ export class Waitlist {
         const deleted = this.sql.exec('DELETE FROM signups WHERE email = ? AND product = ?', email, product).rowsWritten > 0;
         return Response.json({ deleted, count: this.count(product) });
       }
-      const rows = this.sql.exec('SELECT email, product, plan, source, leads, at FROM signups WHERE email = ? AND product = ?', email, product).toArray();
+      const rows = this.sql.exec('SELECT email, product, plan, source, leads, intent, at FROM signups WHERE email = ? AND product = ?', email, product).toArray();
       return Response.json({ row: rows[0] || null, count: this.count(product) });
     }
     if (request.method === 'GET') return Response.json({ count: this.count(product) });
@@ -172,18 +180,19 @@ export class Waitlist {
     const prod = productOf(body.product);
     const plan = PLANS.includes(String(body.plan || '').toLowerCase()) ? String(body.plan).toLowerCase() : 'pro';
     const source = SOURCE.test(String(body.source || '').toLowerCase()) ? String(body.source).toLowerCase() : 'site';
-    const leads = leadsOf(body.leads);
+    const leads = leadsOf(body.leads), intent = intentOf(body.intent);
     if (email.length > 254 || !EMAIL.test(email)) return Response.json({ ok: false, error: 'That does not look like an email address.' }, { status: 400 });
     if (this.sql.exec('SELECT 1 FROM signups WHERE email = ? AND product = ?', email, prod).toArray().length) {
       // a person coming back through /start updates the plan and lead kinds they picked; a bare waitlist re-join changes nothing
       if (leads) this.sql.exec('UPDATE signups SET plan = ?, leads = ?, source = ? WHERE email = ? AND product = ?', plan, leads, source, email, prod);
+      if (body.intent) this.sql.exec('UPDATE signups SET intent = ? WHERE email = ? AND product = ?', intent, email, prod);
       return Response.json({ ok: true, already: true, count: this.count(prod) });
     }
     const since = new Date(Date.now() - 3600e3).toISOString();
     if (this.sql.exec('SELECT COUNT(*) AS n FROM signups WHERE ip = ? AND at > ?', ip, since).one().n >= PER_IP_PER_HOUR) {
       return Response.json({ ok: false, error: 'Too many signups from this network. Try again in an hour.' }, { status: 429 });
     }
-    this.sql.exec('INSERT INTO signups (email, product, plan, source, leads, at, ip) VALUES (?, ?, ?, ?, ?, ?, ?)', email, prod, plan, source, leads, new Date().toISOString(), ip);
+    this.sql.exec('INSERT INTO signups (email, product, plan, source, leads, intent, at, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', email, prod, plan, source, leads, intent, new Date().toISOString(), ip);
     return Response.json({ ok: true, already: false, count: this.count(prod) });
   }
 }
@@ -257,7 +266,8 @@ async function waitlist(request, env, pathname) {
   }
   const ip = await sha256(`eagleeye-waitlist:${request.headers.get('CF-Connecting-IP') || ''}`);
   const leads = leadsOf(body.leads);
-  const r = await stub.fetch('https://waitlist/add', { method: 'POST', body: JSON.stringify({ email, plan, ip, product, source, leads }) });
+  const intent = body.intent ? intentOf(body.intent) : '';   // '' = not given: a returning row keeps its intent
+  const r = await stub.fetch('https://waitlist/add', { method: 'POST', body: JSON.stringify({ email, plan, ip, product, source, leads, intent }) });
   return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', ...noStore } });
 }
 
