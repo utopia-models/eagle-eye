@@ -1,4 +1,4 @@
-// Eagle Eye: the open-source networking machine, every lead in one list. The eye in the middle, your leads (what you send out)
+// Eagle Eye: the open-source Leads and Accounts screen, every lead in one list. The eye in the middle, your leads (what you send out)
 // on the outer ring, your accounts (what comes back) on the inner ring, and the live lane's funnel in a card.
 // Copyright 2026 Utopia Models, Inc. Licensed under the Apache License 2.0 (see LICENSE).
 // Config: window.EAGLE_EYE = {feed, title, pipes, doors, stages, key4, liveLabel, hero:false, pipelines:false}
