@@ -20,7 +20,7 @@ Decisions this answers (Tyler 12-07): one codebase; research to upgrade the stac
 | Capacitor/PWA only | yes | install-as-app | yes | yes | not a real desktop app: no tray, no global hotkey |
 
 **Recommendation: Vite + React + TypeScript SPA, wrapped by Tauri 2 for desktop; mobile stays a PWA until a user needs the stores.**
-Why: Eagle Eye's screens are dense tables (Hunts, Roosts, Clients), which are web-native; the API is already Hono, so `hono/client` gives end-to-end types
+Why: Eagle Eye's screens are dense tables (Leads, Accounts, Clients), which are web-native; the API is already Hono, so `hono/client` gives end-to-end types
 for free; Tauri gives the desktop app Tyler prefers with one build of the same SPA. Expo/RN Web is the pick only if native phone apps become the first priority
 (Tyler said web only, so it is not). Revisit when a third user asks for the phone.
 Order: (1) web SPA on the Hono API, session via Better Auth cookie; (2) Tauri shell; (3) the same SPA in Tauri's webview for any user.
@@ -35,7 +35,7 @@ Order: (1) web SPA on the Hono API, session via Better Auth cookie; (2) Tauri sh
 ## 4. Desktop app spec (Tauri 2)
 **Who:** any user eventually; today Tyler and Osman. Each signs in once; the app holds a Better Auth session, so the tenant is decided by `workspace_members`, never by the client.
 **Shell:** Tauri 2, Windows first (Tyler's EAGLE laptop), then macOS, Linux. Auto-update through the Tauri updater, signed releases from CI.
-**Screens (same SPA):** Hunts, Roosts, Clients (owner only), Review queue, Settings (workspace, connected Google, LinkedIn import).
+**Screens (same SPA):** Leads, Accounts, Clients (owner only), Review queue, Settings (workspace, connected Google, LinkedIn import).
 **Native extras (the reason for a desktop app, not a tab):** system-tray badge with the count of replies waiting under 5 minutes; OS notification on a new reply; global hotkey to open the Roost for the next reply; deep link `eagle://hunt/<key>`; launch at login; offline read cache of the last feed.
 **Auth in the app:** the sign-in opens the system browser to `/api/auth/sign-in/social` (Google) and returns by deep link with the session token; stored in the OS keychain (Tauri `stronghold`/keyring plugin), sent as `Authorization: Bearer` (Better Auth bearer plugin).
 **Out of scope until a third user:** multi-tenant admin UI, billing, store distribution.
