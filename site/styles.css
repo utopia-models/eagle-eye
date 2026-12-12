@@ -316,3 +316,4 @@ button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
   .step { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 24px 16px 28px; }
   .kinds { grid-template-columns: minmax(0, 1fr); }
 }
+.st-more { margin-top: 24px; }
