@@ -108,7 +108,7 @@ async function accountsData(env, ctx) {
 // this same class (durable_objects script_name "eagleeye-site") and posts product=eagle-live from its own page, so one table holds both.
 //   GET  /api/waitlist[?product=]        -> { count }   (product defaults to eagle-eye, so the front-door count feed is unchanged)
 //   GET  /api/waitlist/count[?product=]  -> { count }   read-only public count feed for the front door (fleet#13461; CORS open, no-store)
-//   POST /api/waitlist {email, product?, plan?, source?, company?}  -> { ok, count, already }   (company is a honeypot: humans leave it empty)
+//   POST /api/waitlist {email, product?, plan?, source?, leads?, company?}  -> { ok, count, already }   (company is a honeypot: humans leave it empty)
 //   GET    /api/waitlist/row?email=x[&product=]  -> { row: {email, product, plan, source, at} | null }   operator readback, Bearer WAITLIST_ADMIN_TOKEN
 //   DELETE /api/waitlist/row?email=x[&product=]  -> { deleted, count }                                    operator delete (test rows), Bearer WAITLIST_ADMIN_TOKEN
 // The two /row routes answer 404 unless the worker secret WAITLIST_ADMIN_TOKEN is set (wrangler secret put WAITLIST_ADMIN_TOKEN
@@ -119,6 +119,16 @@ const DEFAULT_PRODUCT = 'eagle-eye';
 const SOURCE = /^[a-z0-9][a-z0-9._:\/-]{0,63}$/;
 const EMAIL = /^[^\s@<>()",;:]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const PER_IP_PER_HOUR = 10;
+// START (UTO-15583, Tyler ask 9930: "Already pre-built, everything is loaded up. All you need to do is just sign in and pay for it, and then
+// book a call"): eagleeye.sh/start is the one path for a person in Tyler's network. They pick the lead kinds they want (stored on their
+// signup row as `leads`, a comma list from LEAD_KINDS), sign in with their email and pick a plan, then pay and book a call with Utopia.
+// Payment is a Stripe Payment Link per plan, read from the worker vars CHECKOUT_PRO / CHECKOUT_TEAM (a link is public, not a secret);
+// unset, /start says the checkout opens with the hosted cloud and the call is the next step. /start/config.json serves both to the page.
+const LEAD_KINDS = ['upwork', 'founder', 'cold_apps', 'investor', 'local', 'network', 'custom'];
+const leadsOf = v => [...new Set((Array.isArray(v) ? v : String(v || '').split(','))
+  .map(k => String(k).trim().toLowerCase()).filter(k => LEAD_KINDS.includes(k)))].join(',');
+const CALL_URL = 'https://utopiamodels.ai/call?c=eagle-eye';
+const CHECKOUT = /^https:\/\/(buy|checkout)\.stripe\.com\/[A-Za-z0-9_\/-]+$/;
 const productOf = v => (PRODUCTS.includes(String(v || '').toLowerCase()) ? String(v).toLowerCase() : DEFAULT_PRODUCT);
 
 export class Waitlist {
@@ -133,6 +143,10 @@ export class Waitlist {
       this.sql.exec(`INSERT OR IGNORE INTO signups (email, product, plan, source, at, ip) SELECT email, 'eagle-eye', plan, 'pricing', at, ip FROM signups_v1`);
       this.sql.exec('DROP TABLE signups_v1');
     } else this.create();
+    // v3 (UTO-15583): the lead kinds a /start signup picked. Additive and idempotent: added only while the column is missing.
+    if (!this.sql.exec('PRAGMA table_info(signups)').toArray().some(r => r.name === 'leads')) {
+      this.sql.exec(`ALTER TABLE signups ADD COLUMN leads TEXT NOT NULL DEFAULT ''`);
+    }
   }
   create() {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS signups (email TEXT NOT NULL, product TEXT NOT NULL DEFAULT 'eagle-eye', plan TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'site', at TEXT NOT NULL, ip TEXT, PRIMARY KEY (email, product))`);
@@ -148,7 +162,7 @@ export class Waitlist {
         const deleted = this.sql.exec('DELETE FROM signups WHERE email = ? AND product = ?', email, product).rowsWritten > 0;
         return Response.json({ deleted, count: this.count(product) });
       }
-      const rows = this.sql.exec('SELECT email, product, plan, source, at FROM signups WHERE email = ? AND product = ?', email, product).toArray();
+      const rows = this.sql.exec('SELECT email, product, plan, source, leads, at FROM signups WHERE email = ? AND product = ?', email, product).toArray();
       return Response.json({ row: rows[0] || null, count: this.count(product) });
     }
     if (request.method === 'GET') return Response.json({ count: this.count(product) });
@@ -158,15 +172,18 @@ export class Waitlist {
     const prod = productOf(body.product);
     const plan = PLANS.includes(String(body.plan || '').toLowerCase()) ? String(body.plan).toLowerCase() : 'pro';
     const source = SOURCE.test(String(body.source || '').toLowerCase()) ? String(body.source).toLowerCase() : 'site';
+    const leads = leadsOf(body.leads);
     if (email.length > 254 || !EMAIL.test(email)) return Response.json({ ok: false, error: 'That does not look like an email address.' }, { status: 400 });
     if (this.sql.exec('SELECT 1 FROM signups WHERE email = ? AND product = ?', email, prod).toArray().length) {
+      // a person coming back through /start updates the plan and lead kinds they picked; a bare waitlist re-join changes nothing
+      if (leads) this.sql.exec('UPDATE signups SET plan = ?, leads = ?, source = ? WHERE email = ? AND product = ?', plan, leads, source, email, prod);
       return Response.json({ ok: true, already: true, count: this.count(prod) });
     }
     const since = new Date(Date.now() - 3600e3).toISOString();
     if (this.sql.exec('SELECT COUNT(*) AS n FROM signups WHERE ip = ? AND at > ?', ip, since).one().n >= PER_IP_PER_HOUR) {
       return Response.json({ ok: false, error: 'Too many signups from this network. Try again in an hour.' }, { status: 429 });
     }
-    this.sql.exec('INSERT INTO signups (email, product, plan, source, at, ip) VALUES (?, ?, ?, ?, ?, ?)', email, prod, plan, source, new Date().toISOString(), ip);
+    this.sql.exec('INSERT INTO signups (email, product, plan, source, leads, at, ip) VALUES (?, ?, ?, ?, ?, ?, ?)', email, prod, plan, source, leads, new Date().toISOString(), ip);
     return Response.json({ ok: true, already: false, count: this.count(prod) });
   }
 }
@@ -225,7 +242,7 @@ async function waitlist(request, env, pathname) {
   const type = request.headers.get('Content-Type') || '';
   try {
     if (type.includes('application/json')) body = await request.json();
-    else body = Object.fromEntries(await request.formData());
+    else { const fd = await request.formData(); body = Object.fromEntries(fd); body.leads = fd.getAll('leads'); }
   } catch (_) { return Response.json({ ok: false, error: 'unreadable form' }, { status: 400, headers: noStore }); }
   const email = String(body.email || '').trim().toLowerCase();
   const plan = PLANS.includes(String(body.plan || '').toLowerCase()) ? String(body.plan).toLowerCase() : 'pro';
@@ -239,7 +256,8 @@ async function waitlist(request, env, pathname) {
     return Response.json({ ok: false, error: 'That does not look like an email address.' }, { status: 400, headers: noStore });
   }
   const ip = await sha256(`eagleeye-waitlist:${request.headers.get('CF-Connecting-IP') || ''}`);
-  const r = await stub.fetch('https://waitlist/add', { method: 'POST', body: JSON.stringify({ email, plan, ip, product, source }) });
+  const leads = leadsOf(body.leads);
+  const r = await stub.fetch('https://waitlist/add', { method: 'POST', body: JSON.stringify({ email, plan, ip, product, source, leads }) });
   return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', ...noStore } });
 }
 
@@ -260,6 +278,11 @@ export default {
     if (moved) return Response.redirect(`https://eagleeye.sh${moved}${url.search}`, 301);
     if (pathname === '/api/waitlist' || pathname === '/api/waitlist/count' || pathname === '/api/waitlist/row') {
       return withHeaders(await waitlist(request, env, pathname), pathname);
+    }
+    if (pathname === '/start/config.json') {
+      const link = v => (CHECKOUT.test(String(v || '')) ? String(v) : null);
+      return withHeaders(Response.json({ checkout: { pro: link(env.CHECKOUT_PRO), team: link(env.CHECKOUT_TEAM) }, call: CALL_URL, leads: LEAD_KINDS },
+        { headers: { 'Cache-Control': 'no-store' } }), pathname);
     }
     if (pathname === '/leads/data.json') return withHeaders(await leadsData(url, env, ctx), pathname);
     if (pathname === '/accounts/data.json') return withHeaders(await accountsData(env, ctx), pathname);

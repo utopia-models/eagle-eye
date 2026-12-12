@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **eagleeye.sh/start**: Eagle Eye pre-built for a new user in three steps: pick the lead kinds you want, sign in with your email
+  and a plan (stored on the signup row as `leads`), pay (Stripe Payment Link per plan from the worker vars `CHECKOUT_PRO` /
+  `CHECKOUT_TEAM`, shown only when set), and book a call with Utopia. Linked from the home hero, Pricing and the nav (UTO-15583).
+
 ## 0.2.0 (2026-12-10)
 
 Hunts are now **Leads** and Roosts are now **Accounts**. Everything the old names covered keeps working for this release;
