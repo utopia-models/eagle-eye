@@ -3,63 +3,192 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Eagle Eye privacy policy</title>
-<meta name="description" content="What the Eagle Eye mobile app collects: your sign-in email and a push token. No tracking, no ads.">
-<meta name="theme-color" content="#0a0a09">
+<title>Privacy Policy: Eagle Eye</title>
+<meta name="description" content="Draft privacy policy for Eagle Eye: what is collected, who handles it, and how to export or delete it. Pending legal review, not yet in force.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0907">
 <link rel="canonical" href="https://eagleeye.sh/privacy">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="https://brand.utopiamodels.ai/v1/tokens.css">
+<link rel="stylesheet" href="/styles.css">
 <style>
-  :root { --ink:#0a0a09; --gold:#d9b35b; --text:#e9dcc0; --muted:rgba(233,220,192,.68); --rule:rgba(217,179,91,.22); }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--ink); color:var(--text); font:400 20px/1.55 'Cormorant Garamond', Georgia, serif; }
-  main { max-width: 42rem; margin: 0 auto; padding: 48px 22px 72px; }
-  h1, h2 { font-family:'Cinzel', serif; font-weight:400; color:var(--gold); }
-  h1 { font-size: 26px; letter-spacing: .3em; margin: 0 0 8px; }
-  h2 { font-size: 14px; letter-spacing: .4em; text-transform: uppercase; border-bottom:1px solid var(--rule); padding-bottom:10px; margin: 40px 0 14px; }
-  p, li { margin: 0 0 12px; } ul { padding-left: 1.2em; }
-  .tag { font-style: italic; color: var(--muted); margin: 0 0 28px; }
-  a { color: var(--gold); }
-  small { color: var(--muted); }
+  .draft-banner { margin: 0; padding: 12px 16px; text-align: center; border-bottom: 1px solid var(--rule); background: #1c1710; color: #e9c46a; font: 500 14px/20px var(--sans); letter-spacing: .02em; }
+  .doc .legal-meta { color: var(--muted); font-size: 14px; }
+  .doc .sec-body h3 { margin-top: 24px; }
+  .doc .sources li { overflow-wrap: anywhere; }
 </style>
 </head>
-<body>
-<main>
-  <h1>EAGLE EYE</h1>
-  <p class="tag">Privacy policy for the Eagle Eye mobile app (Android and iPhone). Updated 2026-11-18.</p>
+<body class="doc">
+<a class="skip" href="#main">Skip to content</a>
+<p class="draft-banner" role="note"><strong>DRAFT - pending legal review. Not yet in force.</strong> Last updated 2026-12-12.</p>
 
-  <p>Eagle Eye is made by Utopia Models, Inc. The app shows you your own Eagle Eye: what your agents sent, what came back, and who answered. This page says exactly what it collects. The short version: your sign-in email and a push token. No tracking, no ads, no selling data.</p>
+<header class="rail" id="top">
+  <a class="logo" href="/" aria-label="Eagle Eye home"><img src="/assets/logo-eagle.svg" alt="" width="25" height="25"></a>
+  <nav aria-label="Legal" id="nav">
+    <a href="/terms"><span>[1]</span><span>Terms</span></a>
+    <a href="/privacy"><span>[2]</span><span>Privacy</span></a>
+    <a href="/acceptable-use"><span>[3]</span><span>Acceptable use</span></a>
+    <a href="/pricing"><span>[4]</span><span>Pricing</span></a>
+    <a href="/"><span>[5]</span><span>Home</span></a>
+  </nav>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg>
+  </button>
+</header>
 
-  <h2>What we collect</h2>
-  <ul>
-    <li><b>Your Google account email.</b> You sign in with Google. We check the sign-in with Google, keep the email that Google confirms, and use it to find your Eagle Eye. An email that has no Eagle Eye gets "This Google account has no Eagle Eye yet." and nothing is stored about it.</li>
-    <li><b>A push token</b>, if you allow notifications. It is a random address that Apple or Google gives your phone so we can tell you when a company or client answers or a call is booked. We store it with your Eagle Eye and the phone's platform (Android or iPhone).</li>
-    <li><b>Your Eagle Eye data</b> the app shows: the lanes, companies and events your own agents recorded. It already belongs to you; the app only reads it for you. A person sees only their own page.</li>
-  </ul>
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <h1 id="hero-title">Privacy Policy</h1>
+      <p class="lead">What Eagle Eye collects, who handles it, and how you export or delete it. We never hold your LinkedIn or Upwork logins and we never see your card.</p>
+      <p class="legal-meta">Operator: Utopia Models, Inc. (Delaware). Last updated 2026-12-12. Status: draft, pending legal review, not yet in force.</p>
+    </div>
+  </section>
 
-  <h2>What stays on your phone</h2>
-  <p>A sign-in token valid for 30 days, in the phone's secure storage (Keychain on iPhone, Keystore on Android). Signing out deletes it.</p>
+  <section class="sec" aria-labelledby="s1">
+    <h2 id="s1">Who we are</h2>
+    <div class="sec-body">
+      <p>Eagle Eye is made and operated by Utopia Models, Inc. (Delaware). This policy covers the Eagle Eye website, the hosted service and the mobile app. Contact: <a href="https://utopiamodels.ai/call">utopiamodels.ai/call</a> or <a href="mailto:agent@utopiamodels.ai">agent@utopiamodels.ai</a>. If you self-host the open-source core, your data stays on your machine and this policy does not apply to it.</p>
+    </div>
+  </section>
 
-  <h2>What we do not do</h2>
-  <ul>
-    <li>No advertising, no ad identifiers, no analytics or tracking SDKs, no cross-app tracking.</li>
-    <li>No selling or sharing your data for marketing.</li>
-    <li>No access to your contacts, photos, location, camera or microphone.</li>
-  </ul>
+  <section class="sec" aria-labelledby="s2">
+    <h2 id="s2">What we collect</h2>
+    <div class="sec-body">
+      <ul class="dots">
+        <li><strong>Account data:</strong> the email Google confirms at sign-in, your name if Google gives it, and your workspace membership and role.</li>
+        <li><strong>Workspace data you or your agents add:</strong> leads, companies, people, notes, drafts and the history of what you sent and what came back. It belongs to you.</li>
+        <li><strong>Lead data we find:</strong> job and startup-hiring information from public sources (job boards, public company job APIs, public filings and feeds). Some of it identifies business contacts. Our basis for holding it is legitimate interest in business-to-business outreach, and anyone can ask us to remove it (see Your rights).</li>
+        <li><strong>Billing data:</strong> your plan, trial and credit balance. Card details are entered at Stripe and we never see them; we keep Stripe's customer and payment reference.</li>
+        <li><strong>Technical data:</strong> basic server logs (IP address, time, request) for security and debugging, and a push token if you allow notifications in the mobile app.</li>
+        <li><strong>Waitlist:</strong> if you join the waitlist we keep your email, the product and plan you picked and the date.</li>
+      </ul>
+    </div>
+  </section>
 
-  <h2>Who handles it</h2>
-  <p>Google (sign-in and Android push), Apple (iPhone push), Cloudflare (the servers the app talks to). They process data only to do those jobs. Nothing else receives it.</p>
+  <section class="sec" aria-labelledby="s3">
+    <h2 id="s3">What we do not collect</h2>
+    <div class="sec-body">
+      <ul class="dots">
+        <li>We never receive or hold your LinkedIn or Upwork password, session or cookies. You use those sites yourself.</li>
+        <li>We do not read your mailbox. Eagle Eye is send-only: it sends the drafts you approve from your own mailbox.</li>
+        <li>We do not receive your card number.</li>
+        <li>No advertising, no ad identifiers, no selling or sharing your data for marketing, and no model training on your data.</li>
+      </ul>
+    </div>
+  </section>
 
-  <h2>Keeping and deleting</h2>
-  <p>We keep your email and push token while you have an Eagle Eye. Signing out removes the token from your phone; switching notifications off stops pushes. To have your email and push token deleted from our servers, ask through <a href="https://utopiamodels.ai/call">utopiamodels.ai/call</a> and we will delete them.</p>
+  <section class="sec" aria-labelledby="s4">
+    <h2 id="s4">How we use it</h2>
+    <div class="sec-body">
+      <ul class="dots">
+        <li>To run the service: show your leads, track accounts, prepare drafts and send what you approve.</li>
+        <li>To bill you, secure the service, prevent abuse and fix bugs.</li>
+        <li>To answer you when you contact us.</li>
+        <li>AI features: when you use your own model API key, the prompt for that action goes to your provider under your agreement with them. When you use prepaid credits, the prompt goes to the model provider we use to run it. We send only what the action needs.</li>
+      </ul>
+    </div>
+  </section>
 
-  <h2>Children</h2>
-  <p>Eagle Eye is a work tool and is not directed at children under 13.</p>
+  <section class="sec" aria-labelledby="s5">
+    <h2 id="s5">Where your data lives and who handles it (sub-processors)</h2>
+    <div class="sec-body">
+      <p>Your data is stored per workspace, and workspaces are separated from each other. We use these sub-processors, and only to do these jobs:</p>
+      <ul class="dots">
+        <li>Hosting and infrastructure: our hosting providers (currently Cloudflare for the website and API edge, and our own servers).</li>
+        <li>Payments: Stripe, which handles cards and payment records.</li>
+        <li>Model provider: only when AI features run on prepaid credits, or when you connect your own key (then the provider is yours).</li>
+        <li>Email: the email delivery service or your own mailbox that sends the messages you approve.</li>
+        <li>Sign-in and push: Google (sign-in and Android push) and Apple (iPhone push).</li>
+      </ul>
+      <p>We will keep this list current and give notice before adding a new sub-processor that handles workspace data.</p>
+    </div>
+  </section>
 
-  <h2>Changes</h2>
-  <p>If this changes, the date at the top changes and the new version is here.</p>
+  <section class="sec" aria-labelledby="s6">
+    <h2 id="s6">Where it is processed</h2>
+    <div class="sec-body">
+      <p>We launch in the United States first and process data there. If you are in the EU, EEA, UK or Switzerland, tell us and we will put a data processing agreement and appropriate transfer terms in place before you load personal data of people there.</p>
+    </div>
+  </section>
 
-  <p><small>The app's source is open: <a href="https://github.com/utopia-models/eagle-eye">github.com/utopia-models/eagle-eye</a>.</small></p>
+  <section class="sec" aria-labelledby="s7">
+    <h2 id="s7">Keeping, export and deletion</h2>
+    <div class="sec-body">
+      <ul class="dots">
+        <li>We keep your workspace data while your workspace exists. On Free and after a trial ends we keep it so you are never locked out.</li>
+        <li>You can export your workspace data and ask us to delete it at any time. We delete it on request, and from backups on their normal cycle.</li>
+        <li>Server logs are kept for a short period for security and debugging.</li>
+        <li>Ask through <a href="https://utopiamodels.ai/call">utopiamodels.ai/call</a> or <a href="mailto:agent@utopiamodels.ai">agent@utopiamodels.ai</a>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="s8">
+    <h2 id="s8">Your rights</h2>
+    <div class="sec-body">
+      <p>Depending on where you live (for example under GDPR, UK GDPR or California law) you may have the right to access, correct, export, delete or object to our use of your personal data. This also applies to people whose business contact details appear in lead data: you can ask us to remove or stop using yours. We respond to requests at the contacts above. For the contacts you load into your workspace, you are the controller and we act on your instructions as your processor. A DPA is available on request.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="s9">
+    <h2 id="s9">Cookies and the website</h2>
+    <div class="sec-body">
+      <p>The website uses no advertising or cross-site tracking cookies. Any cookie we set is for sign-in and security. If that changes, this page changes first.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="s10">
+    <h2 id="s10">Mobile app (existing policy, retained)</h2>
+    <div class="sec-body">
+      <p>This section keeps what the mobile app's privacy policy of 2026-11-18 said, so nothing is lost while this draft is reviewed.</p>
+      <ul class="dots">
+        <li>The Android and iPhone app collects your Google sign-in email and, if you allow notifications, a push token with the phone's platform.</li>
+        <li>A sign-in token valid for 30 days is kept in the phone's secure storage (Keychain or Keystore). Signing out deletes it.</li>
+        <li>No advertising or tracking SDKs, no access to contacts, photos, location, camera or microphone.</li>
+        <li>Google, Apple and Cloudflare process data only to provide sign-in, push and the servers the app talks to.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="s11">
+    <h2 id="s11">Children, security and changes</h2>
+    <div class="sec-body">
+      <p>Eagle Eye is a work tool and is not directed at children under 13. We protect data with per-workspace separation, access controls and encrypted connections, and we will tell affected customers of a breach as the law requires. If this policy changes the date at the top changes. This policy is a draft: until legal review is complete and the banner above is removed, the previously published mobile-app policy stays the one in force for the app.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="sources">
+    <h2 id="sources">Sources</h2>
+    <div class="sec-body">
+      <p>This draft was written from Utopia Models' own product facts and structure taken from these open templates. Wording is original unless stated.</p>
+      <ul class="dots sources">
+        <li><a href="https://github.com/github/site-policy/tree/main/Policies/privacy-policies">https://github.com/github/site-policy/tree/main/Policies/privacy-policies</a> (GitHub privacy statement, CC0, used for structure only)</li>
+        <li><a href="https://github.com/github/site-policy/blob/main/Policies/github-terms/github-terms-of-service.md">https://github.com/github/site-policy/blob/main/Policies/github-terms/github-terms-of-service.md</a> (GitHub Terms of Service, CC0, used for the data-protection and sub-processor structure)</li>
+        <li><a href="https://eagleeye.sh/privacy">https://eagleeye.sh/privacy</a> (our own mobile app privacy policy of 2026-11-18, retained above)</li>
+      </ul>
+    </div>
+  </section>
 </main>
+
+<footer class="foot">
+  <nav class="foot-nav" aria-label="Footer">
+    <a href="/docs"><span>[ ]</span><span>Docs</span></a>
+    <a href="/demo/"><span>[ ]</span><span>Demo</span></a>
+    <a href="/pricing"><span>[ ]</span><span>Pricing</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye"><span>[ ]</span><span>GitHub</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye/blob/main/LICENSE"><span>[ ]</span><span>License</span></a>
+    <a href="https://github.com/utopia-models/resource-kit"><span>[ ]</span><span>Resource kit</span></a>
+    <a href="/terms"><span>[ ]</span><span>Terms</span></a>
+    <a href="/privacy"><span>[ ]</span><span>Privacy</span></a>
+    <a href="/acceptable-use"><span>[ ]</span><span>Acceptable use</span></a>
+  </nav>
+  <div class="foot-main"><div class="wordmark" aria-hidden="true">eagle eye</div></div>
+  <p class="copy-line">©2026 Utopia Models, Inc.</p>
+</footer>
+
+<script src="/site.js" defer></script>
 </body>
 </html>
