@@ -2,7 +2,7 @@
 
 **Promise:** the open-source networking machine: the open alternative to Apollo and Clay, designed for AI agents. Every lead (Upwork, founder, job, funding) in one list.
 
-Video: "See every agent: Eagle Eye in 100 Seconds" on the [PharaohLive channel](https://www.youtube.com/@pharaohlivetv).
+Video: "See every agent: Eagle Eye in 100 Seconds" on the [Utopia Models channel](https://www.youtube.com/@pharaohlivetv).
 
 ## Run it
 
