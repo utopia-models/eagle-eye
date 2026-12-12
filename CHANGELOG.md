@@ -5,6 +5,9 @@
 - **eagleeye.sh/start**: Eagle Eye pre-built for a new user in three steps: pick the lead kinds you want, sign in with your email
   and a plan (stored on the signup row as `leads`), pay (Stripe Payment Link per plan from the worker vars `CHECKOUT_PRO` /
   `CHECKOUT_TEAM`, shown only when set), and book a call with Utopia. Linked from the home hero, Pricing and the nav (UTO-15583).
+- **/start: buy leads or a custom system**: two more buttons on step 3 book a call with Utopia to buy leads (`c=eagle-eye-leads`) or
+  have a custom system built (`c=eagle-eye-custom`); with an email filled in, the click stores `intent` (`self-serve`, `buy-leads`,
+  `custom-system`) on the signup row, read back by `/api/waitlist/row` (UTO-15586).
 
 ## 0.2.0 (2026-12-10)
 
