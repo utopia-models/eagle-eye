@@ -100,50 +100,74 @@ async function accountsData(env, ctx) {
   return res;
 }
 
-// WAITLIST (fleet#12801): the hosted-cloud waitlist on /pricing (Supabase's "join the waitlist" pattern). One SQLite-backed Durable
-// Object holds every signup: strongly consistent, so the public count is exact, and it needs no KV namespace or D1 database id
-// created before the deploy. It stores the email (lowercased), the plan picked and the time; the client IP is kept only as a
-// salted hash for the rate limit. Nothing is ever sent to anyone: no email, no webhook, no outbound call.
-//   GET  /api/waitlist           -> { count }
-//   GET  /api/waitlist/count     -> { count }   read-only public count feed for the front door (fleet#13461; CORS open, no-store)
-//   POST /api/waitlist {email, plan, company?}  -> { ok, count, already }   (company is a honeypot: humans leave it empty)
-//   GET    /api/waitlist/row?email=x  -> { row: {email, plan, at} | null }   operator readback, Bearer WAITLIST_ADMIN_TOKEN
-//   DELETE /api/waitlist/row?email=x  -> { deleted, count }                  operator delete (test rows), Bearer WAITLIST_ADMIN_TOKEN
+// WAITLIST (fleet#12801, product-aware in fleet#12795): the waitlist for every Utopia product (Eagle Eye hosted cloud, Eagle Live) on
+// Supabase's "join the waitlist" pattern. One SQLite-backed Durable Object holds every signup: strongly consistent, so the public
+// count is exact, and it needs no KV namespace or D1 database id created before the deploy. A row is
+// (email lowercased, product, plan, source, created_at); the client IP is kept only as a salted hash for the rate limit. Nothing is ever
+// sent to anyone: no email, no webhook, no outbound call. The Eagle Live worker (sites repo, products-site/worker/eagle-live.js) binds
+// this same class (durable_objects script_name "eagleeye-site") and posts product=eagle-live from its own page, so one table holds both.
+//   GET  /api/waitlist[?product=]        -> { count }   (product defaults to eagle-eye, so the front-door count feed is unchanged)
+//   GET  /api/waitlist/count[?product=]  -> { count }   read-only public count feed for the front door (fleet#13461; CORS open, no-store)
+//   POST /api/waitlist {email, product?, plan?, source?, company?}  -> { ok, count, already }   (company is a honeypot: humans leave it empty)
+//   GET    /api/waitlist/row?email=x[&product=]  -> { row: {email, product, plan, source, at} | null }   operator readback, Bearer WAITLIST_ADMIN_TOKEN
+//   DELETE /api/waitlist/row?email=x[&product=]  -> { deleted, count }                                    operator delete (test rows), Bearer WAITLIST_ADMIN_TOKEN
 // The two /row routes answer 404 unless the worker secret WAITLIST_ADMIN_TOKEN is set (wrangler secret put WAITLIST_ADMIN_TOKEN
 // -c site-worker/wrangler.jsonc); the IP hash is never returned.
 const PLANS = ['free', 'pro', 'team'];
+const PRODUCTS = ['eagle-eye', 'eagle-live'];
+const DEFAULT_PRODUCT = 'eagle-eye';
+const SOURCE = /^[a-z0-9][a-z0-9._:\/-]{0,63}$/;
 const EMAIL = /^[^\s@<>()",;:]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const PER_IP_PER_HOUR = 10;
+const productOf = v => (PRODUCTS.includes(String(v || '').toLowerCase()) ? String(v).toLowerCase() : DEFAULT_PRODUCT);
 
 export class Waitlist {
   constructor(state) {
     this.sql = state.storage.sql;
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS signups (email TEXT PRIMARY KEY, plan TEXT NOT NULL, at TEXT NOT NULL, ip TEXT)`);
+    // v1 table: (email PRIMARY KEY, plan, at, ip), Eagle Eye only. Additive migration: copy every row into the product-aware table
+    // (product eagle-eye, source pricing), then drop the old one. Idempotent: it runs only while the old shape is there.
+    const cols = this.sql.exec('PRAGMA table_info(signups)').toArray().map(r => r.name);
+    if (cols.length && !cols.includes('product')) {
+      this.sql.exec('ALTER TABLE signups RENAME TO signups_v1');
+      this.create();
+      this.sql.exec(`INSERT OR IGNORE INTO signups (email, product, plan, source, at, ip) SELECT email, 'eagle-eye', plan, 'pricing', at, ip FROM signups_v1`);
+      this.sql.exec('DROP TABLE signups_v1');
+    } else this.create();
+  }
+  create() {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS signups (email TEXT NOT NULL, product TEXT NOT NULL DEFAULT 'eagle-eye', plan TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'site', at TEXT NOT NULL, ip TEXT, PRIMARY KEY (email, product))`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS signups_ip_at ON signups (ip, at)`);
   }
-  count() { return this.sql.exec('SELECT COUNT(*) AS n FROM signups').one().n; }
+  count(product) { return this.sql.exec('SELECT COUNT(*) AS n FROM signups WHERE product = ?', productOf(product)).one().n; }
   async fetch(request) {
     const { pathname, searchParams } = new URL(request.url);
+    const product = productOf(searchParams.get('product'));
     if (pathname === '/row') {
       const email = searchParams.get('email') || '';
       if (request.method === 'DELETE') {
-        const deleted = this.sql.exec('DELETE FROM signups WHERE email = ?', email).rowsWritten > 0;
-        return Response.json({ deleted, count: this.count() });
+        const deleted = this.sql.exec('DELETE FROM signups WHERE email = ? AND product = ?', email, product).rowsWritten > 0;
+        return Response.json({ deleted, count: this.count(product) });
       }
-      const rows = this.sql.exec('SELECT email, plan, at FROM signups WHERE email = ?', email).toArray();
-      return Response.json({ row: rows[0] || null, count: this.count() });
+      const rows = this.sql.exec('SELECT email, product, plan, source, at FROM signups WHERE email = ? AND product = ?', email, product).toArray();
+      return Response.json({ row: rows[0] || null, count: this.count(product) });
     }
-    if (request.method === 'GET') return Response.json({ count: this.count() });
-    const { email, plan, ip } = await request.json();
-    if (this.sql.exec('SELECT 1 FROM signups WHERE email = ?', email).toArray().length) {
-      return Response.json({ ok: true, already: true, count: this.count() });
+    if (request.method === 'GET') return Response.json({ count: this.count(product) });
+    const body = await request.json();
+    const email = String(body.email || '').trim().toLowerCase();
+    const ip = String(body.ip || '');
+    const prod = productOf(body.product);
+    const plan = PLANS.includes(String(body.plan || '').toLowerCase()) ? String(body.plan).toLowerCase() : 'pro';
+    const source = SOURCE.test(String(body.source || '').toLowerCase()) ? String(body.source).toLowerCase() : 'site';
+    if (email.length > 254 || !EMAIL.test(email)) return Response.json({ ok: false, error: 'That does not look like an email address.' }, { status: 400 });
+    if (this.sql.exec('SELECT 1 FROM signups WHERE email = ? AND product = ?', email, prod).toArray().length) {
+      return Response.json({ ok: true, already: true, count: this.count(prod) });
     }
     const since = new Date(Date.now() - 3600e3).toISOString();
     if (this.sql.exec('SELECT COUNT(*) AS n FROM signups WHERE ip = ? AND at > ?', ip, since).one().n >= PER_IP_PER_HOUR) {
       return Response.json({ ok: false, error: 'Too many signups from this network. Try again in an hour.' }, { status: 429 });
     }
-    this.sql.exec('INSERT INTO signups (email, plan, at, ip) VALUES (?, ?, ?, ?)', email, plan, new Date().toISOString(), ip);
-    return Response.json({ ok: true, already: false, count: this.count() });
+    this.sql.exec('INSERT INTO signups (email, product, plan, source, at, ip) VALUES (?, ?, ?, ?, ?, ?)', email, prod, plan, source, new Date().toISOString(), ip);
+    return Response.json({ ok: true, already: false, count: this.count(prod) });
   }
 }
 
@@ -172,7 +196,7 @@ async function waitlist(request, env, pathname) {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return Response.json({ error: 'method not allowed' }, { status: 405, headers: { Allow: 'GET, HEAD, OPTIONS', ...cors, ...noStore } });
     }
-    const { count } = await (await stub.fetch('https://waitlist/count')).json();
+    const { count } = await (await stub.fetch(`https://waitlist/count?product=${productOf(new URL(request.url).searchParams.get('product'))}`)).json();
     return Response.json({ count, at: new Date().toISOString() }, { headers: { ...cors, ...noStore } });
   }
   if (pathname === '/api/waitlist/row') {
@@ -183,11 +207,11 @@ async function waitlist(request, env, pathname) {
     }
     const email = String(new URL(request.url).searchParams.get('email') || '').trim().toLowerCase();
     if (!email) return Response.json({ error: 'email is required' }, { status: 400, headers: noStore });
-    const r = await stub.fetch(`https://waitlist/row?email=${encodeURIComponent(email)}`, { method: request.method });
+    const r = await stub.fetch(`https://waitlist/row?email=${encodeURIComponent(email)}&product=${productOf(new URL(request.url).searchParams.get('product'))}`, { method: request.method });
     return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', ...noStore } });
   }
   if (request.method === 'GET' || request.method === 'HEAD') {
-    const r = await stub.fetch('https://waitlist/count');
+    const r = await stub.fetch(`https://waitlist/count?product=${productOf(new URL(request.url).searchParams.get('product'))}`);
     return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', ...noStore } });
   }
   if (request.method !== 'POST') return Response.json({ error: 'method not allowed' }, { status: 405, headers: { Allow: 'GET, POST', ...noStore } });
@@ -205,15 +229,17 @@ async function waitlist(request, env, pathname) {
   } catch (_) { return Response.json({ ok: false, error: 'unreadable form' }, { status: 400, headers: noStore }); }
   const email = String(body.email || '').trim().toLowerCase();
   const plan = PLANS.includes(String(body.plan || '').toLowerCase()) ? String(body.plan).toLowerCase() : 'pro';
+  const product = productOf(body.product);
+  const source = String(body.source || 'eagleeye.sh').trim().toLowerCase();
   if (String(body.company || '').trim()) {   // honeypot filled: answer like a success, store nothing
-    const r = await (await stub.fetch('https://waitlist/count')).json();
+    const r = await (await stub.fetch(`https://waitlist/count?product=${product}`)).json();
     return Response.json({ ok: true, already: false, count: r.count }, { headers: noStore });
   }
   if (email.length > 254 || !EMAIL.test(email)) {
     return Response.json({ ok: false, error: 'That does not look like an email address.' }, { status: 400, headers: noStore });
   }
   const ip = await sha256(`eagleeye-waitlist:${request.headers.get('CF-Connecting-IP') || ''}`);
-  const r = await stub.fetch('https://waitlist/add', { method: 'POST', body: JSON.stringify({ email, plan, ip }) });
+  const r = await stub.fetch('https://waitlist/add', { method: 'POST', body: JSON.stringify({ email, plan, ip, product, source }) });
   return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', ...noStore } });
 }
 
