@@ -17,8 +17,8 @@ and the founder video ("VSL") tooling the agency runs on, for you to adapt towar
 | `_tools/vsl/` | the video one-shot tooling (script, render, review helpers) |
 
 Status: this is a staging snapshot. Paths and hosts inside still reflect the original deployment; the move of this code into
-`systems/upwork-oneshot` and `packages/toolkit` with a config loader (`EE_CONFIG`, `EE_DATA`, `EE_MEDIA`) is tracked in
-utopia-models/knowledge#19366. Until then, treat the files as reference you copy and edit.
+`systems/upwork-oneshot` and `packages/toolkit` with a config loader (`EE_CONFIG`, `EE_DATA`, `EE_MEDIA`) is planned.
+Until then, treat the files as reference you copy and edit.
 
 ## Install
 
