@@ -288,3 +288,19 @@ button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
   .plan .for { min-height: 0; }
   .cmp { font-size: 13px; }
 }
+
+/* /start (UTO-15586): lead-type and plan pickers */
+.start .step { font: 400 13px/18px var(--mono); color: var(--muted, var(--body)); margin-right: 8px; }
+.picks { border: 0; padding: 0; margin: 20px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.pick { position: relative; display: grid; grid-template-columns: 20px 1fr; column-gap: 10px; row-gap: 4px; padding: 14px 16px; border: 1px solid var(--rule); cursor: pointer; }
+.pick input { grid-row: 1 / span 2; margin: 3px 0 0; accent-color: var(--gold); }
+.pick-t { font: 500 15px/22px var(--sans); color: var(--text); }
+.pick-t b { font-weight: 400; color: var(--body); margin-left: 6px; }
+.pick-d { font: 400 14px/20px var(--sans); color: var(--body); }
+.pick:has(input:checked) { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.st-email { margin-top: 20px; }
+.st-next { margin-top: 16px; }
+.st-next .btn { margin-left: 8px; }
+@media (max-width: 720px) { .st-next .btn { margin: 12px 0 0; white-space: normal; height: auto; padding: 8px 16px; } }
+.st-email input { border-color: var(--rule); color: var(--text); }
+.start .wl-msg { margin-top: 12px; font-size: 15px; line-height: 22px; color: var(--text); min-height: 22px; }
