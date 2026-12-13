@@ -221,6 +221,19 @@ export function buildApp() {
     return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
   });
 
+  // UTO-13077 (ask 6635): the Plan view's brand hub. One live check per page of the personal brand site (tyleryouk.com), read server-side
+  // because the site sends no CORS headers; a page that does not answer 2xx says so, never a guess.
+  const BRAND_SITE = "https://tyleryouk.com";
+  const BRAND_PAGES: [string, string][] = [["Home", "/"], ["Writing", "/writing"], ["Work and case studies", "/work"], ["Book a call", "/call"], ["Agent index", "/llms.txt"]];
+  app.get("/api/brand", async c => {
+    const pages = await Promise.all(BRAND_PAGES.map(async ([name, path]) => {
+      const t0 = Date.now();
+      const r = await fetch(BRAND_SITE + path, { redirect: "follow", signal: AbortSignal.timeout(8000) }).catch(() => null);
+      return { name, path, url: BRAND_SITE + path, status: r ? r.status : null, ok: !!r && r.ok, ms: Date.now() - t0 };
+    }));
+    return c.json({ site: BRAND_SITE, checked_at: new Date().toISOString(), pages });
+  });
+
   app.get("/healthz", async c => {
     const ws = await workspaceIdBySlug(OWNER);
     return c.json({ ok: true, workspace: !!ws, sse_clients: subscriberCount(), at: new Date().toISOString() });
