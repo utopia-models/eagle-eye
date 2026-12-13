@@ -1,6 +1,6 @@
 # Tenant write API (fleet#6125; a tenant is any workspace seeded from config)
 
-There is ONE Eagle Eye UI, at `https://eagle.utopiamodels.ai/` (behind Cloudflare Access). Who you are decides the tenant: a tenant member (their email is in `workspace_members`, set by `npm run seed`) sees only
+There is ONE Eagle Eye UI, at `https://app.eagleeye.sh/` (behind Cloudflare Access). Who you are decides the tenant: a tenant member (their email is in `workspace_members`, set by `npm run seed`) sees only
 their own workspace; the owner sees theirs and switches tenant with the select in the top bar (`?tenant=<slug>`). There is no per-person page and no second UI:
 rows written here appear in the same Hunts and Roosts views, through the same `/api/feed` and `/api/roosts`.
 Per-tenant settings (roles, boards, locations, clearance/citizenship filters, resume versions, campaign) are `eagle/server/tenants/<slug>.json`; a tenant is
@@ -11,7 +11,7 @@ any workspace whose config lists `roles`. Data: Eagle Eye Postgres, workspace `<
 The token prints once on stdout: store it with `infisical-set.sh` (project fleet-infra, key `EAGLE_<SLUG>_TOKEN`).
 
 ## Post an event
-`POST https://eagle.utopiamodels.ai/rest/applicationEvents` (Access service token headers + `Authorization: Bearer <EAGLE_<SLUG>_TOKEN>`);
+`POST https://app.eagleeye.sh/rest/applicationEvents` (Access service token headers + `Authorization: Bearer <EAGLE_<SLUG>_TOKEN>`);
 body is one object or an array of at most 200. Same `key` + same `event` replaces that step (idempotent); a new `event` appends to the timeline.
 
     {"kind":"application",              // application (default) | job | manager

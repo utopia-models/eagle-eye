@@ -1,5 +1,5 @@
 // Review gate for the app (the owner 12-03: every video is held for his review; fleet#10270: every KIND of video, plus "change <note>"). The card in Travis's queue carries
-// https://eagle.utopiamodels.ai/api/vsl/file/review-video-<key>; the native app opens that link on a Review screen with Approve / Decline.
+// https://app.eagleeye.sh/api/vsl/file/review-video-<key>; the native app opens that link on a Review screen with Approve / Decline.
 // READ: the item's one record (oneshot/review_gate.py writes <state_dir>/video--<key>.json).
 // ANSWER: review_gate.py approve | decline on this box (Ra, where the state lives and where every publish/send path reads it: the item is released or held at once).
 // The queue is on nova and this server (user eagle) cannot reach it, so the card is closed to match by card-queue's own tick (bin/card-queue reconcile_reviews, every 5 min).

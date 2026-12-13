@@ -9,7 +9,7 @@
   "assets": { "directory": "../site", "binding": "ASSETS", "html_handling": "auto-trailing-slash", "run_worker_first": true },
   "routes": [{ "pattern": "eagleeye.sh", "custom_domain": true }, { "pattern": "www.eagleeye.sh", "custom_domain": true }],
   // /start (UTO-15583): add "CHECKOUT_PRO" / "CHECKOUT_TEAM" here (a Stripe Payment Link URL each, public) to turn on the Pay step.
-  "vars": { "EAGLE_API": "https://eagle.utopiamodels.ai" },
+  "vars": { "EAGLE_API": "https://app.eagleeye.sh" },
   // Hosted-cloud waitlist on /pricing (fleet#12801): a SQLite Durable Object, created by this deploy (no resource id to make first).
   "durable_objects": { "bindings": [{ "name": "WAITLIST", "class_name": "Waitlist" }] },
   "migrations": [{ "tag": "v1-waitlist", "new_sqlite_classes": ["Waitlist"] }],
