@@ -260,7 +260,11 @@ async function timelines(tx: Tx, ids?: string[]) {
     };
     const run = vslRun(r.vsl_stages);
     if (run) tl.run = run;
-    tl.stuck = r.stage === "passed" || r.stage === "roosted" ? null : stuckFor(tl.steps);
+    // Tyler 12-09 (ask 10107): "Videos are supplements not blockers". A founder row whose text/email went out without a VSL is complete:
+    // the video steps it never reached read skipped, not pending, and it is never stuck waiting for a video.
+    const textOut = r.hunt_type === "founder" && !vslSent && (!!textAt || past(r.stage, ["sent", "replied"]));
+    if (textOut) for (const t of tl.steps) if (["scripted", "queued", "recorded", "vsl"].includes(t.key) && t.state === "pending") t.state = "skipped";
+    tl.stuck = textOut || r.stage === "passed" || r.stage === "roosted" ? null : stuckFor(tl.steps);
     out[r.id] = tl;
   }
   return out;
