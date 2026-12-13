@@ -1,6 +1,6 @@
 // Eagle Eye v2: shared data, brand and icons for the hunts feed.
 // Data rule (Tyler 11-21): Mohamed is a client now, so his Upwork thread lives in ROOSTS > Clients, never in the hunt feed.
-// API origin: same-origin behind eagle.utopiamodels.ai (the tunnel routes /api/* to eagle-server); the tailnet API on ra.*.ts.net
+// API origin: same-origin behind app.eagleeye.sh (the tunnel routes /api/* to eagle-server); the tailnet API on ra.*.ts.net
 const EE_API = ["8450", "8460"].includes(location.port) ? location.protocol + "//" + location.hostname + ":8451" : "";   // the dev UI on :8450 talks to its API on :8451; everywhere else same-origin
 // TENANT (fleet#6125): the one UI at / is filtered by who is signed in (Cloudflare Access -> the server picks their tenant). A person with
 // several tenants (Tyler) switches with ?tenant=<slug>, remembered per browser; every data call below carries it as ?workspace=.
