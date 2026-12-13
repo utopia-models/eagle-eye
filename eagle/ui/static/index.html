@@ -291,7 +291,7 @@ const tlHTML = r => {
 // r.job_tag is set by the API (eagle/server src/feed.ts jobTag) on every Upwork row; null otherwise. Rendered, never derived here.
 // UTO-7813: a gold chip on every hunt row that is in the /record ranking (EE.STRONG = its job tags, filled by shared.js from /api/record/queue); existing .pill.ok = gold on black
 const strongChip = r => r.job_tag && STRONG.has(String(r.job_tag)) ? `<span class="pill ok" data-strong-fit title="In Eagle Eye's /record ranking: budget x fit x recency, top 10">Strong fit</span>` : "";
-// UTO-8109 WARM: 2 separate demo opens OR a reply (the hunt row's warm = {at, why, opens}); a warm hunt is queued for Tyler's personal video in Vizier
+// UTO-8109 WARM: 2 separate demo opens OR a reply (the hunt row's warm = {at, why, opens}); a warm hunt is queued for Tyler's personal video in Eagle Live
 const warmChip = r => r.warm ? `<span class="pill ok" data-warm title="Warm ${r.warm.why === "reply" ? "(replied)" : "(" + esc(r.warm.opens) + " demo opens)"} ${esc(exact(r.warm.at))}: queued for Tyler's personal video">Warm</span>` : "";
 // UTO-11776 (Tyler ask 8451): last 4 of the job id pinned top right of every row on phone width. Sources in order: job_tag, job_id, the posting URL's ~0 id, ident.job_id; else the last 4 of the hunt id so no row is blank.
 const jid4 = r => { const c = [r.job_tag, r.job_id, ((String(r.url || r.posting_url || "").match(/~0?([0-9a-f]{6,})/i) || [])[1]), r.ident && r.ident.job_id, r.id].find(v => v != null && String(v).replace(/[^0-9a-z]/gi, "").length >= 4); return c == null ? "" : `<span data-jid4 title="Job id ends ${esc(String(c).slice(-4))}">${esc(String(c).replace(/[^0-9a-z]/gi, "").slice(-4))}</span>`; };
@@ -303,7 +303,7 @@ document.addEventListener("input", e => { if (e.target.matches("[data-q]")) APP.
 document.addEventListener("click", e => { const c = e.target.closest("[data-qclear]"); if (!c) return; const i = EE.$("[data-q]"); if (i) { i.value = ""; i.focus(); } APP.search(""); });
 // T-005173 (Tyler 11-30, "Video on each hunt"): every Hunts row shows ITS video and one status, Script ready -> Record -> Recorded -> Sent
 // ("No script yet" before that), and is where Tyler claims and records it. One click each: Claim (POST /api/vsl/claim, vsl_mode.py: one lock, one
-// revision; queues the full script in Vizier), Record (POST /api/vsl/record: that script goes on the prompter),
+// revision; queues the full script in Eagle Live), Record (POST /api/vsl/record: that script goes on the prompter),
 // Undo until recording starts. Voice claims through the same endpoint (by=voice). Every state comes from a fact: the feed's stage and timeline,
 // the claim, the recorder's mark. Nothing invented.
 // the job id of an Upwork row is the ~0... in the posting url
@@ -331,7 +331,7 @@ const NOTE = {};   // {key: {text, until}}: what the last click did, shown on it
 const noteOf = k => k && NOTE[k] && NOTE[k].until > Date.now() ? `<span class="meta" data-vs-note>${esc(NOTE[k].text)}</span>` : "";
 const playBtn = (url, label) => `<button type="button" class="pill vs-play" data-vs-play="${esc(url)}" title="Play this video">${CAM}▶ ${esc(label)}</button><a class="pill" href="${esc(url)}" target="_blank" rel="noopener" data-vs-link>Open</a>`;
 const ext = (url, label) => url ? `<a class="pill" href="${esc(url)}" target="_blank" rel="noopener" data-vs-link>${esc(label)}</a>` : "";
-const recBtn = (attr, key) => `<button type="button" class="pill vs-go" ${attr}="${esc(key)}" title="Puts this script on the Vizier prompter. Then press record.">Record now</button>`;
+const recBtn = (attr, key) => `<button type="button" class="pill vs-go" ${attr}="${esc(key)}" title="Puts this script on the Eagle Live prompter. Then press record.">Record now</button>`;
 // who holds a claim: a button, voice or recorder claim is Tyler's own; anyone else (a seat, Travis) is named
 const claimWho = c => "Claimed by " + (!c.by || /^(button|voice|recorder|tyler|policy)$/i.test(c.by) ? "Tyler" : String(c.by).charAt(0).toUpperCase() + String(c.by).slice(1));
 // Tyler 12-01: Claim shows on every row not sent and not already claimed (mode full), at any state: posted, building or recorded
@@ -344,7 +344,7 @@ const vslRowHTML = r => {
   if (i.at) meta.push(vslFmt(i.at));
   // UTO-4756: the claim line reads the vsl_mode record (GET /api/vsl/all) and stays after the take is recorded, until it is sent
   if (c && i.state !== "sent") meta.push(c.phase === "not_ready" ? claimWho(c) + ", script building" : c.phase === "recording" ? "recording now"
-    : [claimWho(c), c.place ? "#" + c.place + " in Vizier" : "", c.by === "voice" ? "by voice" : "", c.remaining_s != null ? "record within " + Math.max(0, Math.round(c.remaining_s / 60)) + " min" : ""].filter(Boolean).join(" · "));
+    : [claimWho(c), c.place ? "#" + c.place + " in Eagle Live" : "", c.by === "voice" ? "by voice" : "", c.remaining_s != null ? "record within " + Math.max(0, Math.round(c.remaining_s / 60)) + " min" : ""].filter(Boolean).join(" · "));
   return `<span class="vslrow" data-vslrow="${i.state}"><span class="pill vs-st vs-${i.state}" data-video-status="${esc(VS_L[i.state])}">${CAM}${esc(VS_L[i.state])}</span>`
     + variantChip(r) + (tv ? ext(tv.publishedUrl || tv.driveUrl, "Video") + ext(tv.scriptUrl, "Script") : "")
     + (meta.length ? `<span class="meta">${esc(meta.join(" · "))}</span>` : "") + noteOf(key) + `</span>`;

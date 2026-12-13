@@ -18,7 +18,7 @@ type Body = { huntType: string; externalId: string; details?: Record<string, any
 export function isBuilt(b: Pick<Body, "details" | "oneShotSystem" | "vslStage" | "stage">): boolean {
   const d = b.details ?? {};
   return !!b.oneShotSystem || (!!b.vslStage && b.vslStage !== "none") || b.stage === "one_shot"
-    || ["oneshot", "script_slug", "ready_at", "build_started", "vizier_slot"].some(k => d[k] != null)
+    || ["oneshot", "script_slug", "ready_at", "build_started", "eagle_live_slot"].some(k => d[k] != null)
     || ["founder one-shot", "jobs"].includes(d.lane);
 }
 

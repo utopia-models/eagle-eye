@@ -1,7 +1,7 @@
 // THE ONE STATE of a hunt (the owner 12-01; Travis's Eagle Eye study RC1): ONE pure function turns a hunt's recorded facts into {state, steps, claim}.
 // The list filter (feed.ts stateFor), the state chip, the timeline (v2.ts), the video pill and the page rail all read this result, so they cannot disagree
 // (ui-contract rule 5). Four steps, Posted, Built, Recorded, Sent, each with a REAL time or pending (never "time not recorded"). The text proposal's time is a note on
-// Posted; "queued in Vizier #n" is a note on Recorded until the take lands. An AI-voiced video is NOT Recorded (the owner 12-04 reversed his 12-01 call: Recorded holds only his own takes). Sent = the VSL went on the proposal (a text-only proposal is the note on Posted, not Sent).
+// Posted; "queued in Eagle Live #n" is a note on Recorded until the take lands. An AI-voiced video is NOT Recorded (the owner 12-04 reversed his 12-01 call: Recorded holds only his own takes). Sent = the VSL went on the proposal (a text-only proposal is the note on Posted, not Sent).
 
 export type StateKey = "posted" | "building" | "recorded" | "sent";
 export type Facts = {
@@ -19,7 +19,7 @@ export type Facts = {
   started?: boolean;             // a build stage, a build start, a package
   bad?: boolean; badReason?: string | null;
   claim?: { place?: number | null; phase?: string | null; recorded?: boolean; slug?: string | null } | null;
-  queuedAt?: string | null;      // when the script reached the Vizier queue
+  queuedAt?: string | null;      // when the script reached the Eagle Live queue
   sbOrderAt?: string | null;     // founder email ordered from SalesBlaster, not yet sent
   extra?: { auto_intro?: boolean; render_s?: number | null; proposal_id?: string | null };
 };
@@ -54,11 +54,11 @@ export function huntState(f: Facts): HuntStateOut {
   else if (builtAt || f.started || claimed) key = "building";
   else key = "posted";
   const stepBuilt: Step = { key: "built", label: "Built", at: builtAt, state: builtAt ? "done" : key === "building" && why ? "failed" : key === "building" ? "running" : "pending", why };
-  const queued = claimed && !f.recordedAt && !f.claim?.recorded ? `queued in Vizier${place ? " #" + place : ""}` : null;
+  const queued = claimed && !f.recordedAt && !f.claim?.recorded ? `queued in Eagle Live${place ? " #" + place : ""}` : null;
   const steps: Step[] = [
     { key: "posted", label: "Posted", at: f.postedAt, state: f.postedAt ? "done" : "unknown", text_at: textAt, note: textAt ? "text proposal sent" : null },
     stepBuilt,
-    { key: "recorded", label: "Recorded", at: recordedAt, state: recordedAt ? "done" : "pending", queued_at: first(f.queuedAt, queued ? f.builtAt : null),   // UTO-6518: the queue time stays on the step after the take lands (a Sent row still shows when its script was queued in Vizier)
+    { key: "recorded", label: "Recorded", at: recordedAt, state: recordedAt ? "done" : "pending", queued_at: first(f.queuedAt, queued ? f.builtAt : null),   // UTO-6518: the queue time stays on the step after the take lands (a Sent row still shows when its script was queued in Eagle Live)
       note: queued,
       auto_intro: !!f.extra?.auto_intro, render_s: f.extra?.render_s ?? null },
     { key: "sent", label: !sentAt && f.sbOrderAt ? "Scheduled" : "Sent", at: sentAt ?? f.sbOrderAt ?? null, state: sentAt ? "done" : f.sbOrderAt ? "running" : "pending", proposal_id: f.extra?.proposal_id ?? null },

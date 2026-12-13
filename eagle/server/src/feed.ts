@@ -204,7 +204,7 @@ async function timelines(tx: Tx, ids?: string[]) {
       (select min(at) from f where f.item_id = i.id and kind = 'one_shot_scored') as scored_at,
       (select proof from f where f.item_id = i.id and kind = 'one_shot_scored' order by at, eid limit 1) as scored_proof,
       (select min(at) from f where f.item_id = i.id and kind = 'one_shot_scripted') as scripted_at,
-      (select min(at) from f where f.item_id = i.id and kind = 'vizier_queued') as queued_at,
+      (select min(at) from f where f.item_id = i.id and kind = 'eagle_live_queued') as queued_at,
       (select proof from f where f.item_id = i.id and kind = 'video_attached' order by at, eid limit 1) as video_proof,
       (select json_agg(json_build_object('stage', proof->>'stage', 'at', at, 'seconds', proof->'seconds', 'ok', proof->'ok', 'take', proof->>'take_id', 'reason', proof->>'reason') order by at, eid)
          from f where f.item_id = i.id and kind = 'vsl_stage') as vsl_stages,
@@ -245,11 +245,11 @@ async function timelines(tx: Tx, ids?: string[]) {
       declined: r.declined?.reason ? { at: r.declined.at ?? null, by: r.declined.by ?? (tenantConfig(OWNER).name?.split(" ")[0] ?? "Owner"), reason: String(r.declined.reason) } : null,   // the owner 12-01: a declined hunt stays up; Activity says why
       steps: [
         { key: "posted", label: "Posted", ...(posted ? step(posted, true) : { at: null, state: "skipped" }) },
-        // fleet#2066: the score, the script and the Vizier queue show on the track (facts one_shot_scored / one_shot_scripted / vizier_queued), Upwork and founder rows alike
+        // fleet#2066: the score, the script and the Eagle Live queue show on the track (facts one_shot_scored / one_shot_scripted / eagle_live_queued), Upwork and founder rows alike
         { key: "scored", label: "Scored", ...step(iso(r.scored_at), recorded || !!builtAt), ...(r.scored_proof ? { note: [r.scored_proof.decision, r.scored_proof.tier, r.scored_proof.reason].filter(Boolean).join(" · ") || null } : {}) },
         { key: "built", label: "One-shot built", ...step(builtAt, recorded || r.stage === "one_shot") },
         { key: "scripted", label: "Script written", ...step(iso(r.scripted_at), recorded) },
-        { key: "queued", label: "Queued in Vizier", ...step(iso(r.queued_at), recorded) },
+        { key: "queued", label: "Queued in Eagle Live", ...step(iso(r.queued_at), recorded) },
         { key: "recorded", label: "Recorded", ...step(recAt, recorded), ...(intro ? { auto_intro: true, render_s: intro.render_s } : {}) },
         // Upwork rows have no text-proposal step (the owner 2026-11-27: "remove the step text proposal pending"): the one-shot sends the VSL proposal only
         { key: "text", label: "Text offer sent", ...step(textAt, false, vslSent), proposal_id: r.text_proof?.proposal_id ?? null },   // 12-01: Upwork rows show the text time too (the Posted note on the four-step timeline)

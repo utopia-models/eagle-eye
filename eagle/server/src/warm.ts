@@ -1,5 +1,5 @@
 // WARM (UTO-8109, the owner warm-funnel cards 12-05, Travis fleetmail 31578; copy DocSend / Loom view alerts): a hunt is warm after
-// 2 separate demo opens OR a reply. A warm hunt is queued for the owner's personal video in Vizier (eagle/recorder/feed.py warm_items);
+// 2 separate demo opens OR a reply. A warm hunt is queued for the owner's personal video in Eagle Live (eagle/recorder/feed.py warm_items);
 // every other hunt keeps its Auto version only (UTO-7704).
 //
 // The Architect's per-link view tracker (demos.tyleryouk.com and /for/ pages, one token per send, our own checks ignored) writes the

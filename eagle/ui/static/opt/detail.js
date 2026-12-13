@@ -123,7 +123,7 @@
       const clock = !at ? "" : nx ? dur(at, nx.at) : x.key === "sent" || sent ? "" : dur(at, now);
       const run = !!at && !nx && !sent && x.key !== "sent";
       const note = x.key === "recorded" && x.auto_intro ? `<span class="ed-sub gold">Auto intro${x.render_s ? " · " + esc(secs(x.render_s)) + " render" : ""}</span>` : "";
-      const scoreNote = x.key === "posted" && x.text_at ? `<span class="ed-sub">text proposal sent ${esc(exact(x.text_at))}${x.at ? " · +" + esc(dur(x.at, x.text_at)) : ""}</span>` : x.key === "recorded" && x.queued_at ? `<span class="ed-sub">queued in Vizier ${esc(exact(x.queued_at))}</span>` : "";
+      const scoreNote = x.key === "posted" && x.text_at ? `<span class="ed-sub">text proposal sent ${esc(exact(x.text_at))}${x.at ? " · +" + esc(dur(x.at, x.text_at)) : ""}</span>` : x.key === "recorded" && x.queued_at ? `<span class="ed-sub">queued in Eagle Live ${esc(exact(x.queued_at))}</span>` : "";
       const when = at ? esc(exact(at)) : x.state === "failed" ? esc(x.why || "failed") : x.state === "running" ? "building" : x.state === "unknown" ? "time not given" : "pending";
       return `<li class="ed-ts ${reached(x) ? "on" : ""} ${x.state === "failed" ? "bad" : ""}" data-stage="${x.key}"><span class="dot">${reached(x) ? icon("check") : x.state === "failed" ? icon("x") : ""}</span>
         <div><b>${x.label}</b>${note}${scoreNote}${x.key === "sent" ? propLink(x.proposal_id) : ""}<span class="when">${when}</span>
@@ -232,10 +232,10 @@
     const A = r.activity || [], f = re => A.find(e => re.test(e.what)), sec = re => { const e = f(re); return e && e.seconds != null ? secs(e.seconds) : ""; };
     const rec = (r.timeline || []).find(x => x.key === "recorded") || {}, bt = (r.timeline || []).find(x => x.key === "built") || {};
     const S = [["Found", r.found || f(/Detected/)?.at, ""], ["Scored", f(/^Targeted$/)?.at, sec(/^Targeted$/)], ["Built", bt.at || r.st?.ready_at || f(/^(Built|Ready)$/)?.at, sec(/^(App built|Built)$/)],
-      ["Script written", f(/Script written/)?.at, sec(/Script written/)], ["Queued in Vizier", f(/Queued in Vizier/)?.at || rec.queued_at, ""],
+      ["Script written", f(/Script written/)?.at, sec(/Script written/)], ["Queued in Eagle Live", f(/Queued in Eagle Live/)?.at || rec.queued_at, ""],
       ["Recorded", rec.at || f(/Video recorded/)?.at, rec.render_s != null ? secs(rec.render_s) + " render" : ""], ["Sent", r.st?.sent_at || f(/Proposal sent$/)?.at, ""], ["Replied", f(/^Reply|replied/i)?.at, ""]];
     let prev = null;
-    // UTO-11775: the steps run in the order they happen (queued in Vizier before recorded); the gap is to the latest earlier step, never a "+0 min" from an out-of-order one
+    // UTO-11775: the steps run in the order they happen (queued in Eagle Live before recorded); the gap is to the latest earlier step, never a "+0 min" from an out-of-order one
     const li = S.map(([label, at, own]) => { const d = at && prev && Date.parse(at) >= Date.parse(prev) ? dur(prev, at) : ""; if (at && (!prev || Date.parse(at) > Date.parse(prev))) prev = at;
       return `<li class="ed-ts ${at ? "on" : ""}" data-stage="${esc(label)}"><span class="dot">${at ? icon("check") : ""}</span><div><b>${esc(label)}</b><span class="when">${at ? esc(exact(at)) : "pending"}</span>${d ? `<span class="clk" title="time since the previous step">+${esc(d)}</span>` : ""}${own ? `<span class="ed-sub">${esc(own)}</span>` : ""}</div></li>`; }).join("");
     return card("fulltimeline", "log", "Timeline", S.filter(x => x[1]).length + "/" + S.length, `<ol class="ed-track" data-fulltimeline>${li}</ol>`);
@@ -310,7 +310,7 @@
     const v = d.querySelector("video"); if (v) v.play().catch(() => {});
   });
 
-  // ---- take-over: FULL VSL / INTRO VSL on a hunt. FULL stops the intro countdown, claims the job and loads its script into Vizier
+  // ---- take-over: FULL VSL / INTRO VSL on a hunt. FULL stops the intro countdown, claims the job and loads its script into Eagle Live
   // (POST /api/take -> take_api.py on Ra). The state line polls GET /api/take every 3 s and counts the intro timer down every second.
   const takeLabel = s => !s || !s.found ? "no package yet"
     : s.state === "waiting" || s.state === "due" ? (s.remaining_s > 0 ? "Intro sends in " : "Intro sends now") : s.label || (s.state === "not_ready" ? "package still building" : s.state);
@@ -325,7 +325,7 @@
   }
   // UTO-4758 (study fix A, ui-contract rule 5): the card's state, sent or not and claimed or not (with its place and phase), is the row's ONE state
   // (hunt_state.ts via /api/v2/hunts: row.state.key, row.claim), the same the chip, the pill and the timeline draw. GET /api/take only adds what is not
-  // state: the intro countdown, the claim's undo handle (slug, rev), the script in Vizier, the review, the arms and the post-send readout.
+  // state: the intro countdown, the claim's undo handle (slug, rev), the script in Eagle Live, the review, the arms and the post-send readout.
   let TAKE = null;   // {id, sent, claim} of the open hunt, from its /api/v2 row
   const takeRow = r => ({id: r.id, sent: r.st?.key === "sent", vstate: r.st?.video?.key, claim: r.claim || {claimed: false, place: null, phase: null}});
   function takeBody(job, s, row) {
@@ -335,13 +335,13 @@
     // ONE Claim / Undo control, the same pill and the same handler as the hunt row (index.html data-row-full / data-row-undo); the undo handle is the vsl_mode record (s.vsl)
     const v = s && s.vsl && s.vsl.mode === "full" ? s.vsl : null, c = row.claim || {}, claimed = !!c.claimed;
     const ctl = claimed ? (v && v.can && v.can.undo ? `<button type="button" class="pill" data-row-undo="${esc(v.slug)}" data-rev="${esc(v.rev)}">Undo claim</button>` : "")
-      : `<button type="button" class="pill vs-go" data-row-full="${esc(job)}" title="Claim this hunt: queues the full script in Vizier. Sends nothing.">Claim</button>${s && !s.found ? sub("not ready: claim now, it builds first") : ""}`;
-    // Record now: the claimed script goes on the Vizier prompter (it used to sit on the hunt row)
-    const rec = claimed && row.vstate === "record" && (c.phase || (v && v.phase)) !== "recording" ? `<button type="button" class="pill vs-go" data-row-record="${esc(job)}" title="Puts this script on the Vizier prompter. Then press record.">Record now</button>` : "";
-    const who = String(c.by || (v && v.by) || ""), chip = claimed ? `<span class="ed-sub gold" data-take-label>${esc((c.phase || (v && v.phase)) === "recording" ? "Recording now" : "Claimed by " + (!who || /^(button|voice|recorder|tyler|policy)$/i.test(who) ? "Tyler" : who.charAt(0).toUpperCase() + who.slice(1)) + ((c.place || (v && v.place)) ? " · #" + (c.place || v.place) + " in Vizier" : ""))}</span>`
+      : `<button type="button" class="pill vs-go" data-row-full="${esc(job)}" title="Claim this hunt: queues the full script in Eagle Live. Sends nothing.">Claim</button>${s && !s.found ? sub("not ready: claim now, it builds first") : ""}`;
+    // Record now: the claimed script goes on the Eagle Live prompter (it used to sit on the hunt row)
+    const rec = claimed && row.vstate === "record" && (c.phase || (v && v.phase)) !== "recording" ? `<button type="button" class="pill vs-go" data-row-record="${esc(job)}" title="Puts this script on the Eagle Live prompter. Then press record.">Record now</button>` : "";
+    const who = String(c.by || (v && v.by) || ""), chip = claimed ? `<span class="ed-sub gold" data-take-label>${esc((c.phase || (v && v.phase)) === "recording" ? "Recording now" : "Claimed by " + (!who || /^(button|voice|recorder|tyler|policy)$/i.test(who) ? "Tyler" : who.charAt(0).toUpperCase() + who.slice(1)) + ((c.place || (v && v.place)) ? " · #" + (c.place || v.place) + " in Eagle Live" : ""))}</span>`
       : s && s.found && s.state === "waiting" ? `<span class="ed-sub" data-take-label data-send-at="${esc(s.send_at || "")}">${esc(takeLabel(s))}</span>` : "";
     const voice = claimed && v && v.by === "voice" ? sub("by voice") : "";
-    const sc = s && s.script_loaded_at ? sub(`script in Vizier ${time(s.script_loaded_at)}`, "ok") : "";
+    const sc = s && s.script_loaded_at ? sub(`script in Eagle Live ${time(s.script_loaded_at)}`, "ok") : "";
     return `<div class="ed-row" data-take-job="${esc(job)}">${ctl}${rec}${chip}${voice}${sc}${armChips(s)}</div>`;
   }
   // after the send, this send's viewed / reply / interview, and the counts over every send (GET /api/readout)

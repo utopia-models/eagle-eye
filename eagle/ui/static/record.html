@@ -14,8 +14,8 @@ async function go(){let r;try{r=await (await fetch("/api/record/queue")).json()}
 const o=document.getElementById("o");if(!r.items){o.textContent="Queue unavailable: "+(r.error||"");return}
 o.innerHTML=r.items.map((c,i)=>`<div class="row"><div class="n">${i+1}</div><div><div class="t"><span class="lane ${esc(c.lane)}">${c.lane==="founder"?"Founder":c.lane==="call"?"Call":"Upwork"}</span>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a>`:esc(c.title)}</div>
 <div class="d">${c.company?esc(c.company)+" · ":""}${esc(c.budget||"no budget")} · ${esc(ago(c.posted))} · score ${c.score}</div><div class="l">${esc(c.label)}</div></div>
-<div class="parts">budget ${c.parts.budget} · fit ${c.parts.fit} · recency ${c.parts.recency}</div><button data-s="${esc(c.slug)}"${c.queued?" disabled":""}>${c.lane==="call"?"Queued":c.queued?"In Vizier":"Record"}</button></div>`).join("")||"Nothing to record";}
+<div class="parts">budget ${c.parts.budget} · fit ${c.parts.fit} · recency ${c.parts.recency}</div><button data-s="${esc(c.slug)}"${c.queued?" disabled":""}>${c.lane==="call"?"Queued":c.queued?"In Eagle Live":"Record"}</button></div>`).join("")||"Nothing to record";}
 document.addEventListener("click",async e=>{const b=e.target.closest("button[data-s]");if(!b)return;b.disabled=true;b.textContent="…";
-try{const r=await fetch("/api/record/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:b.dataset.s})});const j=await r.json();b.textContent=r.ok?"In Vizier":(j.error||"failed");if(!r.ok)b.disabled=false}catch(x){b.textContent="failed";b.disabled=false}});
+try{const r=await fetch("/api/record/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:b.dataset.s})});const j=await r.json();b.textContent=r.ok?"In Eagle Live":(j.error||"failed");if(!r.ok)b.disabled=false}catch(x){b.textContent="failed";b.disabled=false}});
 go();setInterval(go,60000);
 </script></body></html>

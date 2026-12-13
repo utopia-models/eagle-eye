@@ -1,6 +1,6 @@
 /* The Claim picker and the Auto-claim switch (fleet#2022 steps 27-28, Tyler 12-01 ~19:50 ET). One file, used by the hunts page and /review/ (web and the Eagle Eye app load the same pages).
    Picker: Claim opens the MY-VOICE variants with the recommended one first (GET /api/vsl/claim-options); his tap claims with that variant (POST /api/vsl/claim {variant}).
-   Switch: "Auto-claim all" (GET/POST /api/vsl/auto-claim, Postgres settings.auto_claim). On: every new fitting hunt is claimed with the recommended variant and its script lands in Vizier.
+   Switch: "Auto-claim all" (GET/POST /api/vsl/auto-claim, Postgres settings.auto_claim). On: every new fitting hunt is claimed with the recommended variant and its script lands in Eagle Live.
    Off: AI-voice variants run as normal. Voice badge: "AI voice" / "Recorded by Tyler" from the job record's voice field. */
 (() => {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -62,7 +62,7 @@
     const on = !!SW.on, err = SW.error;
     h.className = "eec-sw" + (on ? " on" : ""); h.setAttribute("data-autoclaim", on ? "on" : "off");
     h.innerHTML = `<div class="eec-t"><b>Auto-claim all</b> <span class="eec-st">${err ? "unavailable" : on ? "On" : "Off"}</span><span class="eec-s">${err ? "The switch could not be read: " + esc(err) : on
-      ? "Every new fitting hunt is claimed with the recommended variant, recorded by you; its script lands in Vizier."
+      ? "Every new fitting hunt is claimed with the recommended variant, recorded by you; its script lands in Eagle Live."
       : "New hunts run with an AI voice as normal. Claim one yourself, or turn this on."}</span></div>`
       + `<button class="eec-tg" type="button" role="switch" aria-checked="${on}" aria-label="Auto-claim all" data-switch ${err ? "disabled" : ""}></button>`;
   };

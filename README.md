@@ -20,7 +20,7 @@ curl -fsSL eagleeye.sh/install | sh      # downloads into ./eagle-eye and serves
 curl -fsSL eagleeye.sh/install | EAGLE_EYE_SUITE=1 sh   # Eagle Eye, plus Eagle Live and Agent Eagle beside it
 ```
 
-[Eagle Live](https://github.com/utopia-models/vizier) is the teleprompter and call screen an agent drives over HTTP or MCP;
+[Eagle Live](https://github.com/utopia-models/eagle-live) is the teleprompter and call screen an agent drives over HTTP or MCP;
 [Agent Eagle](https://github.com/utopia-models/agent-eagle) is the recording-desk agent's tools. They go together with Eagle Eye.
 
 ## Why

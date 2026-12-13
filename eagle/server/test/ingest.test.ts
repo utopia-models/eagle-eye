@@ -28,7 +28,7 @@ before(async () => {
   writeFileSync(live, JSON.stringify([{ ts: "2026-11-21T22:15:25Z", kind: "launch", co: "River", target: "River", what: "Launched on YC (Fall 2026): River",
     title: "River - AI that works everywhere you do", round: "YC Fall 2026", usd: 500000, link: "https://www.ycombinator.com/launches/Xon-river",
     url: "https://meetriver.com/", src: "Launch YC", signal_at: "2026-11-20T17:00:00Z", found_at: "2026-11-21T22:12:00Z", ready_at: "2026-11-21T22:15:25Z",
-    status: "Ready to record", vsl: "record", oneshot: { kind: "vsl", label: "Vizier talk-script river · 6 takes · ~82 s", ok: true, file: "river" },
+    status: "Ready to record", vsl: "record", oneshot: { kind: "vsl", label: "Eagle Live talk-script river · 6 takes · ~82 s", ok: true, file: "river" },
     contact: { name: "Chandler Supple", role: "Founder/CEO", email: "chandler@example.com", linkedin: "https://www.linkedin.com/in/chandlersupple/", ch: ["email", "linkedin"] },
     script: "/x/hunts/funding/river/script.md" }]));
   writeFileSync(file, JSON.stringify({
@@ -118,7 +118,7 @@ test("hunts-live.json rows: signal_at (not the ready-time ts) is the signal; con
   assert.equal(row.ts, "2026-11-20T17:00:00Z");
   assert.equal(row.status, "Ready to record");
   assert.equal(row.vsl, "record");
-  assert.equal(row.oneshot.label, "Vizier talk-script river · 6 takes · ~82 s");
+  assert.equal(row.oneshot.label, "Eagle Live talk-script river · 6 takes · ~82 s");
   assert.equal(row.contact.name, "Chandler Supple");
 });
 
@@ -142,12 +142,12 @@ test("client roster: the current clients load as client roosts (records only); M
   assert.deepEqual(d.roosts[1].rows, [], "network roster stays out");
 });
 
-test("toWrite: an 'Offer queued' funding row is a built one-shot (stage one_shot, no Vizier stage); a job row carries its HM", async () => {
+test("toWrite: an 'Offer queued' funding row is a built one-shot (stage one_shot, no Eagle Live stage); a job row carries its HM", async () => {
   const { toWrite } = await import("../src/ingest.ts");
   const f: any = toWrite({ lane: "funding", group: "hunts", row: { ts: "2026-11-21T10:00:00Z", kind: "news", co: "Acme", what: "Acme raises $2M", link: "https://x/a",
     status: "Offer queued", oneshot: { kind: "walkthrough", ok: true, file: "acme" }, contact: { name: "Dana Lee", email: "dana@acme.dev", phone: "+15555550100" } } });
   assert.equal(f.body.stage, "one_shot");
-  assert.equal(f.body.vslStage, undefined, "not on the Vizier bar until a yes");
+  assert.equal(f.body.vslStage, undefined, "not on the Eagle Live bar until a yes");
   assert.equal(f.body.person.handles.phone, "+15555550100", "the Form D phone reaches the dial steps");
   const j: any = toWrite({ lane: "jobs", group: "hunts", row: { ts: "2026-11-21T10:00:00Z", post: true, co: "Evlo AI", what: "ML Engineer", link: "https://x/j", board: "LinkedIn",
     contact: { name: "Sam Park", role: "CTO", email: "sam@example.com", email_confidence: "verified", linkedin: "https://linkedin.com/in/sam" } } });

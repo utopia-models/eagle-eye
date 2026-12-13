@@ -13,7 +13,7 @@ import { emit } from "./rest.ts";
 import { upsertHuntItem, assertOneShotSystem } from "./hunts.ts";
 import type { Actor } from "./keys.ts";
 
-export const KINDS = ["proposal_sent", "video_attached", "vsl_recorded", "render_done", "email_sent", "reply_received", "watched", "one_shot_built", "one_shot_blocked", "vsl_stage", "one_shot_scored", "one_shot_scripted", "vizier_queued", "text_proposal_sent"] as const;
+export const KINDS = ["proposal_sent", "video_attached", "vsl_recorded", "render_done", "email_sent", "reply_received", "watched", "one_shot_built", "one_shot_blocked", "vsl_stage", "one_shot_scored", "one_shot_scripted", "eagle_live_queued", "text_proposal_sent"] as const;
 
 const ts = z.string().refine(s => !Number.isNaN(Date.parse(s)), "must be an ISO timestamp");
 export const FactIn = z.object({
@@ -57,7 +57,7 @@ export function effect(f: Pick<Fact, "kind" | "proof">): Partial<Record<keyof ty
     case "text_proposal_sent": return { stage: "sent" };   // the text proposal on its own (UTO-4753): a later VSL edit of the same proposal is its own video_attached fact
     case "reply_received": return { stage: "replied", reply_status: "replied" };
     case "watched": return { vsl_stage: "watched", reply_status: "watched" };
-    case "one_shot_built": case "one_shot_blocked": case "vsl_stage": case "one_shot_scored": case "one_shot_scripted": case "vizier_queued": return {};   // scored / scripted / queued: the track's score, script and Vizier steps (fleet#2066), record only
+    case "one_shot_built": case "one_shot_blocked": case "vsl_stage": case "one_shot_scored": case "one_shot_scripted": case "eagle_live_queued": return {};   // scored / scripted / queued: the track's score, script and Eagle Live steps (fleet#2066), record only
       // vsl_stage: a stamp of one VSL build stage (knowledge#19939)   // no stage move: built stamps details.ready_at (applyFact), blocked is recorded only
   }
 }

@@ -18,7 +18,7 @@ import { OWNER } from "./owner.ts";
 export type { Step };
 
 /** THE ONE TIMELINE of a hunt (the owner 12-01): FOUR steps, Posted, Built, Recorded, Sent, each with a REAL time (a step with no time is pending, never "time not recorded").
- *  The text proposal is a note on Posted (text_at); "queued in Vizier #n" is a note on Recorded until the take lands. An AI-voiced video counts as Recorded. All of it comes
+ *  The text proposal is a note on Posted (text_at); "queued in Eagle Live #n" is a note on Recorded until the take lands. An AI-voiced video counts as Recorded. All of it comes
  *  from hunt_state.ts, the same function the list filter reads, so the chip, the filter and the timeline are one state. */
 export function stateOf(h: { tl: any; st: HuntState; tracker: any; claim?: ClaimView | null; hasVideo?: boolean; videoAt?: string | null; videoless?: boolean; autoRender?: boolean }): HuntStateOut {
   const { tl, st } = h, S: any[] = tl?.steps ?? [], by = (k: string) => S.find(x => x.key === k) ?? {};
@@ -36,7 +36,7 @@ export const stepsOf = (h: { tl: any; st: HuntState; tracker: any; claim?: Claim
 
 /** The stage names the retired eagle/replywatch/oneshot_jobs.py posted as vsl_stage facts; the job's oneshot_stages rows are their only source now. */
 const LEGACY_STAGE = new Set(["targeted", "building", "app", "authored", "diagram", "alignment", "checks", "ready", "rendered", "stopped"]);
-const STAGE: Record<string, string> = { scripts_gates: "Checks", "render:voice": "Voice", "render:probe": "Probe", "render:orb": "Orb", "render:capture": "Capture", "render:mux": "Mux", "render:verify": "Verify", "render:review": "Review", take_end: "Take ended", upload: "Upload", transcribe: "Transcribe", timeline: "Timeline", render: "Render", check: "Check", send: "Send queued", redo: "Back to Vizier: redo",
+const STAGE: Record<string, string> = { scripts_gates: "Checks", "render:voice": "Voice", "render:probe": "Probe", "render:orb": "Orb", "render:capture": "Capture", "render:mux": "Mux", "render:verify": "Verify", "render:review": "Review", take_end: "Take ended", upload: "Upload", transcribe: "Transcribe", timeline: "Timeline", render: "Render", check: "Check", send: "Send queued", redo: "Back to Eagle Live: redo",
   targeted: "Targeted", building: "Building", app: "App built", authored: "Script written", diagram: "Diagram", alignment: "Alignment", checks: "Checks", ready: "Ready", rendered: "Video rendered", stopped: "Stopped" };
 const TRACKED: Record<string, string> = { viewed: "Proposal viewed", replied: "Client replied", interview: "Interview", hired: "Hired", paid: "Paid", vsl_viewed: "Video opened" };
 
@@ -47,7 +47,7 @@ export function activityOf(h: { tl: any; st: HuntState; tracker: any; steps: Ste
   if (st("posted").at) ev.push({ at: st("posted").at!, what: "Posted" });
   if (h.found) ev.push({ at: h.found, what: "Detected by Eagle Eye" });
   if (st("posted").text_at) ev.push({ at: st("posted").text_at!, what: "Text proposal sent" });
-  if (st("recorded").queued_at) ev.push({ at: st("recorded").queued_at!, what: "Queued in Vizier" });
+  if (st("recorded").queued_at) ev.push({ at: st("recorded").queued_at!, what: "Queued in Eagle Live" });
   const stages: any[] = tl?.run?.stages ?? [];
   for (const g of stages) ev.push({ at: g.at, what: STAGE[g.stage] ?? g.stage, seconds: g.seconds ?? null, bad: g.ok === false, note: g.reason ?? null });
   const builtAt = tl?.steps?.find((x: any) => x.key === "built")?.at || h.st.ready_at;
@@ -63,17 +63,17 @@ export function activityOf(h: { tl: any; st: HuntState; tracker: any; steps: Ste
 
 const DEMO_DEFAULT = (lane: string, type: string | null) => ({ kind: lane === "jobs" ? "video + demo" : type || "demo", label: (lane === "jobs" ? "Video + demo" : ((t: string) => t[0].toUpperCase() + t.slice(1))(type || "demo")) + " · not built", ok: null });
 
-/** A founder hunt row's three facts, the same an Upwork row carries (fleet#2066): its fit score, its script and whether the script is queued in Vizier.
- *  The founder build stamps them into the row's details (oneshot/founder/job_oneshot.py stamp_founder_facts; founder.py load_slot stamps the Vizier load). */
+/** A founder hunt row's three facts, the same an Upwork row carries (fleet#2066): its fit score, its script and whether the script is queued in Eagle Live.
+ *  The founder build stamps them into the row's details (oneshot/founder/job_oneshot.py stamp_founder_facts; founder.py load_slot stamps the Eagle Live load). */
 export function founderOf(e: any) {
   const fit = typeof e.fit === "number" ? e.fit : null;
-  if (fit == null && !e.script && !e.vizier_slot && !e.vizier_queued_at && !e.application && !e.sequence) return null;
+  if (fit == null && !e.script && !e.eagle_live_slot && !e.eagle_live_queued_at && !e.application && !e.sequence) return null;
   return { fit, fit_reason: e.fit_reason ?? null, script: e.script ? "/api/v2/hunts/" + e.item_id + "/script" : null, script_slug: e.script_slug ?? null,
-    vizier: { queued: !!e.vizier_queued_at, at: e.vizier_queued_at ?? null, slot: e.vizier_slot ?? null }, application: e.application ?? null, sequence: e.sequence ?? null };
+    eagle_live: { queued: !!e.eagle_live_queued_at, at: e.eagle_live_queued_at ?? null, slot: e.eagle_live_slot ?? null }, application: e.application ?? null, sequence: e.sequence ?? null };
 }
 
 const founderFacts = (f: ReturnType<typeof founderOf>) => !f ? [] : [f.fit != null && ["fit", f.fit], f.script && ["script", "written"],
-  ["vizier", f.vizier.queued ? "queued " + f.vizier.at : f.vizier.slot === "ready" ? "slot ready, not loaded" : "not queued"]].filter(Boolean) as any[];
+  ["eagle_live", f.eagle_live.queued ? "queued " + f.eagle_live.at : f.eagle_live.slot === "ready" ? "slot ready, not loaded" : "not queued"]].filter(Boolean) as any[];
 
 /** The row's video: the sent file (SEND_DIR) or the hunt take first, else the job's own finished video (the owner's Full take, then the AI-voiced intro render), one route for all
  *  (GET /api/vsl/file/<slug>, byte ranges). Every finished VSL plays on its row and page. */

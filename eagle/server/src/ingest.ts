@@ -51,7 +51,7 @@ export function toWrite(s: Source): { path: string; body: Row; key: string; oneS
     const ext = r.link || `${r.src}:${h(r.signal_at || r.ts, r.co, r.what)}`;
     const signalAt = r.signal_at || r.ts;
     const ready = /ready to record/i.test(r.status || "") || r.vsl === "record";
-    // card 11-21: a built package now waits as "Offer queued" (touch 1 offers the walkthrough; Vizier gets it on "yes")
+    // card 11-21: a built package now waits as "Offer queued" (touch 1 offers the walkthrough; Eagle Live gets it on "yes")
     const offerQueued = /offer queued/i.test(r.status || "");
     const ct = r.contact && r.contact.name && r.contact.name !== r.co ? r.contact : null;
     const site = r.url || r.site;
