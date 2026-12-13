@@ -13,6 +13,7 @@ const EEMoney = (() => {
 .mn-bar b{display:block;height:100%;background:var(--gold-metal,var(--gold-9))}
 .mn-sub{font:400 12px/1.4 Inter,sans-serif;color:var(--ink-10)}
 .mn-tile{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;max-width:760px;padding:16px 24px;border:0;border-bottom:1px solid var(--ink-5);background:none;text-align:left;color:inherit;cursor:pointer;font-family:Inter,sans-serif}
+a.mn-tile{text-decoration:none}
 .mn-tile:hover{background:var(--ink-2)}
 .mn-tile .l{display:block;font:600 14px/1.3 Inter,sans-serif;color:var(--ink-12)}
 .mn-tile .s{display:block;margin-top:2px;font:400 12px/1.4 Inter,sans-serif;color:var(--ink-10)}
@@ -41,8 +42,8 @@ const EEMoney = (() => {
     return n;
   }
   async function load() {
-    const [bank, sent, readout] = await Promise.all([json(EE_URL("/api/money")).catch(() => null), sentIn7d().catch(() => null), json("/api/readout").catch(() => null)]);
-    return {bank, sent, upworkReplies: readout?.totals?.replied ?? null};
+    const [bank, sent, readout, brand] = await Promise.all([json(EE_URL("/api/money")).catch(() => null), sentIn7d().catch(() => null), json("/api/readout").catch(() => null), json(EE_URL("/api/brand")).catch(() => null)]);
+    return {bank, sent, upworkReplies: readout?.totals?.replied ?? null, brand};
   }
 
   const waiting = roosts => (roosts || []).filter(x => x.roost?.next?.what === "Reply").sort((a, b) => Date.parse(a.roost.last?.at || a.roost.next.due || 0) - Date.parse(b.roost.last?.at || b.roost.next.due || 0));
@@ -61,6 +62,12 @@ const EEMoney = (() => {
       <div class="m">${n.due ? "Due " + EE.esc(EE.day(n.due)) + " · " : ""}last touch ${EE.esc(since(r.last?.at))}${r.last?.channel ? " · " + EE.esc(r.last.channel) : ""}</div></div>`;
   }
 
+  // BRAND HUB (UTO-13077, Tyler ask 6635): the personal brand and the place people come back to (tyleryouk.com), one live check per page. Unreadable = Unknown, never "up".
+  function brandHub(b) {
+    const rows = b ? (b.pages || []).map(p => `<a class="mn-tile" href="${EE.esc(p.url)}" target="_blank" rel="noopener"><span><span class="l">${EE.esc(p.name)}</span><span class="s">${EE.esc(p.path)}${p.ok ? " · " + p.ms + " ms" : ""}</span></span><span class="n" style="font-size:14px;${p.ok ? "" : "color:var(--ink-10)"}">${p.ok ? "Live" : p.status ? "Not live (" + p.status + ")" : "No answer"}</span></a>`).join("")
+      : `<div class="empty">${EE.icon("inbox")}Unknown: the brand site could not be checked</div>`;
+    return `<div class="mn-h">Brand hub · ${EE.esc(b?.site ? b.site.replace(/^https?:\/\//, "") : "tyleryouk.com")}${b?.checked_at ? " · checked " + EE.esc(since(b.checked_at)) : ""}</div>` + rows;
+  }
   function list(d, roosts, jobhunt) {
     if (!d) return `<div class="empty">${EE.icon("inbox")}Loading</div>`;
     const b = d.bank, w = waiting(roosts), js = jobhunt ? jobStats(jobhunt) : null;
@@ -81,6 +88,7 @@ const EEMoney = (() => {
       + tile("hunts", "Hunts · replies", js && d.upworkReplies != null ? `all time: ${d.upworkReplies} Upwork, ${js.replies} jobs${d.sent != null ? " · " + d.sent + " sent in 7 days" : ""}` : "", replies)
       + roostTile
       + tile("hunts", "Hunts · open deals", roosts ? `${deals.length} prospect${deals.length === 1 ? "" : "s"} with a deal · ${w.length} people owed a reply` : "", deals ? deals.length : null)
+      + brandHub(d.brand)
       + `<div class="mn-h">Replies owed · oldest first</div>` + (roosts ? (w.length ? w.map(row).join("") : `<div class="empty">${EE.icon("check")}Nobody is waiting on a reply</div>`) : `<div class="empty">${EE.icon("inbox")}Unknown: the roosts could not be read</div>`);
   }
   function bar(d) {
