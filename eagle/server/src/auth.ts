@@ -26,7 +26,7 @@ function make() {
     : {};
   return betterAuth({
     appName: "Eagle Eye",
-    baseURL: process.env.BETTER_AUTH_URL || "https://eagle.utopiamodels.ai",
+    baseURL: process.env.BETTER_AUTH_URL || "https://app.eagleeye.sh",
     basePath: "/api/auth",
     secret: process.env.BETTER_AUTH_SECRET || (process.env.EAGLE_AUTH_PASSWORD === "1" ? "test-only-secret-test-only-secret-0000" : undefined),
     database: pool,
@@ -39,7 +39,7 @@ function make() {
     databaseHooks: {
       user: { create: { before: async (u: any) => { if (!(await isMemberEmail(String(u.email)))) return false; } } },
     },
-    trustedOrigins: (process.env.BETTER_AUTH_ORIGINS || "https://eagle.utopiamodels.ai").split(",").map(s => s.trim()).filter(Boolean),
+    trustedOrigins: (process.env.BETTER_AUTH_ORIGINS || "https://app.eagleeye.sh").split(",").map(s => s.trim()).filter(Boolean),
   });
 }
 export const auth = () => (_auth ??= make());

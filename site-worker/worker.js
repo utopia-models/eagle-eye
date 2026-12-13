@@ -279,7 +279,7 @@ export default {
     }
     if (pathname === '/demo') return Response.redirect(new URL('/demo/', url).href, 307);
     if (pathname.startsWith('/p/') && pathname.slice(3) && !pathname.slice(3).includes('/')) {
-      return Response.redirect(`https://eagle.utopiamodels.ai${pathname}${url.search}`, 307);
+      return Response.redirect(`https://app.eagleeye.sh${pathname}${url.search}`, 307);
     }
     // 0.2.0 rename: Hunts -> Leads, Roosts -> Accounts. Old pages and old data URLs 301 to the new ones for this release
     // (CHANGELOG.md). The old paths are matched with or without a trailing slash or .html, and keep the query string.
