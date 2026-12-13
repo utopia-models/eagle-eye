@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 before(resetDb);
 after(() => pool.end());
 
-const post = (path: string, body: unknown) => app.request(path, { method: "POST", headers: { "content-type": "application/json", origin: "https://eagle.utopiamodels.ai" }, body: JSON.stringify(body) });
+const post = (path: string, body: unknown) => app.request(path, { method: "POST", headers: { "content-type": "application/json", origin: "https://app.eagleeye.sh" }, body: JSON.stringify(body) });
 const cookieOf = (r: Response) => r.headers.getSetCookie().map(c => c.split(";")[0]).join("; ");
 
 test("a member signs up, signs in, and /api/me names them with their workspace", async () => {
