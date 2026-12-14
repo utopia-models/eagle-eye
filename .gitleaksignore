@@ -1,0 +1,4 @@
+# Wrangler request-metadata cache (city, ASN, TLS group name), committed 12-12 and removed since; no credential.
+# gitleaks generic-api-key false positive on "tlsClientKeyExchangeGroup". History kept (no rewrite); fleet-fj9zk.
+b90ed6d201f406e211cab42dd03dbcee05cc0232:.wrangler/cache/cf.json:generic-api-key:1
+99e54d1c708b6df44278243d776f20a7c625de57:.wrangler/cache/cf.json:generic-api-key:1
