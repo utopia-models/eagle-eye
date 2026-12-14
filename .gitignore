@@ -5,3 +5,4 @@ check.log
 design/baseline/_diff/
 live/
 library/index.sqlite
+.wrangler/

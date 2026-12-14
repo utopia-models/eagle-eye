@@ -8,7 +8,7 @@ SCROLLED list lets a list row show in the header band above it (Tyler 11-23 phot
 import sys, json, os
 from playwright.sync_api import sync_playwright
 
-BASE = next((a for a in sys.argv[1:] if a.startswith("http")), "https://ra.tail4016d7.ts.net:8450/")
+BASE = next((a for a in sys.argv[1:] if a.startswith("http")), "http://localhost:8000/")
 SHOTS = sys.argv[sys.argv.index("--shots") + 1] if "--shots" in sys.argv else None
 WIDTHS = (1440, 1280, 390)
 
