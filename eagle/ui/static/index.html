@@ -151,6 +151,7 @@
 /* Eagle health strip (fleet#2097): one dot per SLO target, green = on target, red = missed; under the search + Filter row, hunts tab only */
 body:not([data-view=hunts]) #autoclaim,body[data-kind=cold_apps] #autoclaim,body[data-kind=playbooks] #autoclaim,body:has(#page:not([hidden])) #autoclaim{display:none}
 html.review #autoclaim,html.review #slo,html.review #speed,html.review #goals,html.review #weekly{display:none!important}   /* /review/: the plain list of Ready hunts; Auto-claim lives only at the top of the hunt list */
+html.selfhost #autoclaim{display:none!important}   /* self-host (UTO-19468): the Auto-claim switch is the fleet's (its endpoint is not in a self-host) */
 #subviews[hidden]{display:none}
 #subviews{display:flex;flex-wrap:wrap;gap:8px;padding:12px 24px 4px;font-family:Inter,system-ui,sans-serif}
 .svchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--ink-7);border-radius:999px;background:none;font:600 13px/1 Inter,sans-serif;color:var(--ink-11)}
@@ -599,6 +600,11 @@ fetch(EE_URL("/api/me")).then(r => r.json()).then(m => {
 // Self-host (UTO-19441): a server with EAGLE_REQUIRE_SIGNIN=1 names its sign-in page; a signed-out visitor goes there, and Sign out ends the Better Auth session.
 fetch(EE_URL("/api/me")).then(r => r.json()).then(m => {
   if (m.signIn && !m.email) { location.replace(m.signIn); return; }
+  if (m.signIn) {   // Self-host (UTO-19468): Money is Utopia's own brand hub and fleet panels (tyleryouk.com, Auto-claim); a self-hoster gets Hunts and Roosts, and Hunts first.
+    document.documentElement.classList.add("selfhost");
+    const mt = document.querySelector('.tabs [data-tab="money"]'); if (mt) mt.hidden = true;
+    if (document.body.dataset.view === "money" || !location.hash || location.hash === "#money") { history.replaceState(null, "", "#hunts"); document.querySelector('.tabs [data-tab="hunts"]')?.click(); }
+  }
   const el = EE.$("#acct"); if (!el || !m.email) return;
   el.hidden = false;
   el.innerHTML = `<span class="inline-flex items-center gap-2 text-[13px] text-mute">${icon("user", "!w-3.5 !h-3.5")}<span data-acct-email>${esc(m.email)}</span><a href="${m.signIn ? "#" : "/cdn-cgi/access/logout"}" data-sign-out class="text-dim underline-offset-2 hover:text-ink hover:underline">Sign out</a></span>`;
