@@ -48,6 +48,9 @@ async function memberWorkspaces(email: string): Promise<{ slug: string; name: st
   return rows.filter((r: any) => OPEN_READ.has(r.slug)).map((r: any) => ({ slug: r.slug, name: r.name }));
 }
 const OPEN_READ = new Set((process.env.EAGLE_OPEN_READ ?? "").split(",").map(s => s.trim()).filter(Boolean));
+// Self-host (UTO-19441): EAGLE_REQUIRE_SIGNIN=1 makes the OPEN_READ workspaces readable only by a signed-in member (or a token),
+// and /api/me names the sign-in page the UI sends a signed-out visitor to.
+const REQUIRE_SIGNIN = process.env.EAGLE_REQUIRE_SIGNIN === "1";
 
 const bearer = (c: Context) => (c.req.header("authorization") || "").replace(/^Bearer\s+/i, "") || c.req.query("token") || "";
 
@@ -86,6 +89,7 @@ async function readWorkspace(c: Context): Promise<{ ws: string; key: ApiKey | nu
     return { ws: k.workspaceId, key: k };
   }
   const who0 = await signedInEmail(c);
+  if (REQUIRE_SIGNIN && !who0) throw new HttpError(401, "sign in required", { signIn: "/signin.html" });
   // no ?workspace= : a signed-in person gets their own tenant (Guest: his, never the owner's); a service token gets the default
   const slug = c.req.query("workspace") || (who0 ? (await memberWorkspaces(who0))[0]?.slug : "") || ([...OPEN_READ][0] ?? "");
   if (!slug || !OPEN_READ.has(slug)) throw new HttpError(401, "Authorization: Bearer <token> required");
@@ -287,7 +291,8 @@ export function buildApp() {
     const email = await signedInEmail(c);
     const workspaces = email ? await memberWorkspaces(email) : [];
     const want = c.req.query("workspace");
-    return c.json({ email: email || null, workspaces, current: (want && workspaces.some(w => w.slug === want) ? want : workspaces[0]?.slug) ?? null });
+    return c.json({ email: email || null, workspaces, current: (want && workspaces.some(w => w.slug === want) ? want : workspaces[0]?.slug) ?? null,
+      ...(REQUIRE_SIGNIN ? { signIn: "/signin.html" } : {}) });
   };
   app.get("/api/me", meHandler);
   app.get("/api/v2/me", meHandler);

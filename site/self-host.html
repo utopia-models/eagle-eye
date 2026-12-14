@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Self-host: Eagle Eye</title>
+<meta name="description" content="Run Eagle Eye, Eagle Live and the resource kit on your own machine with one command each. Free and open source (Apache-2.0). Or have us run it for $200/mo.">
+<meta name="theme-color" content="#0a0907">
+<link rel="canonical" href="https://eagleeye.sh/self-host">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Eagle Eye">
+<meta property="og:title" content="Self-host Eagle Eye, Eagle Live and the resource kit">
+<meta property="og:description" content="Run Eagle Eye, Eagle Live and the resource kit on your own machine with one command each. Free and open source (Apache-2.0). Or have us run it for $200/mo.">
+<meta property="og:url" content="https://eagleeye.sh/self-host">
+<meta property="og:image" content="https://eagleeye.sh/assets/og-card.png?v=1212g">
+<meta property="og:image:secure_url" content="https://eagleeye.sh/assets/og-card.png?v=1212g">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Eagle Eye: Leads and Accounts in one list. Open source.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Self-host Eagle Eye, Eagle Live and the resource kit">
+<meta name="twitter:description" content="Run Eagle Eye, Eagle Live and the resource kit on your own machine with one command each. Free and open source (Apache-2.0). Or have us run it for $200/mo.">
+<meta name="twitter:image" content="https://eagleeye.sh/assets/og-card.png?v=1212g">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="https://brand.utopiamodels.ai/v1/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body class="doc">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="rail" id="top">
+  <a class="logo" href="/" aria-label="Eagle Eye home"><img src="/assets/logo-eagle.svg" alt="" width="25" height="25"></a>
+  <nav aria-label="Primary" id="nav">
+    <a href="/docs"><span>[1]</span><span>Docs</span></a>
+    <a href="/demo/"><span>[2]</span><span>Demo</span></a>
+    <a href="/docs#feed"><span>[3]</span><span>Feed format</span></a>
+    <a href="/docs#adapters"><span>[4]</span><span>Adapters</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye"><span>[5]</span><span>GitHub</span></a>
+    <a href="/pricing"><span>[6]</span><span>Pricing</span></a>
+    <a href="https://services.utopiamodels.ai/#eagle-eye"><span>[7]</span><span>Run it for me</span></a>
+    <a href="/start"><span>[8]</span><span>Get Eagle Eye</span></a>
+  </nav>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg>
+  </button>
+</header>
+<a class="gh" href="https://github.com/utopia-models/eagle-eye" aria-label="Eagle Eye on GitHub">
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+</a>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <h1 id="hero-title">Self-host</h1>
+      <p class="lead">Free code, paid service. Every Eagle product is open source under Apache-2.0 and runs on your own machine with one command. If you would rather not run it, we run it for you.</p>
+      <p class="hero-cta" style="margin-top:28px"><a class="btn" href="https://utopiamodels.ai/eagle" data-cta="have-us-run-it">Have us run it: $200/mo</a></p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="eye">
+    <h2 id="eye">Eagle Eye</h2>
+    <div class="sec-body">
+      <p class="sec-lead"><strong>Leads and Accounts in one list.</strong> Postgres, the server and the UI on one port, with a sign-in for your email.</p>
+      <pre><code>git clone https://github.com/utopia-models/eagle-eye
+cd eagle-eye/self-host
+./init.sh you@example.com  # .env + secrets
+docker compose up -d
+# open http://localhost:8798</code></pre>
+      <p>Enter your email on the sign-in page. With no mail server set, the one-time link is in the log: <code>docker compose logs eagle | grep magic</code>. Every setting is listed in <a class="u" href="https://github.com/utopia-models/eagle-eye/blob/main/self-host/.env.example">.env.example</a>; the guide is <a class="u" href="https://github.com/utopia-models/eagle-eye/tree/main/self-host">self-host/README.md</a>.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="live">
+    <h2 id="live">Eagle Live</h2>
+    <div class="sec-body">
+      <p class="sec-lead"><strong>The call screen and teleprompter an agent drives.</strong> Agent Eagle ships inside it: any MCP agent drives Eagle Live through its connector. Bring your own speech-to-text and model key.</p>
+      <pre><code>git clone https://github.com/utopia-models/eagle-live
+cd eagle-live/self-host
+./init.sh       # .env + token
+docker compose up -d
+# open http://localhost:8786</code></pre>
+      <p>Put your speech-to-text and model keys in <code>.env</code>. Guide: <a class="u" href="https://github.com/utopia-models/eagle-live/tree/main/self-host">self-host/README.md</a>.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="kit">
+    <h2 id="kit">Resource kit</h2>
+    <div class="sec-body">
+      <p class="sec-lead"><strong>The playbooks Eagle Eye and Eagle Live cite.</strong> Fork it, add your own, and point both products at your fork.</p>
+      <pre><code>git clone https://github.com/utopia-models/resource-kit ~/resource-kit
+# then in eagle-eye/self-host/.env:
+EAGLE_KIT_DIR=/home/you/resource-kit</code></pre>
+      <p>How to fork it, add entries and connect it: <a class="u" href="https://github.com/utopia-models/resource-kit/blob/main/FORK.md">FORK.md</a>.</p>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="run">
+    <div class="band-body">
+      <p class="kicker">Founding plan</p>
+      <h2 id="run">Have us run it: $200/mo</h2>
+      <p>We set up Eagle Eye and Eagle Live on your accounts and run them every week. One call a week to tailor them to your goals, support Mon-Fri 9-5 ET with a reply within one business hour, pause any time, 7-day refund.</p>
+      <div class="btns"><a class="btn" href="https://utopiamodels.ai/eagle" data-cta="have-us-run-it-band">Have us run it: $200/mo</a></div>
+      <p class="band-faq"><strong>What does self-hosting cost?</strong> Nothing. The code is Apache-2.0. You pay for your own server and your own model keys. The paid part is setup, the weekly call and support.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <nav class="foot-nav" aria-label="Footer">
+    <a href="/docs"><span>[ ]</span><span>Docs</span></a>
+    <a href="/demo/"><span>[ ]</span><span>Demo</span></a>
+    <a href="/pricing"><span>[ ]</span><span>Pricing</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye"><span>[ ]</span><span>GitHub</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye/blob/main/LICENSE"><span>[ ]</span><span>License</span></a>
+    <a href="https://github.com/utopia-models/resource-kit"><span>[ ]</span><span>Resource kit</span></a>
+    <a href="/terms"><span>[ ]</span><span>Terms</span></a>
+    <a href="/privacy"><span>[ ]</span><span>Privacy</span></a>
+    <a href="/acceptable-use"><span>[ ]</span><span>Acceptable use</span></a>
+  </nav>
+  <div class="foot-main"><div class="wordmark" aria-hidden="true">eagle eye</div></div>
+  <p class="copy-line">©2026 Utopia Models, Inc.</p>
+</footer>
+
+<script src="/site.js" defer></script>
+</body>
+</html>
