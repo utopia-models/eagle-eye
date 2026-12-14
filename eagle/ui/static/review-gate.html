@@ -3,15 +3,15 @@
 <title>Review</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}
-body{margin:0;background:#0b0d10;color:#eef1f4;font:16px/1.4 system-ui,-apple-system,sans-serif;padding:12px 12px 80px}
-h1{font-size:20px;margin:4px 0 2px}.sub{color:#8b94a0;font-size:14px;margin-bottom:14px}
-.card{background:#14181d;border:1px solid #232a32;border-radius:12px;padding:10px;margin-bottom:16px}
-video{width:100%;border-radius:8px;background:#000;max-height:60vh}
-.t{font-weight:650;margin:8px 2px 2px}.st{font-size:13px;margin:0 2px 8px;color:#e6b84a}.st.approved{color:#4ecb71}.st.declined{color:#8b94a0}
+body{margin:0;background:var(--uto-color-bg);color:var(--uto-color-ink);font:16px/1.4 system-ui,-apple-system,sans-serif;padding:12px 12px 80px}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--uto-color-ink-3);font-size:14px;margin-bottom:14px}
+.card{background:var(--uto-color-surface);border:1px solid var(--uto-color-geist-gray-300);border-radius:12px;padding:10px;margin-bottom:16px}
+video{width:100%;border-radius:8px;background:var(--uto-color-bg-deep);max-height:60vh}
+.t{font-weight:650;margin:8px 2px 2px}.st{font-size:13px;margin:0 2px 8px;color:var(--uto-color-ink-2)}.st.approved{color:var(--uto-color-success)}.st.declined{color:var(--uto-color-ink-3)}
 .row{display:flex;gap:10px}.row button{flex:1;min-height:52px;border:0;border-radius:10px;font-size:17px;font-weight:700}
-.ok{background:#e6b84a;color:#1a1400}.no{background:#3a2024;color:#ffb3bb}button:disabled{opacity:.45}
-input{width:100%;margin:0 0 8px;padding:12px;border-radius:8px;border:1px solid #2b333c;background:#0f1216;color:#eef1f4;font-size:16px}
-.note{font-size:14px;margin-top:8px;color:#4ecb71}.note.bad{color:#ff8a94}h2{font-size:15px;color:#8b94a0;margin:22px 2px 8px}
+.ok{background:var(--uto-color-ink-2);color:var(--uto-color-surface)}.no{background:var(--uto-color-geist-gray-300);color:var(--uto-color-error)}button:disabled{opacity:.45}
+input{width:100%;margin:0 0 8px;padding:12px;border-radius:8px;border:1px solid var(--uto-color-geist-gray-400);background:var(--uto-color-bg);color:var(--uto-color-ink);font-size:16px}
+.note{font-size:14px;margin-top:8px;color:var(--uto-color-success)}.note.bad{color:var(--uto-color-error)}h2{font-size:15px;color:var(--uto-color-ink-3);margin:22px 2px 8px}
 </style></head><body>
 <h1>Review</h1><div class="sub" id="sub">Loading…</div><div id="open"></div><h2 id="doneh" hidden>Decided</h2><div id="done"></div>
 <script>

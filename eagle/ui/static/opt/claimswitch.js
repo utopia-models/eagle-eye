@@ -7,24 +7,24 @@
   const tenant = () => { try { return (typeof EE_TENANT !== "undefined" && EE_TENANT) || new URLSearchParams(location.search).get("tenant") || localStorage.getItem("ee-tenant") || ""; } catch (e) { return ""; } };
   const url = (what, extra) => "/api/vsl/" + what + "?" + new URLSearchParams(Object.assign(tenant() ? {workspace: tenant()} : {}, extra || {})).toString();
   const css = `
-.eec-sw{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--ink-6);background:var(--ink-2);font:500 13px/1.35 Inter,system-ui,sans-serif;color:var(--ink-11)}
-.eec-sw[hidden]{display:none}.eec-sw b{color:var(--ink-12);font-weight:600}.eec-sw .eec-t{min-width:0;flex:1}.eec-sw .eec-s{display:block;color:var(--ink-10);font-size:12px}
-.eec-sw.on{border-bottom-color:var(--gold-8)}.eec-sw.on .eec-st{color:var(--gold-12)}
-.eec-tg{flex:none;position:relative;width:46px;height:28px;border-radius:99px;border:1px solid var(--ink-8);background:var(--ink-4);cursor:pointer;padding:0}
-.eec-tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ink-10);transition:transform .15s,background .15s}
-.eec-tg[aria-checked=true]{border-color:var(--gold-8);background:var(--gold-4)}.eec-tg[aria-checked=true]::after{transform:translateX(18px);background:var(--gold-9)}
+.eec-sw{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--uto-color-geist-gray-300);background:var(--uto-color-bg);font:500 13px/1.35 Inter,system-ui,sans-serif;color:var(--uto-color-ink-2)}
+.eec-sw[hidden]{display:none}.eec-sw b{color:var(--uto-color-ink);font-weight:600}.eec-sw .eec-t{min-width:0;flex:1}.eec-sw .eec-s{display:block;color:var(--uto-color-ink-3);font-size:12px}
+.eec-sw.on{border-bottom-color:var(--uto-color-geist-gray-500)}.eec-sw.on .eec-st{color:var(--uto-color-accent)}
+.eec-tg{flex:none;position:relative;width:46px;height:28px;border-radius:99px;border:1px solid var(--uto-color-geist-gray-500);background:var(--uto-color-surface);cursor:pointer;padding:0}
+.eec-tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--uto-color-ink-3);transition:transform .15s,background .15s}
+.eec-tg[aria-checked=true]{border-color:var(--uto-color-geist-gray-500);background:var(--uto-color-surface)}.eec-tg[aria-checked=true]::after{transform:translateX(18px);background:var(--uto-color-accent)}
 .eec-tg:disabled{opacity:.5}
-.eec-bd{display:inline-flex;align-items:center;font:600 11.5px/1 Inter,system-ui,sans-serif;padding:3px 8px;border-radius:99px;border:1px solid var(--ink-7);color:var(--ink-11);white-space:nowrap}
-.eec-bd.tyler{border-color:var(--gold-8);color:var(--gold-12);background:var(--gold-3)}
+.eec-bd{display:inline-flex;align-items:center;font:600 11.5px/1 Inter,system-ui,sans-serif;padding:3px 8px;border-radius:99px;border:1px solid var(--uto-color-geist-gray-400);color:var(--uto-color-ink-2);white-space:nowrap}
+.eec-bd.tyler{border-color:var(--uto-color-geist-gray-500);color:var(--uto-color-accent);background:var(--uto-color-surface)}
 .eec-ov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}
-.eec-sh{width:100%;max-width:520px;max-height:86vh;overflow:auto;background:var(--ink-3);border:1px solid var(--ink-7);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));font:14px/1.4 Inter,system-ui,sans-serif;color:var(--ink-12)}
+.eec-sh{width:100%;max-width:520px;max-height:86vh;overflow:auto;background:var(--uto-color-bg);border:1px solid var(--uto-color-geist-gray-400);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));font:14px/1.4 Inter,system-ui,sans-serif;color:var(--uto-color-ink)}
 @media(min-width:700px){.eec-ov{align-items:center}.eec-sh{border-radius:16px}}
-.eec-sh h2{margin:0 0 4px;font:600 16px/1.25 Inter,system-ui,sans-serif}.eec-sh .eec-sub{margin:0 0 12px;color:var(--ink-10);font-size:13px;overflow-wrap:anywhere}
-.eec-op{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:12px;border:1px solid var(--ink-7);background:var(--ink-4);color:inherit;font:inherit;cursor:pointer}
-.eec-op.rec{border-color:var(--gold-8);background:var(--gold-3)}.eec-op .eec-n{font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.eec-op .eec-w{display:block;margin-top:4px;color:var(--ink-10);font-size:12.5px}.eec-op .eec-id{display:block;margin-top:2px;color:var(--ink-9);font:11.5px ui-monospace,monospace}
-.eec-op:disabled{opacity:.5}.eec-x{width:100%;padding:12px;border-radius:12px;border:1px solid var(--ink-7);background:transparent;color:var(--ink-11);font:600 14px Inter,sans-serif}
-.eec-er{margin:0 0 8px;color:#e08a72;font-size:13px}`;
+.eec-sh h2{margin:0 0 4px;font:600 16px/1.25 Inter,system-ui,sans-serif}.eec-sh .eec-sub{margin:0 0 12px;color:var(--uto-color-ink-3);font-size:13px;overflow-wrap:anywhere}
+.eec-op{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:12px;border:1px solid var(--uto-color-geist-gray-400);background:var(--uto-color-surface);color:inherit;font:inherit;cursor:pointer}
+.eec-op.rec{border-color:var(--uto-color-geist-gray-500);background:var(--uto-color-surface)}.eec-op .eec-n{font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.eec-op .eec-w{display:block;margin-top:4px;color:var(--uto-color-ink-3);font-size:12.5px}.eec-op .eec-id{display:block;margin-top:2px;color:var(--uto-color-geist-gray-800);font:11.5px ui-monospace,monospace}
+.eec-op:disabled{opacity:.5}.eec-x{width:100%;padding:12px;border-radius:12px;border:1px solid var(--uto-color-geist-gray-400);background:transparent;color:var(--uto-color-ink-2);font:600 14px Inter,sans-serif}
+.eec-er{margin:0 0 8px;color:var(--uto-color-error);font-size:13px}`;
   const style = () => { if (document.getElementById("eec-css")) return; const s = document.createElement("style"); s.id = "eec-css"; s.textContent = css; document.head.appendChild(s); };
 
   // ---- voice badge: the job record's `voice` ("tyler" | "ai"); a claimed row is Tyler's voice whatever the record says
