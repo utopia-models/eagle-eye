@@ -23,7 +23,7 @@
   const ICON = {application: "send", job: "job", egypt_jobs: "job", upwork: "upwork", client: "client", network: "net", warm_prospect: "client", friend: "net", close_friend: "net", owner: "client"};
   const STAGES = [["record", "Record"], ["recorded", "Recorded"], ["sent", "Sent"]];
   // agent avatars: shades of the one palette (/opt/tokens.css), never a new hue
-  const AG = {upwork: "var(--gold-11)", eagle: "var(--gold-9)"};
+  const AG = {upwork: "var(--uto-color-accent)", eagle: "var(--uto-color-accent)"};
 
   const slugOf = r => {
     const m = String(r.source || "").match(/net\/work\/vsl\/([\w-]+)\//);
@@ -38,7 +38,7 @@
   const sub = (s, cls = "") => `<span class="ed-sub ${cls}">${s}</span>`;
   const stc = s => "st s-" + String(s).toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
   const num = (k, v) => `<span class="ed-num"><b>${esc(v)}</b>${esc(k)}</span>`;
-  const av = (who, big) => `<span class="ed-av ${big ? "lg" : ""}" style="--c:${AG[who] || "var(--gold-9)"}" title="${esc(who)}">${esc(String(who || "·")[0].toUpperCase())}</span>`;
+  const av = (who, big) => `<span class="ed-av ${big ? "lg" : ""}" style="--c:${AG[who] || "var(--uto-color-accent)"}" title="${esc(who)}">${esc(String(who || "·")[0].toUpperCase())}</span>`;
   const agent = (who, role) => who ? `<span class="ed-agent">${av(who)}<span>${esc(who)}</span>${role ? `<em>${esc(role)}</em>` : ""}</span>` : "";
   const time = ts => ts ? `<time class="ed-time" title="${esc(exact(ts))}">${esc(ago(ts))}</time>` : "";
   const mark = r => r.logo ? `<img class="ed-logo" src="${esc(r.logo)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ed-mono',textContent:'${esc(String(r.target || "·")[0])}'}))">`
@@ -86,7 +86,7 @@
     if (!d) return `<div data-ha="${esc(slug)}"></div>`;
     const C = [];
     // the finished take (silent take + Tyler's cloned voice, voice/voiceover.sh) to rewatch here
-    if (d.take) C.push(card("take", "video", "Take", null, `<video class="ed-take" src="${esc(d.take)}" controls playsinline preload="none" style="width:100%;max-height:70vh;border-radius:8px;background:#000"></video>`, d.takeAt ? sub(esc(exact(d.takeAt))) : ""));
+    if (d.take) C.push(card("take", "video", "Take", null, `<video class="ed-take" src="${esc(d.take)}" controls playsinline preload="none" style="width:100%;max-height:70vh;border-radius:8px;background:var(--uto-color-bg-deep)"></video>`, d.takeAt ? sub(esc(exact(d.takeAt))) : ""));
     const nl = d.takes.reduce((n, t) => n + t.lines.length, 0);
     if (d.takes.length) {
       let k = 0;
@@ -137,7 +137,7 @@
     let prev = null;
     const li = ev.map(e => { const g = prev ? dur(prev, e.at) : ""; prev = e.at;
       return `<li><span class="dot ch">${icon(e.bad ? "x" : "check")}</span><span class="what">${esc(e.what)}${e.note ? ` <span class="ed-dim">${esc(e.note)}</span>` : ""}${e.proposal_id ? propLink(e.proposal_id) : ""}</span>${g ? `<span class="ed-dim" title="time from the previous event">+${esc(g)}</span>` : ""}<span class="ed-sp"></span>${e.seconds != null ? `<span class="ed-dim" title="seconds this step ran">${esc(secs(e.seconds))}</span>` : ""}${sub(esc(exact(e.at)), e.bad ? "warn" : "")}</li>`; }).join("");
-    const stuck = tl.stuck ? `<div class="ed-kv" style="margin-top:10px;color:var(--warn,#d97706)" data-stuck="1">Stuck: ${esc(tl.stuck.hours)} h at "${esc(tl.stuck.stage)}", budget ${esc(tl.stuck.budget_h)} h, waiting for "${esc(tl.stuck.waiting_for)}"</div>` : "";
+    const stuck = tl.stuck ? `<div class="ed-kv" style="margin-top:10px;color:var(--warn,var(--uto-color-geist-gray-600))" data-stuck="1">Stuck: ${esc(tl.stuck.hours)} h at "${esc(tl.stuck.stage)}", budget ${esc(tl.stuck.budget_h)} h, waiting for "${esc(tl.stuck.waiting_for)}"</div>` : "";
     const total = tl.run?.ready_min != null ? `<div class="ed-kv" style="margin-top:10px">Take ended to ready: <b style="margin-left:4px">${esc(tl.run.ready_min)} min</b></div>` : "";
     // UTO-7704 (Tyler 12-05): the send / outreach events (email 1, demo link, no video ...) live here, not in the VSL section; the slot is filled by reviewLoad
     const c = card("activity", "log", "Activity", ev.length, `<ol class="ed-tl act">${li}</ol>${stuck}${total}<div data-seq-slot></div>`);
@@ -149,7 +149,7 @@
   const fold = (key, ic, title, extra, body) => `<details class="ed-card ed-fold" data-card="${key}" data-in${OPEN.has(key) ? " open" : ""}><summary><span class="ed-ch">${icon(ic)}${esc(title)}</span><span class="ed-sp"></span>${extra || ""}<span class="chev"></span></summary><div class="ed-body">${body}</div></details>`;
   const identBox = r => { const d = r.ident; if (!d) return "";
     const mode = {auto: "auto", recorded: "recorded", claimed: "claimed (recorded)"}[d.mode] || "", m = d.minutes == null ? "n/a" : d.minutes >= 120 ? (d.minutes / 60).toFixed(1) + " h" : d.minutes + " min";
-    return `<div class="ed-row" data-ident style="display:block;margin:0 0 10px;padding:8px 10px;border:1px solid var(--ink-6);border-radius:8px;font-size:12.5px;line-height:1.45"><div style="font-weight:600;overflow-wrap:anywhere">${esc(d.title)}</div><div>Job <span class="mono">${esc(d.job_id || "no id")}</span> · ${esc(d.type)}${mode ? " · " + mode : ""}</div><div>Variant <b>${esc(d.variant_id || "not recorded")}</b>${d.variant_name ? " · " + esc(d.variant_name) : ""} · version ${d.version == null ? "?" : esc(d.version)} · post to video ${esc(m)}</div></div>`; };
+    return `<div class="ed-row" data-ident style="display:block;margin:0 0 10px;padding:8px 10px;border:1px solid var(--uto-color-geist-gray-300);border-radius:8px;font-size:12.5px;line-height:1.45"><div style="font-weight:600;overflow-wrap:anywhere">${esc(d.title)}</div><div>Job <span class="mono">${esc(d.job_id || "no id")}</span> · ${esc(d.type)}${mode ? " · " + mode : ""}</div><div>Variant <b>${esc(d.variant_id || "not recorded")}</b>${d.variant_name ? " · " + esc(d.variant_name) : ""} · version ${d.version == null ? "?" : esc(d.version)} · post to video ${esc(m)}</div></div>`; };
   function vslCards(r) {
     const v = r.tl?.vsl;
     if (!v) {   // ask 5638: opening a hunt always shows its VSL: the row's real phase, never blank
@@ -160,7 +160,7 @@
     }
     const C = [];
     if (v.url) C.push(fold("vsl", "video", "VSL", v.sent_at ? sub("sent " + esc(exact(v.sent_at))) : "",
-      identBox(r) + `<video class="ed-take" src="${esc(/^\/api\//.test(v.url) ? EE_API + v.url : v.url)}" controls playsinline preload="none" style="width:100%;max-height:70vh;border-radius:8px;background:#000"></video>
+      identBox(r) + `<video class="ed-take" src="${esc(/^\/api\//.test(v.url) ? EE_API + v.url : v.url)}" controls playsinline preload="none" style="width:100%;max-height:70vh;border-radius:8px;background:var(--uto-color-bg-deep)"></video>
        <div data-review-slot="${esc(r.id)}"></div>`));
     const kv = [["Status", r.status], ["Proposal", v.proposal_id], ["Sent", v.sent_at && exact(v.sent_at)], ["Bid", v.bid_usd != null ? "$" + v.bid_usd : null],
       ["Connects", v.connects], ["Video", v.file], ["Kind", v.file ? (v.auto_intro ? "Auto intro" : "Recorded by hand") : null],
@@ -251,8 +251,8 @@
     // UTO-7704 (Tyler 12-05): ONE Auto version per hunt, the gold orb plus the exact script he will say (no AI voice, nothing rendered). Older rendered versions stay listed under it.
     const o = r.oneshotJob || {}, A = o.auto, V = (o.versions || []).filter(v => !A || (v.voice !== "ai" && !/^AUTO-/.test(v.variant_id || "")));   // Tyler 12-05 "No AI version": with the Auto stamp, the old AI renders are not listed
     if (!A && !V.length) return "";
-    const auto = A ? `<div class="ed-auto" data-auto-version style="display:flex;gap:14px;align-items:flex-start;padding:4px 0 10px"><span class="ed-orb" aria-hidden="true" style="flex:none;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--gold-11),var(--gold-9) 55%,var(--gold-7));box-shadow:var(--glow)"></span><div style="min-width:0;flex:1"><div><b>${esc(A.label || "Auto")}</b> <span class="ed-dim">gold orb · the exact script you say</span>${A.at ? ` <span class="ed-dim">${esc(exact(A.at))}</span>` : ""}</div><pre class="ed-genpre" data-auto-script style="white-space:pre-wrap;margin:8px 0 0">${esc(A.script)}</pre></div></div>` : "";
-    const old = V.length ? `<ol class="ed-tl act">${V.map(v => `<li${o.default_version === v.n ? ' data-default-version' : ''}><span class="dot ch">${icon("video")}</span><span class="what"><b>v${esc(v.n)}</b>${o.default_version === v.n ? ' <span class="sub" title="Opens on this one: the recorded VSL, else the AI circle look">default</span>' : ''} ${v.variant_id ? `<span class="mono">${esc(v.variant_id)}</span>` : `<span class="ed-dim">variant not recorded</span>`}${v.variant_name ? ` <span class="ed-dim">${esc(v.variant_name)}</span>` : ""}${v.variant_version ? ` <span class="ed-dim">variant v${esc(v.variant_version)}</span>` : ""}${v.note ? `<br><span class="ed-sub">Tyler's note${v.note_by && v.note_by !== "tyler" ? " (" + esc(v.note_by) + ")" : ""}: ${esc(v.note)}</span>` : ""}${v.video ? `<br><button type="button" class="pill vs-go" data-ver-send="${esc(v.n)}" hidden>Send this version</button>` : ""}${v.video ? `<br><video class="ed-take" data-version-video src="${esc(EE_API + v.video)}" controls playsinline preload="none" style="width:100%;max-height:60vh;margin-top:6px;border-radius:8px;background:#000"></video>` : ""}</span><span class="ed-dim">${v.rendered_at ? esc(exact(v.rendered_at)) : ""}</span></li>`).join("")}</ol>` : "";
+    const auto = A ? `<div class="ed-auto" data-auto-version style="display:flex;gap:14px;align-items:flex-start;padding:4px 0 10px"><span class="ed-orb" aria-hidden="true" style="flex:none;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--uto-color-accent),var(--uto-color-accent) 55%,var(--uto-color-geist-gray-500));box-shadow:var(--glow)"></span><div style="min-width:0;flex:1"><div><b>${esc(A.label || "Auto")}</b> <span class="ed-dim">gold orb · the exact script you say</span>${A.at ? ` <span class="ed-dim">${esc(exact(A.at))}</span>` : ""}</div><pre class="ed-genpre" data-auto-script style="white-space:pre-wrap;margin:8px 0 0">${esc(A.script)}</pre></div></div>` : "";
+    const old = V.length ? `<ol class="ed-tl act">${V.map(v => `<li${o.default_version === v.n ? ' data-default-version' : ''}><span class="dot ch">${icon("video")}</span><span class="what"><b>v${esc(v.n)}</b>${o.default_version === v.n ? ' <span class="sub" title="Opens on this one: the recorded VSL, else the AI circle look">default</span>' : ''} ${v.variant_id ? `<span class="mono">${esc(v.variant_id)}</span>` : `<span class="ed-dim">variant not recorded</span>`}${v.variant_name ? ` <span class="ed-dim">${esc(v.variant_name)}</span>` : ""}${v.variant_version ? ` <span class="ed-dim">variant v${esc(v.variant_version)}</span>` : ""}${v.note ? `<br><span class="ed-sub">Tyler's note${v.note_by && v.note_by !== "tyler" ? " (" + esc(v.note_by) + ")" : ""}: ${esc(v.note)}</span>` : ""}${v.video ? `<br><button type="button" class="pill vs-go" data-ver-send="${esc(v.n)}" hidden>Send this version</button>` : ""}${v.video ? `<br><video class="ed-take" data-version-video src="${esc(EE_API + v.video)}" controls playsinline preload="none" style="width:100%;max-height:60vh;margin-top:6px;border-radius:8px;background:var(--uto-color-bg-deep)"></video>` : ""}</span><span class="ed-dim">${v.rendered_at ? esc(exact(v.rendered_at)) : ""}</span></li>`).join("")}</ol>` : "";
     return card("versions", "video", "Auto versions", (A ? 1 : 0) + V.length, auto + old);
   }
   function numbersRow(r) {
@@ -297,7 +297,7 @@
     const url = /^https:\/\//.test(R.resume_url || "") ? R.resume_url : null;
     return [fold("resume", "mail", "Resume", sent ? sub("sent " + esc(exact(R.sent_at))) : sub(esc(why), "warn"),
       `<div class="ed-row">${sent ? `<span class="ed-kv">${icon("send")}sent ${esc(exact(R.sent_at))}${mins ? " · " + esc(mins) : ""}</span>` : `<span class="ed-kv">${esc(why)}</span>`}${R.to ? `<span class="ed-kv">to ${esc(R.to)}</span>` : ""}<span class="ed-kv">${R.vsl_held ? "VSL held for review" : "VSL sent"}</span></div>${timings}
-       ${url ? `<div class="ed-row" style="margin:8px 0"><a class="ed-sub gold" href="${esc(url)}" target="_blank" rel="noopener">Open resume PDF</a></div><iframe src="${esc(url)}" title="Resume" loading="lazy" style="width:100%;height:60vh;max-height:560px;border:1px solid var(--ink-6);border-radius:8px;background:#fff"></iframe>` : ""}
+       ${url ? `<div class="ed-row" style="margin:8px 0"><a class="ed-sub gold" href="${esc(url)}" target="_blank" rel="noopener">Open resume PDF</a></div><iframe src="${esc(url)}" title="Resume" loading="lazy" style="width:100%;height:60vh;max-height:560px;border:1px solid var(--uto-color-geist-gray-300);border-radius:8px;background:var(--uto-color-accent-hi)"></iframe>` : ""}
        ${R.subject ? `<div class="ed-kv" style="margin:10px 0 4px;font-weight:600;overflow-wrap:anywhere">${esc(R.subject)}</div>` : ""}
        ${R.text ? `<pre class="ed-letter" style="white-space:pre-wrap;word-break:break-word;font:inherit;margin:0">${esc(R.text)}</pre>` : ""}`)];
   }
@@ -377,7 +377,7 @@
   // iterate happens by Tyler talking to the agent, which calls review_flow iterate; each version and his words show under Versions.
   const qURL = p => p + (EE_TENANT ? "?workspace=" + encodeURIComponent(EE_TENANT) : "");
   // The founder L-14 sequence, prepared (oneshot/founder/prepare_sequence.py): one row per touch with its day and date, the recipient, and what it still waits for.
-  const seqHTML = seq => !seq || !seq.length ? "" : `<div class="ed-sec" style="margin-top:12px"><div class="ed-dim" style="margin-bottom:6px">Prepared sequence · every touch goes only when you press Send</div>${seq.map(t => `<div class="ed-row" style="gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line,#2a2a2a)"><span style="min-width:150px"><b>${esc(t.label)}</b><br><span class="ed-dim">${esc(new Date(t.due_at).toLocaleString("en-US", {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York"}))} ET${t.to ? " · to " + esc(t.to) : ""}</span></span><span style="flex:1;white-space:pre-wrap">${t.waiting ? `<span class="ed-dim">Waiting: ${esc(t.waiting)}</span>` : `<span class="ed-dim">${esc(t.state ? ({sent: "Sent", released: "Released, the desk runs it at its pace", paced: "Paced", warned: "LinkedIn warned: paused", retry: "Retrying", failed: "Failed", blocked: "No desk verb yet", waiting_profile: "Finding the profile", waiting_accept: "Waiting for him to accept", waiting_video: "Waiting for the video"}[t.state] || t.state) : "Ready")}${t.profile ? " · " : ""}</span>${t.profile ? `<a class="ed-dim" href="${esc(t.profile)}" target="_blank" rel="noopener">profile</a>` : ""}${t.result ? `<br><span class="ed-dim">${esc(t.result)}</span>` : ""}`}${t.subject ? `<br><b>${esc(t.subject)}</b>` : ""}${t.body ? "<br>" + esc(t.body) : ""}</span></div>`).join("")}</div>`;
+  const seqHTML = seq => !seq || !seq.length ? "" : `<div class="ed-sec" style="margin-top:12px"><div class="ed-dim" style="margin-bottom:6px">Prepared sequence · every touch goes only when you press Send</div>${seq.map(t => `<div class="ed-row" style="gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--uto-color-geist-gray-300,var(--uto-color-geist-gray-300))"><span style="min-width:150px"><b>${esc(t.label)}</b><br><span class="ed-dim">${esc(new Date(t.due_at).toLocaleString("en-US", {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York"}))} ET${t.to ? " · to " + esc(t.to) : ""}</span></span><span style="flex:1;white-space:pre-wrap">${t.waiting ? `<span class="ed-dim">Waiting: ${esc(t.waiting)}</span>` : `<span class="ed-dim">${esc(t.state ? ({sent: "Sent", released: "Released, the desk runs it at its pace", paced: "Paced", warned: "LinkedIn warned: paused", retry: "Retrying", failed: "Failed", blocked: "No desk verb yet", waiting_profile: "Finding the profile", waiting_accept: "Waiting for him to accept", waiting_video: "Waiting for the video"}[t.state] || t.state) : "Ready")}${t.profile ? " · " : ""}</span>${t.profile ? `<a class="ed-dim" href="${esc(t.profile)}" target="_blank" rel="noopener">profile</a>` : ""}${t.result ? `<br><span class="ed-dim">${esc(t.result)}</span>` : ""}`}${t.subject ? `<br><b>${esc(t.subject)}</b>` : ""}${t.body ? "<br>" + esc(t.body) : ""}</span></div>`).join("")}</div>`;
   async function reviewLoad(slot) {
     const id = slot.dataset.reviewSlot;
     const q = await fetch(qURL("/api/v2/queue/" + encodeURIComponent(id)), {cache: "no-store"}).then(x => x.ok ? x.json() : null).catch(() => null);
@@ -483,7 +483,7 @@
 
     // ONE activity feed replaces the Timeline and VSL build panels (the header track above is the one timeline); the VSL and the cover letter that went out stay
     // fleet#9128: a roost's finished VSL plays on its page
-    if (r.video && !r.tl) C.push(fold("vsl", "video", "VSL", sub(esc(r.video.title)), `<video class="ed-take" src="${esc(/^\/api\//.test(r.video.url) ? EE_API + r.video.url : r.video.url)}" controls playsinline preload="none" style="width:100%;max-height:70vh;border-radius:8px;background:#000"></video>`).replace("<details ", "<details open "));
+    if (r.video && !r.tl) C.push(fold("vsl", "video", "VSL", sub(esc(r.video.title)), `<video class="ed-take" src="${esc(/^\/api\//.test(r.video.url) ? EE_API + r.video.url : r.video.url)}" controls playsinline preload="none" style="width:100%;max-height:70vh;border-radius:8px;background:var(--uto-color-bg-deep)"></video>`).replace("<details ", "<details open "));
     if (r.tl || r.st) { CURR = r; C.push(fullTimeline(r), activity(r), buildPanel(r), versionsCard(r)); const vc = vslCards(r); C.push(vc[0], ...resumeCard(r), dataCard(r), ...vc.slice(1), ...letterCard(r), ...restoredCards(r)); setTimeout(reviewPaint, 0); setTimeout(() => { const d = document.querySelector('details[data-card="data"]'); if (d && d.open) loadGen(d); }, 0); }
 
     // Signal

@@ -1,0 +1,4 @@
+{
+  "allow": ["eagle/ui/static/opt/brand-tokens.css"],
+  "ignore": ["design/**", "docs/**", "demo/**/*.png"]
+}

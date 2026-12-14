@@ -1,6 +1,6 @@
 /* Eagle Eye startup intro + live top-bar eye (owned by opt/intro.js). */
 /* Cover until intro.js decides (first frame never flashes an unstyled page); self-removes at 1.2 s if the module never runs. */
-html:not(.ee-ready)::after{content:"";position:fixed;inset:0;z-index:2147483000;background:#000;pointer-events:none;animation:ee-cover-off 0s 1.2s forwards}
+html:not(.ee-ready)::after{content:"";position:fixed;inset:0;z-index:2147483000;background:var(--uto-color-bg-deep);pointer-events:none;animation:ee-cover-off 0s 1.2s forwards}
 @keyframes ee-cover-off{to{visibility:hidden}}
 /* the old CSS lid intro is replaced by this module */
 #intro{display:none!important}

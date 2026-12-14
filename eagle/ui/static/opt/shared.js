@@ -430,7 +430,7 @@ const EE = (() => {
     // a failed fetch says so in one line above the list; it never fails silently (fleet RC6)
     const note = m => { let n = document.querySelector("[data-load-error]");
       if (!m) { if (n) n.remove(); return; }
-      if (!n) { n = document.createElement("div"); n.setAttribute("data-load-error", ""); n.className = "meta"; n.style.cssText = "color:#e08a72;padding:8px 16px"; o.list.parentNode.insertBefore(n, o.list); }
+      if (!n) { n = document.createElement("div"); n.setAttribute("data-load-error", ""); n.className = "meta"; n.style.cssText = "color:var(--uto-color-error);padding:8px 16px"; o.list.parentNode.insertBefore(n, o.list); }
       n.textContent = m; };
     const why = e => String((e && e.message) || e).slice(0, 80);
     async function reload(keepBar) {
