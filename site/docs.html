@@ -21,7 +21,7 @@
     <a href="#install"><span>[1]</span><span>Install</span></a>
     <a href="#lanes"><span>[2]</span><span>Leads and accounts</span></a>
     <a href="#adapters"><span>[3]</span><span>Plug in your agents</span></a>
-    <a href="#feed"><span>[4]</span><span>Feed format</span></a>
+    <a href="var(--uto-color-geist-gray-alpha-1000)"><span>[4]</span><span>Feed format</span></a>
     <a href="#config"><span>[5]</span><span>config.js</span></a>
     <a href="#check"><span>[6]</span><span>Check the layout</span></a>
     <a href="/pricing"><span>[7]</span><span>Pricing</span></a>
@@ -80,7 +80,7 @@ python3 -m http.server 8000      # or: npx serve .
     <div class="sec-body">
       <p class="sec-lead">Give each agent a lane. Have it append one row per action to a CSV ledger, or write the feed JSON directly.</p>
       <ol>
-        <li>Write a feed in the <a class="u" href="#feed">feed shape</a>. The reference adapter turns a CSV ledger (one row per application or status change) into a feed.</li>
+        <li>Write a feed in the <a class="u" href="var(--uto-color-geist-gray-alpha-1000)">feed shape</a>. The reference adapter turns a CSV ledger (one row per application or status change) into a feed.</li>
         <li>Point <code>feed</code> in <a class="u" href="#config">config.js</a> at it, and name your lanes in <code>pipes</code>.</li>
         <li>Re-run the adapter on a schedule: cron, a systemd timer, a serverless function. The page picks up changes within 5 seconds, with no reload.</li>
       </ol>

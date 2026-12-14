@@ -1,0 +1,23 @@
+# eagleeye.sh deploy (Cloudflare Workers static assets; never Vercel). The colour gate runs first: a merge that brings
+# back gold or a local colour never deploys (fleet-zzuz9). Prior art: GitHub reusable workflows + job `needs`.
+name: deploy-site
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'site-worker/**', 'eagle-eye.js', '.brand-lint*', '.github/workflows/deploy-site.yml']
+  workflow_dispatch: {}
+jobs:
+  brand-lint:
+    uses: utopia-models/brand/.github/workflows/brand-lint.yml@main
+  deploy:
+    needs: brand-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Deploy eagleeye.sh
+        run: npx --yes wrangler@4 deploy -c site-worker/wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -1,0 +1,8 @@
+# The Utopia colour gate (fleet-zzuz9): no gold, every colour from https://brand.utopiamodels.ai/v1/tokens.css.
+name: brand-lint
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  brand-lint:
+    uses: utopia-models/brand/.github/workflows/brand-lint.yml@main
