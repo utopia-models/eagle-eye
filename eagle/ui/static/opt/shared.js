@@ -239,13 +239,21 @@ const EE = (() => {
   // FILTERS (Tyler 11-30): kind, state and posted are applied by the SERVER (/api/feed?kind=&state=&posted=&q=); only a tenant's whole-list feed is filtered here.
   const F = {kind: null, market: null, state: null, posted: null};
   // ?kind=<chip> opens Hunts on that kind chip (UTO-6611: the app's eagleeye://hunts?kind=playbooks keeps its query)
-  { const k = new URLSearchParams(location.search).get("kind"); if (k && /^[a-z_]{2,20}$/.test(k)) F.kind = k; }
+  { const k = new URLSearchParams(location.search).get("kind"); if (k && /^[a-z_]{2,20}(,[a-z_]{2,20}){0,4}$/.test(k)) F.kind = k; }
   const KINDS = [["upwork", "Upwork"], ["founder", "Founder"], ["cold_apps", "Cold apps"], ["sprint", "Sprint"], ["investor", "Investor"], ["all", "All"]];   // the five hunt types + all
   const MARKETS = [["egypt", "Egypt"]];   // a market is a tag on a founder or cold_apps row, a filter beside the types (never a type)
   const STATES = [["active", "Active"], ["posted", "Posted"], ["building", "Building"], ["recorded", "Recorded"], ["sent", "Sent"]];   // Tyler 12-01: the timeline's four, no "send failed"
   const POSTED = [["week", "This week"], ["all", "All time"], ["hour", "Last hour"], ["today", "Today"]];   // This week is the default (F.posted null); All time pages through every hunt
   const KIND_OF = {upwork: "upwork", founder: "founder", cold_apps: "cold_apps", sprint: "sprint", investor: "investor"};
   const KIND_L = HUNT_L;
+  // UTO-19229 (Tyler 12-14: "if there's any way I can click 2 different kinds ... startup and cold apps"): the five hunt types are multi-select.
+  // F.kind holds one key or a comma list in chip order ("founder,cold_apps"); a tap on a hunt type adds or removes it. All, Deals and Playbooks stay single.
+  const HUNT_KINDS = Object.keys(KIND_OF);
+  const kindSet = () => F.kind ? F.kind.split(",") : [];
+  const kindOn = v => kindSet().includes(v);
+  const kindToggle = v => { const s = kindSet();
+    if (!HUNT_KINDS.includes(v) || !s.every(k => HUNT_KINDS.includes(k))) return F.kind === v ? null : v;
+    const n = s.includes(v) ? s.filter(k => k !== v) : s.concat(v); return HUNT_KINDS.filter(k => n.includes(k)).join(",") || null; };
   // ?q=4198 opens a lookup from a URL. q finds a hunt by the last digits of its Upwork job id, its slug (up-...-4198) or words of its title/company, across ALL rows.
   const QS = new URLSearchParams(location.search);
   // HUNTS saved views (Tyler 12-03): Needs me (default) = a VSL built or building, not sent; Waiting on reply = sent, no reply yet; Sent and Posted this week are server filters (F.state / F.posted)
@@ -267,7 +275,7 @@ const EE = (() => {
   const postedSince = () => F.posted === "hour" ? Date.now() - 36e5 : F.posted === "week" ? Date.now() - 7 * 864e5 : F.posted === "today" ? startOfToday().getTime() : null;
   const filtered = () => !!(F.kind || F.market || F.state || (F.posted && F.posted !== "week"));
   // the whole-list fallback (a tenant feed with no page block): the same filters in the page
-  const kindOk = r => (F.kind === "all" || !F.kind || r.huntType === F.kind) && (!F.market || r.market === F.market);
+  const kindOk = r => (F.kind === "all" || !F.kind || kindOn(r.huntType)) && (!F.market || r.market === F.market);
   const match = r => kindOk(r) && (!F.state || F.state === "active" || (r.st?.key === F.state)) && (postedSince() == null || Date.parse(r.ts) >= postedSince()) && qMatch(r);
   const facets = kindOk;
   const STATUS = [];
@@ -450,7 +458,7 @@ const EE = (() => {
       if (!inPop) document.querySelectorAll("[data-popbody]").forEach(b => { if (!pop || b.dataset.popbody !== pop.dataset.pop) b.hidden = true; });
       if (pop) { const b = document.querySelector(`[data-popbody="${pop.dataset.pop}"]`); if (b) b.hidden = !b.hidden; return; }
       const f = e.target.closest("[data-f]");
-      if (f) { const k = f.dataset.f, v = f.dataset.v || null; F[k] = F[k] === v ? null : v;
+      if (f) { const k = f.dataset.f, v = f.dataset.v || null; F[k] = k === "kind" && v ? kindToggle(v) : F[k] === v ? null : v;
         const was = !!document.querySelector("[data-popbody]:not([hidden])"); o.bar.innerHTML = o.renderBar(view);
         document.querySelectorAll("[data-popbody]").forEach(b => { b.hidden = !was; }); reload(true); return; }
       const go = e.target.closest("[data-go]");
@@ -575,5 +583,5 @@ const EE = (() => {
     return {open, shut, paint, reload, search, more};
   }
 
-  return {REVIEW, steps, DEMO, demoOf, app, ICON, TYPE_ALL, $, esc, ago, day, exact, zone, fmt, SHORT_DT, TZ, icon, TYPE, VSL, VSL_L, STATUS, F, HV, STRONG, RV, prospectRows, Q, KINDS, MARKETS, HUNT_L, STATES, POSTED, KIND_L, KIND_OF, PAGE, facets, match, filtered, load, brand, intro, ask, openFrom, close, streamIn, get data() { return DATA; }};
+  return {REVIEW, steps, DEMO, demoOf, app, ICON, TYPE_ALL, $, esc, ago, day, exact, zone, fmt, SHORT_DT, TZ, icon, TYPE, VSL, VSL_L, STATUS, F, kindOn, kindToggle, HV, STRONG, RV, prospectRows, Q, KINDS, MARKETS, HUNT_L, STATES, POSTED, KIND_L, KIND_OF, PAGE, facets, match, filtered, load, brand, intro, ask, openFrom, close, streamIn, get data() { return DATA; }};
 })();
