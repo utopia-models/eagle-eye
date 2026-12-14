@@ -1,0 +1,11 @@
+# eagle-ui-lint: pages in eagle-ui.lint.json use Eagle UI components, never hand-styled colour (UTO-19508).
+name: eagle-ui-lint
+on: { push: { branches: [main] }, pull_request: {} }
+jobs:
+  eagle-ui-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: curl -fsSL https://brand.utopiamodels.ai/v1/eagle-ui/eagle-ui-lint.mjs -o "$RUNNER_TEMP/eagle-ui-lint.mjs" && node "$RUNNER_TEMP/eagle-ui-lint.mjs"
