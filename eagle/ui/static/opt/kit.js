@@ -7,16 +7,16 @@
 const EEKit = (() => {
   const css = `
 .kt-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;padding:12px 24px}
-.kt-strip>button{border:1px solid var(--ink-6);border-radius:10px;padding:10px 4px;text-align:center;background:transparent;cursor:pointer;min-width:0}
-.kt-strip>button[aria-pressed=true]{border-color:var(--gold-8);background:var(--gold-3)}
-.kt-strip b{display:block;font:600 20px/1.2 Inter,sans-serif;color:var(--gold-11);font-variant-numeric:tabular-nums}
-.kt-strip span{display:block;font:600 10px/1.2 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-10);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kt-strip i{display:block;margin-top:2px;font:500 11px/1.2 Inter,sans-serif;font-style:normal;color:var(--ink-10)}
+.kt-strip>button{border:1px solid var(--uto-color-geist-gray-300);border-radius:10px;padding:10px 4px;text-align:center;background:transparent;cursor:pointer;min-width:0}
+.kt-strip>button[aria-pressed=true]{border-color:var(--uto-color-geist-gray-500);background:var(--uto-color-surface)}
+.kt-strip b{display:block;font:600 20px/1.2 Inter,sans-serif;color:var(--uto-color-accent);font-variant-numeric:tabular-nums}
+.kt-strip span{display:block;font:600 10px/1.2 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--uto-color-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kt-strip i{display:block;margin-top:2px;font:500 11px/1.2 Inter,sans-serif;font-style:normal;color:var(--uto-color-ink-3)}
 .kt-row{cursor:default}
-.kt-row .nm a{color:inherit;text-decoration:underline;text-decoration-color:var(--ink-7);text-underline-offset:2px}
-.kt-uses{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;font:500 12px/1.35 Inter,sans-serif;color:var(--ink-10)}
-.kt-uses a{color:var(--gold-11);text-decoration:none}
-.kt-note{padding:4px 24px 0;font:500 12px/1.4 Inter,sans-serif;color:var(--ink-10)}
+.kt-row .nm a{color:inherit;text-decoration:underline;text-decoration-color:var(--uto-color-geist-gray-400);text-underline-offset:2px}
+.kt-uses{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;font:500 12px/1.35 Inter,sans-serif;color:var(--uto-color-ink-3)}
+.kt-uses a{color:var(--uto-color-accent);text-decoration:none}
+.kt-note{padding:4px 24px 0;font:500 12px/1.4 Inter,sans-serif;color:var(--uto-color-ink-3)}
 @media (max-width:760px){.kt-strip{grid-template-columns:repeat(4,minmax(0,1fr));padding:12px 16px}.kt-note{padding:4px 16px 0}}`;
   if (!document.getElementById("ee-kit-css")) { const s = document.createElement("style"); s.id = "ee-kit-css"; s.textContent = css; document.head.appendChild(s); }
 

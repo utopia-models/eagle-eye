@@ -6,21 +6,21 @@
 // Copied from the Clients view (opt/plans.js): the same head row, grid rows and bar.
 const EEJobHunt = (() => {
   const css = `
-.jh-funnel{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1px;margin:16px 24px 8px;border:1px solid var(--ink-6);border-radius:12px;overflow:hidden;background:var(--ink-6)}
-.jh-funnel>div{display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:var(--bg,#fff)}
-.jh-funnel b{font:700 20px/1 Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink-12)}
-.jh-funnel span{font:600 11px/1.2 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-10)}
-.jh-funnel>div.closed b{color:var(--ink-10)}
-.jh-lane{display:flex;align-items:center;gap:10px;height:40px;margin-top:8px;padding:0 24px;border-top:1px solid var(--ink-5);font:600 13px/1 Inter,sans-serif;color:var(--ink-12)}
-.jh-lane .c{margin-left:auto;font-weight:500;color:var(--ink-11);font-variant-numeric:tabular-nums}
+.jh-funnel{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1px;margin:16px 24px 8px;border:1px solid var(--uto-color-geist-gray-300);border-radius:12px;overflow:hidden;background:var(--uto-color-geist-gray-300)}
+.jh-funnel>div{display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:var(--uto-color-bg-deep,var(--uto-color-accent-hi))}
+.jh-funnel b{font:700 20px/1 Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--uto-color-ink)}
+.jh-funnel span{font:600 11px/1.2 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--uto-color-ink-3)}
+.jh-funnel>div.closed b{color:var(--uto-color-ink-3)}
+.jh-lane{display:flex;align-items:center;gap:10px;height:40px;margin-top:8px;padding:0 24px;border-top:1px solid var(--uto-color-surface-hover);font:600 13px/1 Inter,sans-serif;color:var(--uto-color-ink)}
+.jh-lane .c{margin-left:auto;font-weight:500;color:var(--uto-color-ink-2);font-variant-numeric:tabular-nums}
 .jhrow,.jhhead{display:grid;grid-template-columns:220px minmax(0,1fr) 130px minmax(0,1fr) 110px;align-items:center;column-gap:16px;padding:0 24px}
-.jhrow{min-height:56px;padding-top:8px;padding-bottom:8px;border-bottom:1px solid var(--ink-5)}
-.jhhead{height:32px;border-top:1px solid var(--ink-5);border-bottom:1px solid var(--ink-5);background:var(--ink-2);font:600 11px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-10)}
-.jhrow .cell{display:flex;min-width:0;flex-direction:column;gap:4px;font:500 13px/1.3 Inter,sans-serif;color:var(--ink-12)}
-.jhrow .cell .m{font:500 12px/1.2 Inter,sans-serif;color:var(--ink-10);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.jh-st{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font:600 11.5px/1 Inter,sans-serif;border:1px solid var(--ink-7);color:var(--ink-11);justify-self:start}
-.jh-st.replied,.jh-st.screen_booked,.jh-st.interviewing,.jh-st.offer,.jh-st.paid{border-color:var(--gold-8);background:var(--gold-3);color:var(--gold-12)}
-.jh-st.closed{color:var(--ink-9);border-color:var(--ink-6)}
+.jhrow{min-height:56px;padding-top:8px;padding-bottom:8px;border-bottom:1px solid var(--uto-color-surface-hover)}
+.jhhead{height:32px;border-top:1px solid var(--uto-color-surface-hover);border-bottom:1px solid var(--uto-color-surface-hover);background:var(--uto-color-bg);font:600 11px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--uto-color-ink-3)}
+.jhrow .cell{display:flex;min-width:0;flex-direction:column;gap:4px;font:500 13px/1.3 Inter,sans-serif;color:var(--uto-color-ink)}
+.jhrow .cell .m{font:500 12px/1.2 Inter,sans-serif;color:var(--uto-color-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jh-st{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font:600 11.5px/1 Inter,sans-serif;border:1px solid var(--uto-color-geist-gray-400);color:var(--uto-color-ink-2);justify-self:start}
+.jh-st.replied,.jh-st.screen_booked,.jh-st.interviewing,.jh-st.offer,.jh-st.paid{border-color:var(--uto-color-geist-gray-500);background:var(--uto-color-surface);color:var(--uto-color-accent)}
+.jh-st.closed{color:var(--uto-color-geist-gray-800);border-color:var(--uto-color-geist-gray-300)}
 details.jh-board>summary{list-style:none;cursor:pointer}
 details.jh-board>summary::-webkit-details-marker{display:none}
 @media (max-width:1100px){.jh-funnel{grid-template-columns:repeat(4,minmax(0,1fr))}.jhrow,.jhhead{grid-template-columns:160px minmax(0,1fr) 120px minmax(0,1fr) 90px;column-gap:10px;padding-left:16px;padding-right:16px}}
@@ -82,7 +82,7 @@ details.jh-board>summary::-webkit-details-marker{display:none}
       <div class="m">${esc(r.company || "—")} · ${esc(REPLIED.includes(r.stage) ? "replied" : r.stage === "closed" ? "closed" : "applied")} ${esc(when(r.lastEventAt))}</div></div>`;
     return `<div class="jc-strip">${strip}</div>` + (rows.length ? rows.slice(0, BOARD_SHOWN).map(line).join("") + (rows.length > BOARD_SHOWN ? `<div class="empty">Newest ${BOARD_SHOWN} of ${rows.length} shown</div>` : "") : `<div class="empty">${EE.icon("inbox")}Nothing in this view yet</div>`);
   }
-  const strip_css = `.jc-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 24px;max-width:760px}.jc-strip>div{border:1px solid var(--ink-6);border-radius:10px;padding:10px 6px;text-align:center}.jc-strip b{display:block;font:600 20px/1.2 Inter,sans-serif;color:var(--gold-11);font-variant-numeric:tabular-nums}.jc-strip span{font:600 10px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-10)}@media (max-width:760px){.jc-strip{padding:12px 14px}}`;
+  const strip_css = `.jc-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 24px;max-width:760px}.jc-strip>div{border:1px solid var(--uto-color-geist-gray-300);border-radius:10px;padding:10px 6px;text-align:center}.jc-strip b{display:block;font:600 20px/1.2 Inter,sans-serif;color:var(--uto-color-accent);font-variant-numeric:tabular-nums}.jc-strip span{font:600 10px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--uto-color-ink-3)}@media (max-width:760px){.jc-strip{padding:12px 14px}}`;
   { const st = document.createElement("style"); st.textContent = strip_css; document.head.appendChild(st); }
   return {load, list, bar, compact, view: "replied"};
 })();

@@ -13,11 +13,11 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = u => Math.max(0, Math.min(1, u));
 const sm = u => { u = clamp(u); return u * u * (3 - 2 * u); };
 const inOutCubic = u => { u = clamp(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
-const hex3 = h => { h = (h || "#000").replace("#", ""); if (h.length === 3) h = h.split("").map(c => c + c).join(""); const n = parseInt(h.slice(0, 6), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const hex3 = h => { h = (h || "#000000").replace("#", ""); if (h.length === 3) h = h.split("").map(c => c + c).join(""); const n = parseInt(h.slice(0, 6), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 const rgb = hx => hex3(hx).map(v => Math.round(v * 255)).join(",");
-// colours from the one palette (public/opt/tokens.css). Tyler: lighter golds read yellow -> grains are gold-8/9, gold-12 only as a rare sparkle
-function pal() { const cs = getComputedStyle(document.documentElement), v = (k, f) => (cs.getPropertyValue(k) || "").trim() || f;
-  return {gold8: v("--gold-8", "#7a6841"), gold9: v("--gold-9", "#9c8452"), gold12: v("--gold-12", "#ddd2bb"), black: v("--ink-1", "#000")}; }
+// colours from the brand library (/opt/brand-tokens.css, Vercel Geist; no gold outside the utopiamodels.ai sand hero). Canvas needs hex, so read the token values.
+function pal() { const cs = getComputedStyle(document.documentElement), v = (k) => (cs.getPropertyValue(k) || "").trim();
+  return {gold8: v("--uto-color-geist-gray-800"), gold9: v("--uto-color-ink-2"), gold12: v("--uto-color-accent"), black: v("--uto-color-bg-deep")}; }
 
 const Q = new URLSearchParams(location.search);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,7 +45,7 @@ function eyeModel() {
   const almond = () => { c.beginPath(); for (let i = 0; i <= 64; i++) { const x = -1 + 2 * i / 64; c.lineTo(CX + x * LW, CY + lidY(x, true)); }
     for (let i = 64; i >= 0; i--) { const x = -1 + 2 * i / 64; c.lineTo(CX + x * LW, CY + lidY(x, false)); } c.closePath(); };
   const circ = r => { c.beginPath(); c.arc(CX, CY, r, 0, TAU); };
-  c.fillStyle = "#fff"; c.strokeStyle = "#fff"; c.lineJoin = "round"; c.lineCap = "round";
+  c.fillStyle = "#ffffff"; c.strokeStyle = "#ffffff"; c.lineJoin = "round"; c.lineCap = "round";
   c.globalAlpha = .07; almond(); c.fill();                                      // faint white of the eye
   c.globalAlpha = .16; circ(R); c.fill();                                       // iris disc
   c.globalAlpha = 1; c.lineWidth = 6; circ(R); c.stroke();                      // limbal rim (Akhet: sun stroke 6)
