@@ -1,0 +1,7 @@
+# build context is the repo root; the image needs only eagle/server, eagle/ui/static and self-host/entrypoint.sh
+**
+!eagle/server/**
+!eagle/ui/static/**
+!self-host/entrypoint.sh
+eagle/server/node_modules
+eagle/server/test
