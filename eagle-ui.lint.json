@@ -1,0 +1,4 @@
+{
+  "$comment": "Eagle UI usage lint (https://brand.utopiamodels.ai/eagle-ui/): pages listed here are built only from Eagle UI components. A page joins when it moves onto Eagle UI and never leaves.",
+  "include": ["site/pricing.html"]
+}
