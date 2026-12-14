@@ -1,0 +1,59 @@
+# Eagle Eye, self-hosted: Postgres 18 + eagle-server, which also serves the UI, on one port.
+#   ./init.sh you@example.com && docker compose up -d      then open http://localhost:8798
+# Free code, paid service: have Utopia Models run it for you at https://utopiamodels.ai/eagle ($200/mo).
+name: eagle-eye
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./init.sh first}
+    volumes:
+      - db:/var/lib/postgresql          # postgres:18 keeps its data under /var/lib/postgresql/18/docker
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  eagle:
+    build:
+      context: ..                       # the repo root: the image takes eagle/server and eagle/ui/static
+      dockerfile: self-host/Dockerfile
+    image: eagle-eye-selfhost:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # fixed by this module (the .env cannot point them elsewhere by mistake)
+      EAGLE_DB_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/postgres
+      PG_DATABASE_URL: postgres://eagleeye_owner:${EAGLE_DB_PASSWORD:?run ./init.sh first}@db:5432/eagleeye
+      EAGLE_HOST: 0.0.0.0
+      EAGLE_PORT: "8798"
+      EAGLE_UI_DIR: ../ui/static
+      EAGLE_OPEN_READ: ${EAGLE_OWNER_WORKSPACE:-me}
+      EAGLE_REQUIRE_SIGNIN: "1"
+      EAGLE_AUTH_MAGIC_LINK: "1"
+      EAGLE_TENANTS_DIR: /data/tenants
+      BETTER_AUTH_URL: ${EAGLE_PUBLIC_URL:-http://localhost:8798}
+      BETTER_AUTH_ORIGINS: ${EAGLE_PUBLIC_URL:-http://localhost:8798}
+      FLEET_RESOURCE_KIT: /kit/map.yaml
+    ports:
+      - "${EAGLE_PUBLISH:-127.0.0.1:8798}:8798"
+    volumes:
+      - data:/data
+      - ${EAGLE_KIT_DIR:-./kit}:/kit:ro  # your resource-kit fork (resource-kit FORK.md); empty is fine
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8798/api/me').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 6
+
+volumes:
+  db:
+  data:

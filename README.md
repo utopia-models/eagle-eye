@@ -14,6 +14,16 @@ network). It reads one JSON feed and redraws every 5 seconds, on a phone, a lapt
 curl -fsSL eagleeye.sh/install | sh      # downloads into ./eagle-eye and serves the demo on http://localhost:8000
 ```
 
+### Self-host the full app (server, sign-in, database)
+
+```bash
+git clone https://github.com/utopia-models/eagle-eye && cd eagle-eye/self-host
+./init.sh you@example.com && docker compose up -d      # http://localhost:8798, sign in with that email
+```
+
+Postgres 18, the server and the UI on one port: see [self-host/README.md](self-host/README.md) and [eagleeye.sh/self-host](https://eagleeye.sh/self-host).
+Rather not run it? [Have us run it: $200/mo](https://utopiamodels.ai/eagle).
+
 ### The whole suite
 
 ```bash
@@ -39,7 +49,8 @@ curl -fsSL eagleeye.sh/install | EAGLE_EYE_SUITE=1 sh   # Eagle Eye, plus Eagle 
 | `demo/` | made-up sample feed and campaigns, so it runs with no data |
 | `adapters/` | turn a CSV ledger (or your own source) into the feed JSON |
 | `systems/`, `library/kit/` | the one-shot systems, each citing a real operator from the resource kit |
-| `eagle/ui/` | the live multi-tenant UI Utopia Models runs (the server is not published yet) |
+| `eagle/ui/`, `eagle/server/` | the live multi-tenant UI and its server (Postgres, Hono) |
+| `self-host/` | `docker compose up` for the full app: Postgres 18 + server + UI, local sign-in |
 | `site/`, `site-worker/` | the landing page at eagleeye.sh |
 
 ## Which one should I choose?
