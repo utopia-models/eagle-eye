@@ -1,3 +1,5 @@
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/eagle-lockup-dark.svg"><img src=".github/eagle-lockup-light.svg" alt="Eagle Eye" height="40"></picture></p>
+
 # Eagle Eye: open-source Leads and Accounts CRM
 
 ![Eagle Eye drawing the demo feed](docs/eagle-eye.gif)
