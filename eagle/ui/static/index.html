@@ -460,7 +460,8 @@ function renderBar(view) {
   if (F.kind === "cold_apps") return window.EEJobHunt ? EEJobHunt.bar(EE.data?.jobhunt) : "";
   if (F.kind === "playbooks") return window.EEKit ? EEKit.bar() : "";   // UTO-6611: the resource kit, grouped by ADR-0049 domain
   const on = Object.values(F).filter(Boolean).length;
-  const opt = (k, v, l) => `<button data-f="${k}" data-v="${v}" aria-pressed="${F[k] === v || (k === "posted" && v === "week" && !F.posted)}" class="flex w-full items-center gap-1.5 rounded px-2 py-2 text-left text-[13px] hover:bg-gold/10 ${F[k] === v || (k === "posted" && v === "week" && !F.posted) ? "bg-gold/15 font-semibold text-pale" : "text-mute"}">${F[k] === v || (k === "posted" && v === "week" && !F.posted) ? icon("check", "!w-3.5 !h-3.5 shrink-0 text-gold") : ""}${l}</button>`;
+  const sel = (k, v) => k === "kind" ? EE.kindOn(v) : F[k] === v || (k === "posted" && v === "week" && !F.posted);
+  const opt = (k, v, l) => `<button data-f="${k}" data-v="${v}" aria-pressed="${sel(k, v)}" class="flex w-full items-center gap-1.5 rounded px-2 py-2 text-left text-[13px] hover:bg-gold/10 ${sel(k, v) ? "bg-gold/15 font-semibold text-pale" : "text-mute"}">${sel(k, v) ? icon("check", "!w-3.5 !h-3.5 shrink-0 text-gold") : ""}${l}</button>`;
   const col = (t, k, list) => `<div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">${t}</div>${list.map(([v, l]) => opt(k, v, l)).join("")}</div>`;
   return `<div class="relative min-w-0 flex-1"><span class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-dim">${icon("search", "!w-3.5 !h-3.5")}</span>
     <input data-q type="search" inputmode="search" enterkeyhint="search" autocomplete="off" value="${esc(Q.q)}" placeholder="Search a job: 4198" aria-label="Search hunts by job number, slug, title or company"
@@ -509,7 +510,7 @@ function paintSubviews(view) {
   if (view === "hunts") {
     const jh = EE.data?.jobhunt?.summary, open = jh ? jh.total - (jh.stages.find(x => x.stage === "closed")?.count || 0) : null;
     const cnt = k => k === "playbooks" ? (window.EEKit ? EEKit.total() : null) : k === "cold_apps" ? open : k === "deals" ? (EE.data?.roosts ? EE.prospectRows(EE.data.roosts).length : null) : KC[k];
-    const chip = (k, l, n) => `<button type="button" data-f="kind" data-v="${k}" aria-pressed="${(F.kind || "") === k}" class="svchip">${l}${n != null ? ` <b>${n}</b>` : ""}</button>`;
+    const chip = (k, l, n) => `<button type="button" data-f="kind" data-v="${k}" aria-pressed="${k ? EE.kindOn(k) : !F.kind}" class="svchip">${l}${n != null ? ` <b>${n}</b>` : ""}</button>`;
     h = chip("", "All", KC.all) + KCH.map(([k, l]) => chip(k, l, cnt(k))).join("")
       + `<button type="button" data-f="market" data-v="egypt" aria-pressed="${F.market === "egypt"}" class="svchip" title="Market filter: rows tagged Egypt (founder and cold apps)">Egypt${KC.egypt != null ? ` <b>${KC.egypt}</b>` : ""}</button>`;
     const cold = F.kind === "cold_apps", vs = cold ? JVIEWS : VIEWS, cur = cold ? EEJobHunt.view : HV.view;

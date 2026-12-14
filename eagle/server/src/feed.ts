@@ -613,18 +613,25 @@ export function qMatches(r: Light, q: string): boolean {
 // The five hunt types (hunt_types.ts) are the chips. The old chip keys still answer for an old page or the app: job -> founder, funding -> sprint, egypt_jobs -> cold_apps in the Egypt market.
 const KIND: Record<string, string[]> = { upwork: ["upwork"], founder: ["founder"], cold_apps: ["cold_apps"], sprint: ["sprint"], investor: ["investor"], job: ["founder"], funding: ["sprint"], egypt_jobs: ["cold_apps"] };
 
+/** UTO-19229 (the owner 12-14: "click 2 different kinds ... startup and cold apps"): kind may be a comma list (kind=founder,cold_apps); the list is the
+ *  union of its types. kinds null = no type filter (no kind, or only unknown keys such as all). */
+export function kindFilter(kind?: string): { ks: string[]; kinds: string[] | null } {
+  const ks = kind ? kind.split(",").map(k => k.trim()).filter(Boolean) : [], known = ks.filter(k => KIND[k]);
+  return { ks, kinds: known.length ? [...new Set(known.flatMap(k => KIND[k]))] : null };
+}
+
 export type HuntFilter = { kind?: string; market?: string; state?: string; posted?: string; since?: string; q?: string; all?: boolean; warm?: boolean; planned?: boolean };
 /** UTO-10806 (the owner 12-08: "only show hunts that are planned to actually submit"): a hunt is planned when it went out, or when something is committed to
  *  sending it (a claim, a video, a build or recording underway). A fit post nobody picked up (state posted, no claim, no video) is only a candidate. */
 export const isPlanned = (r: Pick<Light, "state" | "claimed" | "video">): boolean => r.state.key !== "posted" || r.claimed || r.video;
 /** The hunts a list shows, newest first, after the filters: the last 7 days unless a search or a posted window says otherwise. Shared by /api/feed and /api/v2/hunts. */
 export async function selectHunts(ws: string, o: HuntFilter): Promise<Light[]> {
-  const kinds = o.kind ? KIND[o.kind] ?? null : null, founderOnly = o.kind === "founder" || o.kind === "job", market = o.market || (o.kind === "egypt_jobs" ? "egypt" : undefined);
+  const { ks, kinds } = kindFilter(o.kind), founderOnly = ks.includes("founder") || ks.includes("job"), market = o.market || (ks.includes("egypt_jobs") ? "egypt" : undefined);
   const since = o.posted === "hour" ? Date.now() - 3600e3 : o.posted === "week" ? Date.now() - 7 * 864e5
     : o.posted === "today" ? (Date.parse(o.since || "") || new Date().setUTCHours(0, 0, 0, 0)) : null;
   // the owner 11-30: the list is the last 7 days of fitting hunts; older ones are found by search (q). Funding and investor hunts are not on it.
   // posted=all shows every hunt (paged); the default and posted=week are the last 7 days
-  const fewRows = o.kind === "sprint" || o.kind === "investor" || o.kind === "funding";   // the sprint and investor lists are small: the whole list, not a week of it
+  const fewRows = ks.length > 0 && ks.every(k => k === "sprint" || k === "investor" || k === "funding");   // the sprint and investor lists are small: the whole list, not a week of it
   const recent = o.q || o.posted === "all" || since != null || fewRows || o.warm ? null : Date.now() - 7 * 864e5;   // UTO-8109: a warm hunt of any age is listed
   // the owner 12-01: unfit and never-built posts leave the default list (still found by search): a declined/unfit Upwork post, and a founder job post no one-shot system answers
   // UTO-4749: a declined post (fit_ok false: $0/hidden budget, non-English, client filter, AI judge) leaves the list even when a claim exists on it (4901 stayed listed through its claim); a claim keeps a FIT row listed
