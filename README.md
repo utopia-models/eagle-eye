@@ -111,10 +111,10 @@ Any adapter that writes the same JSON works: a CRM export, an ATS API, an inbox 
 
 ## The one-shot systems
 
-The installer onboards you with no questions: if the `claude` CLI is present it reads your folder's README, about and
-package files, picks a [System](systems/README.md) and drafts your offer and targeting. Each System copies and cites a
-real operator from [the kit](library/kit/README.md); say `EAGLE_EYE_BASIS=hormozi` (or `max`, `fazio`) to choose whose.
-It sends nothing: no sender ships yet. `EAGLE_EYE_NO_RUN=1` skips it.
+The installer can onboard you, and only if you ask: with `EAGLE_EYE_ONBOARD=1` and the `claude` CLI present it reads your
+folder's README, about and package files, sends them to your AI, picks a [System](systems/README.md) and drafts your offer
+and targeting. Each System copies and cites a real operator from [the kit](library/kit/README.md); say
+`EAGLE_EYE_BASIS=hormozi` (or `max`, `fazio`) to choose whose. By default it reads and sends nothing.
 
 The Upwork and founder-video one-shot systems ship as a resource pack. See [`docs/ONE-SHOT-SYSTEMS.md`](docs/ONE-SHOT-SYSTEMS.md) to install them. Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).
 

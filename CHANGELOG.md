@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Install is private by default**: the installer no longer reads your folder or calls an AI unless you set `EAGLE_EYE_ONBOARD=1`
+  (was on whenever `claude` was installed). `EAGLE_EYE_NO_RUN` is gone.
+- **Release scrub**: removed a committed wrangler dev cache (it carried a developer's network location), the phone install log and
+  the unrelated pilot results; the layout checker defaults to localhost.
+
 - **eagleeye.sh/start**: Eagle Eye pre-built for a new user in three steps: pick the lead kinds you want, sign in with your email
   and a plan (stored on the signup row as `leads`), pay (Stripe Payment Link per plan from the worker vars `CHECKOUT_PRO` /
   `CHECKOUT_TEAM`, shown only when set), and book a call with Utopia. Linked from the home hero, Pricing and the nav (UTO-15583).
