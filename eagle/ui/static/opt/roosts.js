@@ -168,7 +168,7 @@ const EERoosts = (() => {
   .rsys{padding:12px 16px}}
 @media (max-width:760px){.rchead{display:none}
   .rsys ol{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}.rsys li{flex:0 0 172px;scroll-snap-align:start}
-  .rcrow{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"who mode" "ch ago" "nx cards" "intake val" "docs docs";row-gap:10px;column-gap:12px;padding:14px 16px}
+  .rcrow{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"who mode" "ch ago" "cards nx" "intake val" "docs docs";row-gap:10px;column-gap:12px;padding:14px 16px}
   .rcrow .who{grid-area:who;flex-direction:row;align-items:center;justify-content:space-between}.rcrow .modec{grid-area:mode;align-items:flex-end}.rcrow .modec .k{display:none}.rcrow .cardc{grid-area:cards}.rcrow .chc{grid-area:ch}
   .rcrow .agoc{grid-area:ago}.rcrow .nxc{grid-area:nx}.rcrow .intc{grid-area:intake}.rcrow .val{grid-area:val;display:flex}.rcrow .docs{grid-area:docs}
   .rcrow .k{display:block;font:600 10.5px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--uto-color-geist-gray-800)}}`;
