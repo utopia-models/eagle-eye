@@ -34,6 +34,7 @@ import { OWNER } from "./owner.ts";
 import { deploy } from "./deploy.ts";
 import { publicKit } from "./kit.ts";
 import { auth, signedInEmail } from "./auth.ts";
+import { planOutreach } from "./email_guess.ts";
 /** fleet#9128: finished VSLs published to Eagle Eye (one <slug>.mp4 each; oneshot/video_publish.py writes here). */
 export const VSL_DIR = process.env.EAGLE_VSL_DIR || "/var/lib/eagle-vsl";
 
@@ -571,6 +572,14 @@ export function buildApp() {
     if (evs.length > 200) throw new HttpError(400, "at most 200 events per call");
     const out = await withWorkspace(ws, async tx => { const r = []; for (const e of evs) { const x = await applicationEvent(tx, ws, actor, e); r.push({ id: x.row.id, key: x.row.external_id, status: x.status, stage: x.row.stage }); } return r; });
     return c.json({ data: { applicationEvents: out } }, 200);
+  });
+  // Email discovery (UTO-19782): LinkedIn names + a company domain (+ any known addresses) -> ranked email guesses. Stateless; guesses, verify before send.
+  app.post("/rest/emailGuess", async c => {
+    const { k } = ctx(c); need(k, "applicationEvents", "write");
+    const b = await c.req.json();
+    if (!b?.domain || !Array.isArray(b.people)) throw new HttpError(400, "domain and people[] required");
+    if (b.people.length > 500) throw new HttpError(400, "at most 500 people per call");
+    return c.json({ data: planOutreach(String(b.domain), b.people, Array.isArray(b.known) ? b.known : []) }, 200);
   });
   app.post("/rest/linkedinContacts", async c => {
     const { k, ws, actor } = ctx(c); need(k, "applicationEvents", "write");
