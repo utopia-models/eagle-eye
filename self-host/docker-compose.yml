@@ -1,6 +1,6 @@
 # Eagle Eye, self-hosted: Postgres 18 + eagle-server, which also serves the UI, on one port.
 #   ./init.sh you@example.com && docker compose up -d      then open http://localhost:8798
-# Free code, paid service: have Utopia Models run it for you at https://utopiamodels.ai/eagle ($200/mo).
+# Free code, paid service: Pro hosted $23/mo at https://app.eagleeye.sh, Full Service from $500/mo at https://utopiamodels.ai/eagle.
 name: eagle-eye
 
 services:
