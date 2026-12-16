@@ -75,8 +75,8 @@ docker compose down          # stop (data stays in the volumes);  docker compose
 
 ## Have us run it
 
-Most people would rather not run servers. Utopia Models sets up Eagle Eye and Eagle Live for you and runs them every
-week: **$200/mo**, one call a week, support Mon-Fri 9-5 ET. [utopiamodels.ai/eagle](https://utopiamodels.ai/eagle)
+Most people would rather not run servers. **$23/mo:** we host Eagle Eye for you, no setup.
+**Full Service, from $500/mo:** we search contracts and jobs with Eagle Eye for you; you only take the calls. [utopiamodels.ai/eagle](https://utopiamodels.ai/eagle)
 
 The same module shape for the other products: [Eagle Live `self-host/`](https://github.com/utopia-models/eagle-live/tree/main/self-host)
 (Agent Eagle ships inside it) and the [resource kit](https://github.com/utopia-models/resource-kit/blob/main/FORK.md).
