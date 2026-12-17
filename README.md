@@ -19,6 +19,12 @@ curl -fsSL eagleeye.sh/install | sh      # downloads into ./eagle-eye and serves
 ### Self-host the full app (server, sign-in, database)
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/utopia-models/eagle-eye/main/self-host/install.sh | sh   # one command: checks Docker, asks your email, starts it on http://localhost:8798
+```
+
+Or by hand:
+
+```bash
 git clone https://github.com/utopia-models/eagle-eye && cd eagle-eye/self-host
 ./init.sh you@example.com && docker compose up -d      # http://localhost:8798, sign in with that email
 ```
