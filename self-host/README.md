@@ -2,6 +2,14 @@
 
 Run the whole Eagle Eye (Postgres 18, the server and the UI) on your own machine with Docker. Apache-2.0, free.
 
+One command (needs Docker with Compose v2; asks for your email, writes `.env`, starts it):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/utopia-models/eagle-eye/main/self-host/install.sh | sh
+```
+
+Or by hand:
+
 ```bash
 git clone https://github.com/utopia-models/eagle-eye
 cd eagle-eye/self-host
