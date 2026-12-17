@@ -30,32 +30,36 @@ if [ ! -f "$dir/self-host/docker-compose.yml" ]; then
   if command -v curl >/dev/null 2>&1; then curl -fsSL "https://codeload.github.com/${repo}/tar.gz/${ref}" -o "$tmp/s.tgz" || die "download failed"
   elif command -v wget >/dev/null 2>&1; then wget -qO "$tmp/s.tgz" "https://codeload.github.com/${repo}/tar.gz/${ref}" || die "download failed"
   else die "needs curl or wget"; fi
+  mkdir -p "$tmp/src"
+  tar -xzf "$tmp/s.tgz" -C "$tmp/src" --strip-components=1 || die "could not unpack the download"
   mkdir -p "$dir"
-  tar -xzf "$tmp/s.tgz" -C "$dir" --strip-components=1
+  cp -R "$tmp/src/." "$dir/"
 else
-  say "Using the existing ${dir} (your .env is kept)"
+  say "Using the existing ${dir} as it is (not updated; your .env is kept). To update: cd ${dir} && git pull, or remove it and run this again"
 fi
 
 cd "$dir/self-host"
 email="${OWNER_EMAIL:-}"
 if [ -z "$email" ] && ! grep -q '^OWNER_EMAIL=.' .env 2>/dev/null; then
-  if [ -r /dev/tty ]; then
+  if { : </dev/tty; } 2>/dev/null; then
     printf "Your email (it signs in to Eagle Eye): " >/dev/tty; read -r email </dev/tty
   else
     die "no terminal to ask your email; run again with OWNER_EMAIL=you@example.com"
   fi
 fi
-./init.sh $email
+case "$email" in ""|*" "*) [ -z "$email" ] && grep -q "^OWNER_EMAIL=." .env 2>/dev/null || die "enter one email address, like you@example.com";; esac
+./init.sh "$email"
 [ -n "${EAGLE_EYE_NO_START:-}" ] && { say "Ready. Start it: cd ${dir}/self-host && docker compose up -d"; exit 0; }
 
 say "Starting (first start builds the image: about a minute)"
 docker compose up -d --build
 tries=0
 until [ "$(docker compose ps --format '{{.Health}}' eagle 2>/dev/null)" = "healthy" ]; do
+  case "$(docker compose ps --format '{{.State}} {{.Health}}' eagle 2>/dev/null)" in *unhealthy*|exited*|dead*) docker compose logs --tail 40 eagle; die "the server failed to start; logs above (port 8798 taken? set EAGLE_PUBLISH in .env)";; esac
   tries=$((tries + 1)); [ "$tries" -lt 120 ] || { docker compose logs --tail 40 eagle; die "did not become healthy in 10 min; logs above"; }
   sleep 5
 done
 url="$(grep '^EAGLE_PUBLIC_URL=' .env | cut -d= -f2-)"; url="${url:-http://localhost:8798}"
 say "Eagle Eye is running on ${url}"
 say "Open it, enter your email and press 'Email me a sign-in link'. With no mail server the link is printed here:"
-say "  docker compose -f ${dir}/self-host/docker-compose.yml logs eagle | grep magic"
+say "  docker compose -f $(pwd)/docker-compose.yml logs eagle | grep magic"
