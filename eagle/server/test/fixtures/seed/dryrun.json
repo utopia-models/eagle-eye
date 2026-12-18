@@ -2,16 +2,16 @@
   "name": "Send-step dry runs",
   "slug": "dryrun",
   "members": [],
-  "huntTypes": [
+  "leadSources": [
     {
       "key": "cold_apps",
       "icon": "job",
       "label": "Cold apps",
       "version": "0.2.0",
-      "roostRules": {
+      "accountRules": {
         "fit": "every fitting remote engineering post at any size gets the application + resume and nothing else; master vs tailored resume is a variant",
         "kind": "client",
-        "roost_when": {
+        "account_when": {
           "reply_status": "won"
         }
       },
@@ -23,10 +23,10 @@
       "icon": "job",
       "label": "Founder",
       "version": "0.2.0",
-      "roostRules": {
+      "accountRules": {
         "fit": "startup + remote engineering posts answered with a demo, a Full VSL (the owner's own take) and a candidate sequence",
         "kind": "client",
-        "roost_when": {
+        "account_when": {
           "reply_status": "won"
         }
       },
@@ -38,11 +38,11 @@
       "icon": "investor",
       "label": "Investor",
       "version": "0.2.0",
-      "roostRules": {
+      "accountRules": {
         "ask": "$250-500K SAFE at $8M post-money",
         "fit": "writes pre-seed / first checks <= $500K or a program for solo founders; backed OSS, dev-tools, agent or infra in 24 months; has a cold route; allows a US C-corp founder abroad",
         "kind": "investor",
-        "roost_when": {
+        "account_when": {
           "reply_status": "replied"
         }
       },
@@ -54,10 +54,10 @@
       "icon": "funding",
       "label": "Sprint",
       "version": "0.2.0",
-      "roostRules": {
+      "accountRules": {
         "fit": "funded AI teams (raise signals: launch, Form D, news) offered the AI integration sprint with a demo + pitch",
         "kind": "client",
-        "roost_when": {
+        "account_when": {
           "reply_status": "won"
         }
       },
@@ -69,9 +69,9 @@
       "icon": "upwork",
       "label": "Upwork",
       "version": "0.2.0",
-      "roostRules": {
+      "accountRules": {
         "kind": "client",
-        "roost_when": {
+        "account_when": {
           "reply_status": "won"
         }
       },
@@ -86,7 +86,7 @@
       "take": "intro",
       "label": "Upwork Intro VSL",
       "status": "active",
-      "huntType": "upwork",
+      "leadSource": "upwork",
       "template": "upwork",
       "isDefault": false,
       "description": "the owner's short live intro hands off to the voice agent: diagram + MVP of their post"
@@ -97,7 +97,7 @@
       "take": "entire",
       "label": "Upwork Entire VSL",
       "status": "active",
-      "huntType": "upwork",
+      "leadSource": "upwork",
       "template": "upwork",
       "isDefault": true,
       "description": "the owner records the whole VSL himself, for one niche"
@@ -108,7 +108,7 @@
       "take": "intro",
       "label": "Funding Founder Walkthrough",
       "status": "active",
-      "huntType": "sprint",
+      "leadSource": "sprint",
       "template": "funding",
       "isDefault": true,
       "description": "Offer first; on a yes, the owner's live intro + the voice agent's walkthrough of their product (3 findings, diagram, MVP)"
@@ -119,7 +119,7 @@
       "take": "intro",
       "label": "Job Post Video + Demo",
       "status": "placeholder",
-      "huntType": "founder",
+      "leadSource": "founder",
       "template": "jobs",
       "isDefault": true,
       "description": "Video + small demo of the posted need, to the hiring manager (template not written yet)"
@@ -130,7 +130,7 @@
       "take": "intro",
       "label": "Investor Fleet Demo",
       "status": "placeholder",
-      "huntType": "investor",
+      "leadSource": "investor",
       "template": "investors",
       "isDefault": true,
       "description": "60-90 s live fleet demo opening on their latest similar bet (template not written yet; sends held)"

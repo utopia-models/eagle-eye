@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Eagle Eye layout check: fails (exit 1) when any two visible text/chip/badge/button boxes intersect, or a box
 spills out of its row, on the feed and the detail page at 1440, 1280 and 390 px wide, and when a detail page opened from a
-SCROLLED list lets a list row show in the header band above it (Tyler 11-23 photo). Run after every UI change.
+SCROLLED list lets a list row show in the header band above it (the owner 11-23 photo). Run after every UI change.
 
   ~/.local/share/fleet-playwright/bin/python tools/layout-check.py [base_url] [--shots DIR]
 """
-import sys, json, os
+import sys, os
 from playwright.sync_api import sync_playwright
 
-BASE = next((a for a in sys.argv[1:] if a.startswith("http")), "http://localhost:8000/")
+BASE = next((a for a in sys.argv[1:] if a.startswith("http")), "https://host.example.net:8450/")
 SHOTS = sys.argv[sys.argv.index("--shots") + 1] if "--shots" in sys.argv else None
 WIDTHS = (1440, 1280, 390)
 
@@ -83,10 +83,10 @@ def main():
             rid = pg.evaluate("document.querySelector('[data-row]')?.dataset.row")
             det = []
             ids = pg.evaluate("[...document.querySelectorAll('[data-row]')].map(e=>e.dataset.row)")[:4]
-            # ROOSTS tab: same checks on its rows (or its empty state)
-            pg.goto(BASE + "?nointro#roosts", wait_until="networkidle"); pg.reload(wait_until="networkidle"); pg.wait_for_timeout(1500)
-            found += [dict(d, page="roosts") for d in pg.evaluate(JS, "[data-row]")]
-            if SHOTS: pg.screenshot(path=f"{SHOTS}/roosts-{w}.png")
+            # ACCOUNTS tab: same checks on its rows (or its empty state)
+            pg.goto(BASE + "?nointro#accounts", wait_until="networkidle"); pg.reload(wait_until="networkidle"); pg.wait_for_timeout(1500)
+            found += [dict(d, page="accounts") for d in pg.evaluate(JS, "[data-row]")]
+            if SHOTS: pg.screenshot(path=f"{SHOTS}/accounts-{w}.png")
             pg.close()
             for r in ids:   # each detail page in its own tab: Ra runs near its RAM limit, one renderer at a time
                 for attempt in (1, 2):
@@ -101,7 +101,7 @@ def main():
                     except Exception as e:
                         print(f"   renderer crashed on {r} (try {attempt}): {str(e).splitlines()[0]}")
                         if attempt == 2: errs.append(f"detail {r}: renderer crashed twice")
-            # detail opened from a SCROLLED list (Tyler 11-23 photo: a list row showed above the breadcrumb): click a row mid-list,
+            # detail opened from a SCROLLED list (the owner 11-23 photo: a list row showed above the breadcrumb): click a row mid-list,
             # then the band above #page must be the header (never a row), the list must not move under a wheel, Esc returns to it
             sp = ctx.new_page()
             sp.on("pageerror", lambda e: errs.append(str(e)))

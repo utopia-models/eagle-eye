@@ -31,7 +31,7 @@ test("the pipeline's job record wins: status, versions with the owner's notes, s
   const pv = { key: "up-job-1-0001", status: "ready", ready_at: min(80), minutes_since_post: 70, stop_reason: null, sent_at: null, iterating: false,
     versions: [{ n: 1, at: min(30), mp4: "/p/v1.mp4", note: "too fast" }, { n: 2, at: min(80), mp4: "/p/v2.mp4", note: null }] };
   const r = toQueueRow(hunt(1, "building"), {}, T0 + 9e6, pv);
-  assert.deepEqual([r.status, r.version, r.job_ref, r.versions.map(v => [v.v, v.note, v.url])], ["ready", 2, "up-job-1-0001", [[1, "too fast", "/api/vsl/version/up-job-1-0001/1"], [2, null, "/api/vsl/version/up-job-1-0001/2"]]]);
+  assert.deepEqual([r.status, r.version, r.job_ref, r.versions.map(v => [v.v, v.note, v.url])], ["ready", 2, "up-job-1-0001", [[1, "too fast", null], [2, null, null]]]);
   assert.deepEqual(r.facts.find(f => f[0] === "post to video"), ["post to video", "79 min (over 30)"]);
   const st = toQueueRow(hunt(1, "recorded"), {}, T0 + 9e6, { ...pv, status: "stopped", stop_reason: "five tries" });
   assert.deepEqual([st.status, st.stopped!.reason], ["stopped", "five tries"]);

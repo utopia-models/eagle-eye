@@ -11,10 +11,11 @@ import { v2Rows } from "./v2.ts";
 import { emit } from "./rest.ts";
 import type { Ident } from "./oneshot.ts";
 import { OWNER } from "./owner.ts";
+import { isStartup } from "./lane_names.ts";   // fleet-brdqs: the startup lane under either name
 
 export type RStatus = "ready" | "building" | "found" | "sent" | "stopped" | "dropped";
 export const RANK: Record<RStatus, number> = { ready: 0, building: 1, found: 2, sent: 3, stopped: 4, dropped: 4 };
-export const LABEL: Record<RStatus, string> = { ready: "Ready to send", building: "Building", found: "Found", sent: "Sent", stopped: "Stopped", dropped: "Dropped" };
+export const LABEL: Record<RStatus, string> = { ready: "Ready to send", building: "Building", found: "Lead", sent: "Sent", stopped: "Stopped", dropped: "Dropped" };
 
 export type Version = { v: number; url: string | null; at: string | null; note: string | null };
 export type QueueRow = {
@@ -68,7 +69,7 @@ export function revOf(r: Omit<QueueRow, "rev">): string {
 }
 
 /** Map one /api/v2 hunt row + its stored details to a queue row. `now` is a parameter so tests replay time. */
-export type PipelineView = { key: string; status: string; ready_at: string | null; versions: { n: number; at: string | null; mp4?: string; note: string | null }[]; minutes_since_post: number | null; stop_reason: string | null; sent_at: string | null; iterating: boolean; variant?: string | null; checks?: any };
+export type PipelineView = { key: string; status: string; ready_at: string | null; versions: { n: number; at: string | null; mp4?: string; note: string | null }[]; minutes_since_post: number | null; stop_reason: string | null; sent_at: string | null; iterating: boolean; variant?: string | null; checks?: any; held?: string[]; judge?: { pass: boolean | null; reasons?: string[]; backend?: string | null; session_id?: string | null; variant?: string | null; at?: string | null } | null };
 
 /** The pipeline's own key for a hunt row (take API /vsl/review is keyed by job slug): the video slug, the founder script slug, else the one slug ending in the job id's tail. Never a guess between two. */
 export function pipelineKey(h: any, keys: string[]): string | null {
@@ -85,7 +86,7 @@ export function toQueueRow(h: any, details: any, now: number, pv?: PipelineView 
   const stored: any[] = Array.isArray(details?.versions) ? details.versions : [];
   const notes = new Map<number, string>((dec.notes ?? []).map(n => [n.v, n.text]));
   let versions: Version[] = stored.map((s, i) => ({ v: Number(s.v ?? s.version ?? i + 1), url: s.url ?? (s.slug ? "/api/vsl/file/" + s.slug : null), at: s.at ?? s.rendered_at ?? null, note: s.note ?? notes.get(Number(s.v ?? i + 1)) ?? null }));
-  if (pv?.versions?.length) versions = pv.versions.map(x => ({ v: x.n, url: x.mp4 ? `/api/vsl/version/${pv.key}/${x.n}` : null, at: x.at ?? null, note: x.note ?? notes.get(x.n) ?? null }));
+  if (pv?.versions?.length) versions = pv.versions.map(x => ({ v: x.n, url: null, at: x.at ?? null, note: x.note ?? notes.get(x.n) ?? null }));
   if (!versions.length && hv) versions = [{ v: 1, url: hv.url, at: hv.at ?? null, note: notes.get(1) ?? null }];
   versions.sort((a, b) => a.v - b.v);
   const readyAt = pv?.ready_at ?? h.oneshot?.ready_at ?? details?.ready_at_video ?? h.state?.video?.at ?? h.timeline?.find((s: any) => s.key === "recorded")?.at ?? (versions.at(-1)?.at ?? details?.ready_at ?? null);
@@ -97,14 +98,14 @@ export function toQueueRow(h: any, details: any, now: number, pv?: PipelineView 
   const clockEnd = status === "building" || status === "found" ? now : ms(readyAt);
   const mins = posted && Number.isFinite(clockEnd) ? num(Math.max(0, Math.round((clockEnd - ms(posted)) / 60000))) : null;
   const row: Omit<QueueRow, "rev"> = {
-    id: h.id, kind: h.kind === "upwork" && h.oneshot?.kind !== "founder" ? "upwork" : "founder", title: h.title, client: h.client ?? null, source: h.source ?? null, url: h.url ?? null,
+    id: h.id, kind: h.kind === "upwork" && !isStartup(h.oneshot?.kind) ? "upwork" : "founder", title: h.title, client: h.client ?? null, source: h.source ?? null, url: h.url ?? null,
     status, label: LABEL[status], posted_at: posted, found_at: h.found_at ?? null,
     ready_at: status === "ready" || status === "sent" ? (readyAt ?? null) : null, sent_at: sentAt,
     stopped: status !== "stopped" ? null : dec.stopped ? { reason: dec.stopped.reason, at: dec.stopped.at ?? null } : { reason: h.oneshot?.stop_reason ?? pv?.stop_reason ?? "", at: h.oneshot?.stopped_at ?? null },
     minutes_since_post: mins, rebuilding: pv ? !!pv.iterating : !!dec.iterate && status === "building",
     video: hv ? { url: hv.url, kind: hv.kind ?? null } : versions.at(-1)?.url ? { url: versions.at(-1)!.url!, kind: null } : null, versions, version: versions.at(-1)?.v ?? 0,
     ident: h.ident ? { ...h.ident, version: versions.at(-1)?.v ?? h.ident.version, minutes: status === "ready" || status === "sent" ? mins : h.ident.minutes, variant_id: h.ident.variant_id ?? pv?.variant ?? null } : null,
-    facts: [...(h.facts ?? []).filter((f: any) => f?.[0] !== "post to video"), ...(status === "ready" || status === "sent") && mins != null ? [["post to video", mins >= 120 ? (mins / 60).toFixed(1) + " h" : mins + " min" + (mins > 30 ? " (over 30)" : "")]] : [],
+    facts: [...(pv?.judge ? [["VSL check", pv.judge.pass ? `Passed (${pv.judge.backend ?? "words"})` : `HELD, not sent: ${(pv.judge.reasons ?? pv.held ?? []).join("; ")}`]] : []), ...(h.facts ?? []).filter((f: any) => f?.[0] !== "post to video"), ...(status === "ready" || status === "sent") && mins != null ? [["post to video", mins >= 120 ? (mins / 60).toFixed(1) + " h" : mins + " min" + (mins > 30 ? " (over 30)" : "")]] : [],
       ...(pv?.variant ? [["variant", pv.variant]] : []), ...(pv?.checks ? [["checks", typeof pv.checks === "string" ? pv.checks : JSON.stringify(pv.checks)]] : [])],
     timeline: h.timeline ?? [], job_ref: pv?.key ?? h.job_id ?? h.founder?.script_slug ?? null, fit: h.founder?.fit ?? null, application: h.founder?.application ?? null, sequence: h.founder?.sequence ?? null };
   return { ...row, rev: revOf(row) };
@@ -124,12 +125,12 @@ export function inWindow(r: Pick<QueueRow, "status" | "posted_at" | "ready_at">,
 /** Founder intake drops (the owner 12-01: a non-software post such as a Himalayas "AI Trainer" gig is dropped, and the drop stays visible with its reason): rows whose details.reject_reason says
  *  "Dropped at intake: <why>". The hunt list leaves them out, so they are read here, last 7 days, and sort with Stopped at the bottom. */
 async function droppedRows(ws: string, now: number): Promise<QueueRow[]> {
-  const rs = await withWorkspace(ws, async tx => (await tx.query(`select i.id, i.hunt_type, i.details->>'reject_reason' as why, i.signal_at, i.found_at, coalesce(j.title, u.title, i.target) as title, coalesce(j.source_url, u.job_url) as url, j.board, c.name as client
-    from hunt_items i left join job_posts j on j.item_id = i.id left join upwork_jobs u on u.item_id = i.id left join companies c on c.id = i.company_id
+  const rs = await withWorkspace(ws, async tx => (await tx.query(`select i.id, i.lead_source, i.details->>'reject_reason' as why, i.signal_at, i.found_at, coalesce(j.title, u.title, i.target) as title, coalesce(j.source_url, u.job_url) as url, j.board, c.name as client
+    from leads i left join job_posts j on j.item_id = i.id left join upwork_jobs u on u.item_id = i.id left join companies c on c.id = i.company_id
     where i.deleted_at is null and i.details->>'reject_reason' ilike 'Dropped at intake%' and i.signal_at >= $1 order by i.signal_at desc, i.id limit 200`, [new Date(now - 7 * 864e5).toISOString()])).rows);
   return rs.map((r: any) => {
     const posted = r.signal_at ? new Date(r.signal_at).toISOString() : null, found = r.found_at ? new Date(r.found_at).toISOString() : null;
-    const row: Omit<QueueRow, "rev"> = { id: r.id, kind: r.hunt_type === "upwork" ? "upwork" : "founder", title: r.title || "(no title)", client: r.client ?? null, source: r.board ?? null, url: r.url ?? null,
+    const row: Omit<QueueRow, "rev"> = { id: r.id, kind: r.lead_source === "upwork" ? "upwork" : "founder", title: r.title || "(no title)", client: r.client ?? null, source: r.board ?? null, url: r.url ?? null,
       status: "dropped", label: LABEL.dropped, posted_at: posted, found_at: found, ready_at: null, sent_at: null, stopped: { reason: String(r.why).replace(/^Dropped at intake:?\s*/i, "") || String(r.why), at: found ?? posted },
       minutes_since_post: null, rebuilding: false, video: null, versions: [], version: 0, ident: null, facts: [], timeline: [], job_ref: null, fit: null };
     return { ...row, rev: revOf(row) };
@@ -174,11 +175,11 @@ export async function reviewQueue(ws: string, now = Date.now()): Promise<QueueRo
 }
 async function build(ws: string, now: number, dropped_ = () => false): Promise<QueueRow[]> {
   const p = (async () => {
-    const all = (await selectHunts(ws, { posted: "all" })).filter(r => r.type === "upwork" || r.type === "founder");
+    const all = (await selectHunts(ws, { posted: "all" })).filter(r => r.type === "upwork" || isStartup(r.type));
     const keep = all.filter(r => r.video || r.ts >= now - 7 * 864e5);
     const rows: any[] = [];
     for (let i = 0; i < keep.length; i += 100) { if (dropped_()) throw new Error("queue dropped"); rows.push(...await v2Rows(ws, keep.slice(i, i + 100))); }   // a button press mid-build: stop, the next read builds fresh   // fleet#10586: 100 a build (each build has a fixed cost; 400 rows: 16 builds 2.2 s -> 4)
-    const details = new Map<string, any>((await withWorkspace(ws, async tx => (await tx.query("select id, details from hunt_items where id = any($1::uuid[])", [rows.map(r => r.id)])).rows)).map((r: any) => [r.id, r.details]));
+    const details = new Map<string, any>((await withWorkspace(ws, async tx => (await tx.query("select id, details from leads where id = any($1::uuid[])", [rows.map(r => r.id)])).rows)).map((r: any) => [r.id, r.details]));
     const pr = await pipelineReview();
     const dropped = await droppedRows(ws, now);
     return sortQueue([...rows.map(h => toQueueRow(h, details.get(h.id), now, pr.byKey.get(pipelineKey(h, pr.keys) ?? ""))).filter(r => inWindow(r, now)), ...dropped]);
@@ -186,13 +187,13 @@ async function build(ws: string, now: number, dropped_ = () => false): Promise<Q
   return p;
 }
 
-const merge = (tx: Tx, id: string, patch: object) => tx.query("update hunt_items set details = coalesce(details, '{}'::jsonb) || $2::jsonb, updated_at = now() where id = $1 returning id", [id, JSON.stringify(patch)]);
+const merge = (tx: Tx, id: string, patch: object) => tx.query("update leads set details = coalesce(details, '{}'::jsonb) || $2::jsonb, updated_at = now() where id = $1 returning id", [id, JSON.stringify(patch)]);
 const actor = { source: "MANUAL", name: OWNER } as const;
 
 async function record(ws: string, id: string, mut: (cur: Decision, now: string) => Decision, type: string, data: object) {
   const at = new Date().toISOString();
   await withWorkspace(ws, async tx => {
-    const cur = (await tx.query("select details->'review' as r from hunt_items where id = $1 for update", [id])).rows[0];
+    const cur = (await tx.query("select details->'review' as r from leads where id = $1 for update", [id])).rows[0];
     if (!cur) throw Object.assign(new Error("no such hunt"), { status: 404 });
     await merge(tx, id, { review: mut(cur.r ?? {}, at) });
     await emit(tx, { workspaceId: ws, type, actor, itemId: id, data });
@@ -209,3 +210,13 @@ export const iterateRow = (ws: string, id: string, v: number, text: string) => r
 export const noteRow = (ws: string, id: string, v: number, text: string) => record(ws, id, (c, at) => ({ ...c, notes: [...(c.notes ?? []).filter(n => n.v !== v), { v, text, at }] }), "review.note", { v, text });
 /** A button press that changes no decision (Send): one event so every open page re-reads the queue. */
 export const pressRow = (ws: string, id: string, type: string, data: object) => record(ws, id, c => c, type, data);
+
+/** The founder lane records which resume file it sent and when (ADR 0029 item 1). One row fact in details, one event so open pages repaint. */
+export async function resumeRow(ws: string, id: string, file: string, sentAt: string, by: string) {
+  await withWorkspace(ws, async tx => {
+    const cur = (await merge(tx, id, { resume_file: file, resume_sent_at: sentAt, resume_by: by })).rows[0];
+    if (!cur) throw Object.assign(new Error("no such hunt"), { status: 404 });
+    await emit(tx, { workspaceId: ws, type: "resume.sent", actor, itemId: id, data: { file, sent_at: sentAt, by } });
+  });
+  dropQueue();
+}

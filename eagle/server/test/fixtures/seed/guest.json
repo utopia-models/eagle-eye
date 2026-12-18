@@ -23,15 +23,15 @@
       "role": "viewer"
     }
   ],
-  "huntTypes": [
+  "leadSources": [
     {
       "key": "application",
       "icon": "job",
       "label": "Application",
       "version": "0.1.0",
-      "roostRules": {
+      "accountRules": {
         "kind": "client",
-        "roost_when": {
+        "account_when": {
           "reply_status": "won"
         }
       },
@@ -43,10 +43,10 @@
       "icon": "job",
       "label": "Cold apps",
       "version": "0.2.0",
-      "roostRules": {
+      "accountRules": {
         "fit": "every fitting remote engineering post at any size gets the application + resume and nothing else; master vs tailored resume is a variant",
         "kind": "client",
-        "roost_when": {
+        "account_when": {
           "reply_status": "won"
         }
       },
@@ -58,10 +58,10 @@
       "icon": "job",
       "label": "Founder",
       "version": "0.2.0",
-      "roostRules": {
+      "accountRules": {
         "fit": "startup + remote engineering posts answered with a demo, a Full VSL (the owner's own take) and a candidate sequence",
         "kind": "client",
-        "roost_when": {
+        "account_when": {
           "reply_status": "won"
         }
       },
@@ -73,9 +73,9 @@
       "icon": "job",
       "label": "Hiring manager",
       "version": "0.1.0",
-      "roostRules": {
+      "accountRules": {
         "kind": "client",
-        "roost_when": {
+        "account_when": {
           "reply_status": "won"
         }
       },

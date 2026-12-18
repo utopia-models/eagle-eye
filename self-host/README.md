@@ -1,8 +1,9 @@
 # Eagle Eye, self-hosted
 
-Run the whole Eagle Eye (Postgres 18, the server and the UI) on your own machine with Docker. Apache-2.0, free.
+Run Eagle Eye (Postgres 18 and the server, which also serves the app) on your own machine with Docker. Apache-2.0, free.
+The layout is the one Twenty and Supabase use for their own self-host: one compose file, one `.env`, generated secrets.
 
-One command (needs Docker with Compose v2; asks for your email, writes `.env`, starts it):
+One command (checks Docker, downloads the repo, asks your email, starts it, prints your sign-in):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/utopia-models/eagle-eye/main/self-host/install.sh | sh
@@ -13,79 +14,58 @@ Or by hand:
 ```bash
 git clone https://github.com/utopia-models/eagle-eye
 cd eagle-eye/self-host
-./init.sh you@example.com     # makes .env from .env.example and generates the secrets
-docker compose up -d          # first start: about a minute (builds the image, migrates the database)
+./init.sh you@example.com     # writes .env with fresh secrets and prints your password
+docker compose up -d          # first start: a few minutes (builds the image, then runs the migrations)
 ```
 
-Open **http://localhost:8798**, enter the email you gave `init.sh`, and press *Email me a sign-in link*. With no mail
-server set up the link is printed to the server log instead:
+Open **http://localhost:8798** and sign in with the email and password `init.sh` printed. You land in your own
+workspace with every feature on and a few made-up sample leads to click through (delete them in the app; `EAGLE_SAMPLE_DATA=0` in `.env` starts empty). No Google account, mail server or other service is needed.
 
-```bash
-docker compose logs eagle | grep magic
-```
-
-Open that link and you are signed in to your workspace, with one sample lead in **Hunts** (delete it any time, or set
-`EAGLE_SAMPLE_LEAD=0` before the first start).
-
-Needs Docker with Compose v2. Nothing else: no Node, no Postgres on the host.
+Needs Docker with Compose v2 and about 1 GB of free memory. Nothing else: no Node, no Postgres on the host.
 
 ## What runs
 
 | Service | What it is |
 |---|---|
-| `db` | `postgres:18`, data in the `db` volume |
-| `eagle` | eagle-server (REST + SSE API, worker) serving the UI from `eagle/ui/static` on port 8798; files in the `data` volume |
+| `db` | `postgres:18`, data in the `eagle-db` volume. On its first start `db/10-eagle-roles.sh` creates the `eagleeye` database and its roles: `eagleeye_owner` (logs in, owns the schema, runs migrations) and `eagle_app` (serves each request under row-level security). Neither is a superuser. |
+| `eagle` | eagle-server (REST + SSE API, worker, the app) on port 8798, built from `../server` and `../ui/static`. On every start it runs the migrations and makes sure the owner account from `.env` exists. |
 
-On every start the `eagle` container, idempotently:
-
-1. creates the database roles (`eagleeye_owner`, the login that owns every object; `eagle_app`, which serves requests under row-level security) and the `eagleeye` database;
-2. runs the migrations;
-3. makes one workspace (`EAGLE_OWNER_WORKSPACE`, default `me`) with `OWNER_EMAIL` as its owner;
-4. adds one sample lead if the workspace has none;
-5. starts the server.
-
-Only emails that are members of a workspace can get a sign-in link or an account.
+Sign-up is closed: the one account is `OWNER_EMAIL` with `OWNER_PASSWORD`. To change the password, edit
+`OWNER_PASSWORD` in `.env` and run `docker compose up -d` again.
 
 ## Settings
 
-Everything is in `.env`; [`.env.example`](.env.example) lists every variable the server reads, with what it does.
-The ones you are likely to change:
+Everything is in `.env`; [`.env.example`](.env.example) lists each variable with what it does. Never start with the
+placeholder values: `init.sh` replaces every secret with a random one, and `.env` stays out of git.
 
 | Variable | What |
 |---|---|
-| `OWNER_EMAIL`, `OWNER_NAME`, `EAGLE_WORKSPACE_NAME` | who signs in and what the workspace is called |
-| `EAGLE_PUBLIC_URL` | the URL people open (behind your own domain: `https://crm.example.com`); sign-in links use it |
-| `EAGLE_PUBLISH` | where the port is published; `127.0.0.1:8798` (default) keeps it on this machine |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | mail the sign-in links instead of logging them |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in plus read-only Contacts and Gmail |
-| `EAGLE_KIT_DIR` | a clone of your [resource-kit](https://github.com/utopia-models/resource-kit) fork (see its `FORK.md`), mounted read-only |
-
-`init.sh` generates `BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD` and `EAGLE_DB_PASSWORD` and never replaces one that is
-set. Keep `.env` private (it is git-ignored and `init.sh` makes it mode 600).
-
-After changing `.env`: `docker compose up -d` again.
+| `OWNER_EMAIL`, `OWNER_NAME`, `OWNER_PASSWORD` | the account that signs in |
+| `EAGLE_URL` | the address people open; behind your own domain set `EAGLE_URL=https://crm.example.com` |
+| `EAGLE_BIND`, `EAGLE_PORT` | where the port is published; `127.0.0.1` (default) keeps it on this machine. Put HTTPS in front before you use `0.0.0.0`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional: Google sign-in with your own OAuth client |
+| `EAGLE_MAIL_CMD` | optional: a program that sends mail (reads `{"to","subject","text"}` JSON on stdin); turns on emailed sign-in links |
+| `EAGLE_SECRETS_KEY` | seals the model API key you save in Settings; keep it with your backups |
 
 ## Your agents
 
-Mint a write key for an agent and post leads to the REST API (see [`eagle/server/TENANT-API.md`](../eagle/server/TENANT-API.md)):
+Mint a write key for an agent and post leads to the REST API (see [`TENANT-API.md`](../eagle/server/TENANT-API.md)):
 
 ```bash
-docker compose exec eagle npm run -s key -- mint my-agent --workspace me --scopes huntItems:write,people:write
+docker compose exec eagle node_modules/.bin/tsx src/keys-cli.ts mint my-agent --workspace <your workspace> --scopes leads:write,people:write
 ```
+
+Your workspace name is on `http://localhost:8798/api/app/state` once you are signed in.
 
 ## Update, back up, remove
 
 ```bash
 git pull && docker compose up -d --build                         # update; migrations run on start
-docker compose exec db pg_dump -U postgres eagleeye > backup.sql  # back up
-docker compose down          # stop (data stays in the volumes);  docker compose down -v  also deletes the data
+docker compose exec db pg_dump -U postgres eagleeye > backup.sql  # back up (keep .env with it)
+docker compose down          # stop (data stays in the volume);  docker compose down -v  also deletes the data
 ```
 
 ## Have us run it
 
-Most people would rather not run servers. **$23/mo:** we host Eagle Eye for you, no setup.
-**Full Service, $500/mo:** we search contracts and jobs with Eagle Eye for you; you only take the calls. [utopiamodels.ai/eagle](https://utopiamodels.ai/eagle)
-
-The same module shape for the other products: [Eagle Live `self-host/`](https://github.com/utopia-models/eagle-live/tree/main/self-host)
-(Agent Eagle ships inside it) and the [resource kit](https://github.com/utopia-models/resource-kit/blob/main/FORK.md).
-All three are listed at [eagleeye.sh/self-host](https://eagleeye.sh/self-host).
+Most people would rather not run servers. **Pro, $23/mo:** we host Eagle Eye for you, no setup.
+**Full Service, from $500/mo:** we search contracts and jobs with Eagle Eye for you; you only take the calls. [utopiamodels.ai/eagle](https://utopiamodels.ai/eagle)

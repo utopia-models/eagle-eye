@@ -5,6 +5,7 @@
 // Response envelopes copy Twenty: {data:{<plural>:[...]}, pageInfo:{hasNextPage,startCursor,endCursor}, totalCount}.
 import { pool, HttpError, snake, camelRow, type Tx } from "./db.ts";
 import type { Actor } from "./keys.ts";
+import { resolveCompanyId, createdInThisTx } from "./company.ts";
 
 type Natural = { conflict?: (b: Record<string, unknown>) => string | null; lookup?: (b: Record<string, unknown>) => string[] | null };
 export type Resource = {
@@ -19,8 +20,11 @@ export const RESOURCES: Record<string, Resource> = {
   companies: { table: "companies", singular: "company", plural: "companies", noun: "company", softDelete: true,
     natural: { conflict: b => b.domain ? "(workspace_id, lower(domain)) where domain is not null and deleted_at is null" : null,
                lookup: b => b.domain ? null : ["name"] } },
-  roosts: { table: "roosts", singular: "roost", plural: "roosts", noun: "roost", softDelete: true,
+  accounts: { table: "accounts", singular: "account", plural: "accounts", noun: "account", softDelete: true,
     natural: { conflict: b => b.person_id ? "(workspace_id, person_id) where person_id is not null and deleted_at is null" : null } },
+  // deals = the job_applications table (pipelines/pipeline_stages are the shared stage vocabulary); the product word is Deal
+  deals: { table: "job_applications", singular: "deal", plural: "deals", noun: "deal", softDelete: true,
+    natural: { conflict: b => b.ext_key ? "(workspace_id, pipeline, ext_key) where ext_key is not null and deleted_at is null" : null } },
   oneShots: { table: "one_shots", singular: "oneShot", plural: "oneShots", noun: "one_shot", softDelete: true,
     natural: { lookup: b => b.item_id && b.kind ? ["item_id", "kind"] : null },
     eventFor: (v, r, b) => (r.status === "ready" && b?.status !== "ready") ? "one_shot.ready" : `one_shot.${v}` },
@@ -39,15 +43,15 @@ export const RESOURCES: Record<string, Resource> = {
     natural: { conflict: () => "(slug)" } },
   oneShotSystems: { table: "one_shot_systems", singular: "oneShotSystem", plural: "oneShotSystems", noun: "one_shot_system", softDelete: true,
     natural: { conflict: () => "(workspace_id, key)" }, defaultOrder: [{ col: "sort", dir: "asc" }] },
-  roostSystems: { table: "roost_systems", singular: "roostSystem", plural: "roostSystems", noun: "roost_system", softDelete: true,
-    natural: { conflict: () => "(workspace_id, roost_id, key) where deleted_at is null" } },
-  roostDevices: { table: "roost_devices", singular: "roostDevice", plural: "roostDevices", noun: "roost_device", softDelete: true,
+  accountSystems: { table: "account_systems", singular: "accountSystem", plural: "accountSystems", noun: "account_system", softDelete: true,
+    natural: { conflict: () => "(workspace_id, account_id, key) where deleted_at is null" } },
+  accountDevices: { table: "account_devices", singular: "accountDevice", plural: "accountDevices", noun: "account_device", softDelete: true,
     natural: { conflict: () => "(workspace_id, tailnet_node_id) where deleted_at is null" } },
-  huntTypes: { table: "hunt_types", singular: "huntType", plural: "huntTypes", noun: "hunt_type", softDelete: true,
+  leadSources: { table: "lead_sources", singular: "leadSource", plural: "leadSources", noun: "lead_source", softDelete: true,
     natural: { conflict: () => "(workspace_id, key)" } },
   events: { table: "events", singular: "event", plural: "events", noun: "event", softDelete: false, readOnly: true },
-  // huntItems reads go through this generic path; its writes go through hunts.ts (typed upsert + extension rows).
-  huntItems: { table: "hunt_items", singular: "huntItem", plural: "huntItems", noun: "item", softDelete: true,
+  // leads reads go through this generic path; its writes go through hunts.ts (typed upsert + extension rows).
+  leads: { table: "leads", singular: "lead", plural: "leads", noun: "item", softDelete: true,
     defaultOrder: [{ col: "signal_at", dir: "desc" }, { col: "id", dir: "desc" }] },
 };
 
@@ -182,18 +186,30 @@ export async function groupBy(tx: Tx, r: Resource, field: string | undefined, fi
 }
 
 // ---------- events: every write inserts its event in the same transaction ----------
-export async function emit(tx: Tx, e: { workspaceId: string; type: string; actor: Actor; itemId?: string | null; roostId?: string | null; data?: unknown }) {
-  await tx.query(`insert into events (workspace_id, item_id, roost_id, type, actor, data) values ($1, $2, $3, $4, $5, $6)`,
-    [e.workspaceId, e.itemId ?? null, e.roostId ?? null, e.type, JSON.stringify(e.actor), JSON.stringify(e.data ?? {})]);
+export async function emit(tx: Tx, e: { workspaceId: string; type: string; actor: Actor; itemId?: string | null; accountId?: string | null; data?: unknown }) {
+  await tx.query(`insert into events (workspace_id, item_id, account_id, type, actor, data) values ($1, $2, $3, $4, $5, $6)`,
+    [e.workspaceId, e.itemId ?? null, e.accountId ?? null, e.type, JSON.stringify(e.actor), JSON.stringify(e.data ?? {})]);
 }
 function eventRefs(r: Resource, row: any) {
-  return { itemId: r.table === "hunt_items" ? row.id : row.item_id ?? null, roostId: r.table === "roosts" ? row.id : row.roost_id ?? null };
+  return { itemId: r.table === "leads" ? row.id : row.item_id ?? null, accountId: r.table === "accounts" ? row.id : row.account_id ?? null };
 }
 const brief = (row: any) => Object.fromEntries(Object.entries(row).filter(([k, v]) => !["workspace_id", "created_at", "updated_at"].includes(k) && (typeof v !== "string" || v.length < 280)));
 
 /** Create, or with upsert=true create-or-update on the resource's natural key. Returns {row, status}. */
 export async function write(tx: Tx, r: Resource, ws: string, actor: Actor, body: Record<string, unknown>, upsert: boolean) {
   if (r.readOnly) throw new HttpError(405, `${r.plural} is read-only`);
+  if (r.table === "companies" && upsert) {   // company-first (0056): resolve by domain, then name, through the one resolver; the unique key is then always hit
+    const id = await resolveCompanyId(tx, ws, { name: body.name as string, domain: body.domain as string, url: (body.url ?? body.website) as string }, "writer");
+    if (id) {
+      const fresh = await createdInThisTx(tx, id);
+      const rest = { ...body }; delete rest.url; delete rest.website; delete rest.domain;   // the resolver set the domain (a board or free-mail host is never stored)
+      const res = await patch(tx, r, ws, actor, id, rest);
+      if (!fresh) return res;
+      const row = (await tx.query("select * from companies where id = $1", [id])).rows[0];
+      await emit(tx, { workspaceId: ws, actor, type: "company.created", ...eventRefs(r, row), data: brief(row) });
+      return { row, status: "created" as const };
+    }
+  }
   const v = writable(r.table, body);
   const keys = Object.keys(v);
   const insertCols = ["workspace_id", ...keys];
@@ -215,7 +231,9 @@ export async function write(tx: Tx, r: Resource, ws: string, actor: Actor, body:
           where (${upd.map(k => `${q(r.table)}.${q(k)}`).join(", ")}) is distinct from (${upd.map(k => `excluded.${q(k)}`).join(", ")})`
       : ` on conflict ${conflict} do nothing`;
   }
-  sql += " returning *, (xmax = 0) as _inserted";
+  // PG18 RETURNING old: an inserted row has no old version. Not (xmax = 0): a view has no system columns, and leads is a view over leads since 0078 (UTO-15564:
+  // every hunt upsert answered 400 'column "xmax" does not exist' from 12-12 14:23Z and the cold-apps ingest stopped)
+  sql += " returning *, (old is null) as _inserted";
   const res = (await tx.query(sql, params)).rows[0];
   if (!res) {
     // natural key matched and nothing changed: idempotent no-op, no event

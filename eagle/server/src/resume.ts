@@ -5,7 +5,7 @@ import { join } from "node:path";
  *  (UTO-5785: its own file, written on every prepare tick, also while the touch is held) else <package>/founder-send.json "resume".
  *  Only the package folder named by the job's own slug is read; the VSL email's state rides along so the page says whether it is still held for his review.
  *  UTO-5785: the timings ride along too: post, the 5-minute due time, VSL ready, resume sent. */
-const PKG_ROOT = process.env.EAGLE_PKG_ROOT || "/var/lib/fleet-oneshot/packages";
+const PKG_ROOT = process.env.EAGLE_PKG_ROOT || "/var/lib/eagle-eye/packages";
 const read = (f: string) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 export function resumeFor(slug: string | null | undefined, root = PKG_ROOT) {
   if (typeof slug !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/.test(slug)) return null;

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Eagle Eye, one command: checks Docker, downloads the repo, makes .env (asks for your email), starts it, prints your sign-in link.
+# Eagle Eye, one command: checks Docker, downloads the repo, makes .env (asks for your email), starts it, prints your sign-in.
 #   curl -fsSL https://raw.githubusercontent.com/utopia-models/eagle-eye/main/self-host/install.sh | sh
-# No account, no secret store, no Google sign-in needed: you sign in with a link for your own email, printed here.
+# No account, no secret store, no Google sign-in needed: you sign in with your email and a password this prints.
 #   EAGLE_EYE_DIR=path      where to install       (default: ./eagle-eye)
 #   EAGLE_EYE_REF=main      branch or tag
 #   OWNER_EMAIL=you@x.com   skip the question (needed when there is no terminal)
@@ -55,11 +55,11 @@ say "Starting (first start builds the image: about a minute)"
 docker compose up -d --build
 tries=0
 until [ "$(docker compose ps --format '{{.Health}}' eagle 2>/dev/null)" = "healthy" ]; do
-  case "$(docker compose ps --format '{{.State}} {{.Health}}' eagle 2>/dev/null)" in *unhealthy*|exited*|dead*) docker compose logs --tail 40 eagle; die "the server failed to start; logs above (port 8798 taken? set EAGLE_PUBLISH in .env)";; esac
+  case "$(docker compose ps --format '{{.State}} {{.Health}}' eagle 2>/dev/null)" in *unhealthy*|exited*|dead*) docker compose logs --tail 40 eagle; die "the server failed to start; logs above (port 8798 taken? set EAGLE_PORT in .env)";; esac
   tries=$((tries + 1)); [ "$tries" -lt 120 ] || { docker compose logs --tail 40 eagle; die "did not become healthy in 10 min; logs above"; }
   sleep 5
 done
-url="$(grep '^EAGLE_PUBLIC_URL=' .env | cut -d= -f2-)"; url="${url:-http://localhost:8798}"
+url="$(grep '^EAGLE_URL=' .env | cut -d= -f2-)"; url="${url:-http://localhost:8798}"
 say "Eagle Eye is running on ${url}"
-say "Open it, enter your email and press 'Email me a sign-in link'. With no mail server the link is printed here:"
-say "  docker compose -f $(pwd)/docker-compose.yml logs eagle | grep magic"
+say "Sign in with   email: $(grep '^OWNER_EMAIL=' .env | cut -d= -f2-)   password: $(grep '^OWNER_PASSWORD=' .env | cut -d= -f2-)"
+say "(both are in $(pwd)/.env; keep that file private). Stop: docker compose down. Update: run this command again after removing the folder."

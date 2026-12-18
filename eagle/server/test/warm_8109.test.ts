@@ -1,4 +1,4 @@
-// UTO-8109: WARM = 2 separate demo opens OR a reply. The Architect's tracker writes hunt_items.details.warm = {at, why, opens};
+// UTO-8109: WARM = 2 separate demo opens OR a reply. The Architect's tracker writes leads.details.warm = {at, why, opens};
 // the fixture holds that agreed shape. warmOf reads it (and a reply on record); the Warm view lists warm hunts newest first; every row carries it.
 import { test } from "node:test";
 import assert from "node:assert/strict";

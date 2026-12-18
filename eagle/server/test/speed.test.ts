@@ -108,3 +108,14 @@ test("default video: the owner's take or the sent one stays; an unsent AI render
   assert.equal(d.url, "/v/2"); assert.equal(d.version, 2); assert.equal(d.auto_intro, false);
   assert.equal(defaultVideo(null, null), null);
 });
+
+test("UTO-20558 apply_latency_minutes: per-lane median post -> text and post -> video against 5 / 30", () => {
+  const rows = [hunt(-100, { text: 2, versions: [["AUTO-x", 20]] }), hunt(-90, { text: 4, versions: [["AUTO-x", 40], ["V1", 25]] }), hunt(-80, { kind: "founder", text: 9, versions: [["AUTO-x", 12]] }), hunt(-70, { kind: "founder" })];
+  const a = speedOf(rows, NOW).apply_latency_minutes;
+  assert.equal(a.lanes.upwork.text.median_min, 3); assert.equal(a.lanes.upwork.text.ok, true);
+  assert.equal(a.lanes.upwork.video.median_min, 22.5); assert.equal(a.lanes.upwork.video.ok, true);
+  assert.equal(a.lanes.startups.text.ok, false);
+  assert.equal(a.lanes.startups.video.median_min, 12);
+  assert.equal(a.ok, false);
+  assert.equal(speedOf([], NOW).apply_latency_minutes.ok, null);   // no hunts: unknown, not a pass
+});

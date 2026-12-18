@@ -1,0 +1,26 @@
+/* Eagle Eye palette (L-14, bead fleet-v2z4w, 12-14): Clear sky (Radix slate + cyan) from the brand library, nothing local.
+   brand-tokens.css is a byte-identical copy of https://brand.utopiamodels.ai/v1/tokens.css (vendored because app.eagleeye.sh's CSP is
+   style-src 'self'); refresh it with `curl -fsS https://brand.utopiamodels.ai/v1/tokens.css -o eagle/ui/static/opt/brand-tokens.css`.
+   Vercel Geist, dark: neutral surfaces, gray-alpha hairlines, gray-1000 text and ONE filled primary action. No gold anywhere
+   (brand-lint, utopia-models/brand scripts/brand-lint.mjs, fails CI on it). */
+@import url(/opt/brand-tokens.css);
+@font-face{font-family:Geist;src:url(/fonts/Geist-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(/fonts/GeistMono-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark}
+
+/* ===== USAGE RULES as code. These selectors live in index.html <style>, shared.css and detail.css.
+   Move each rule into its file when this is adopted. Rule (Geist): neutral surfaces, gray-alpha hairlines, gray-1000 text and ONE filled primary action. No gold. ===== */
+/* 1. Surfaces stay neutral: hover/selected/chips use ink, not gold-2/3 tints */
+.hrow:hover{background:var(--ds-background-100)!important;box-shadow:0 6px 18px -10px var(--ds-background-200),inset 2px 0 0 var(--uto-color-accent)!important}
+.num{background:transparent!important;box-shadow:inset 0 0 0 1px var(--ds-gray-400)!important}
+.num b{color:var(--uto-color-accent-text)!important}
+.tb.upwork{background:transparent!important;border-color:var(--ds-gray-500)!important}
+.pill.ok,.vsl,.vsl.recorded{background:transparent!important}
+.hover\:bg-accent\/10:hover{background:var(--ds-gray-100)!important}
+/* 2. Borders: Geist grays */
+
+.vsl{border-color:var(--ds-gray-500)!important}
+/* 3. The only filled control is the primary action: Geist's primary button (gray-1000 fill) */
+.vsl.record,.ed-sub.s-ready-to-record,.ed-sub.s-staged,.ed-sub.s-record{background:var(--ds-gray-1000)!important;border-color:var(--ds-gray-1000)!important;color:var(--ds-background-100)!important;box-shadow:none!important}
+/* 5. The active tab underline: Geist's flat gray-1000 bar */
+.tabs button[aria-selected=true]{border-bottom-color:transparent!important;border-image:linear-gradient(90deg,var(--uto-color-accent),var(--uto-color-accent)) 1!important}

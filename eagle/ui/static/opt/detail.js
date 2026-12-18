@@ -1,15 +1,15 @@
 // Eagle Eye hunt DETAIL page (full page, Linear issue-view structure: main column + properties rail). Black/gold.
 // Contract: the feed page calls window.EEDetail.render(row, {nav: {view, idx, n, prev, next}, EE}) and inserts the HTML.
-// Rule (Tyler 11-21): no Ask bar, zero sentences. Components carry the data. A card renders only when it has real data.
+// Rule (the owner 11-21): no Ask bar, zero sentences. Components carry the data. A card renders only when it has real data.
 //
 // PKG = the real package files a hunt row points at, read on Ra 2026-11-21 (the snapshot has no per-hunt package data):
 //   ai-automation: net/work/vsl/ai-automation/{vsl-90s-context.md, stage.json, demo.md,
-//     architecture.yaml, tyler-script.md (v15), runsheet.md, ai-automation-architecture.png}; Upwork ledger
-//     /home/upwork/.claude/state/net/upwork/ledger.jsonl (job_read, demo_ready, vsl_pick, job_private); takes
-//     /srv/vsl/2026-11-18/ai-automation-take*.{json,md,mp4} + frames; git log of the package folder; demo host probe 530 at 22:11Z.
-//   ai-data: /srv/eagle-eye/data/studio.json (takes, scores, tasks); net/work/vsl/ai-data/{stage.json, vsl-90s-context.md, ai-data-vsl.png}.
+//     architecture.yaml, owner-script.md (v15), runsheet.md, ai-automation-architecture.png}; Upwork ledger
+//     ~/.claude/state/net/upwork/ledger.jsonl (job_read, demo_ready, vsl_pick, job_private); takes
+//     /opt/vsl/2026-11-18/ai-automation-take*.{json,md,mp4} + frames; git log of the package folder; demo host probe 530 at 22:11Z.
+//   ai-data: /opt/eagle-eye/data/studio.json (takes, scores, tasks); net/work/vsl/ai-data/{stage.json, vsl-90s-context.md, ai-data-vsl.png}.
 (() => {
-  const PKG = {};   // no per-hunt fixtures in the UI (they held one tenant's Upwork packages): packages come from the API (loadHunt)
+  const PKG = {};   // no per-hunt fixtures in the UI (they held one tenant's Upwork packages): packages come from the API
 
   let X = null; // shared.js helpers (EE is a global lexical const, not a window property): ctx.EE first
   const E = () => X || (X = (typeof EE !== "undefined" ? EE : window.EE));
@@ -17,13 +17,11 @@
   const icon = (n, c) => E().icon(n, c);
   const ago = ts => E().ago(ts);
   const exact = ts => E().exact(ts);
-  const mmss = s => s == null ? "–" : Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0");
   const host = u => { try { return new URL(u).host.replace(/^www\./, ""); } catch (e) { return u; } };
-  const TYPE = {application: "Application", job: "Job post", egypt_jobs: "Egypt jobs", upwork: "Upwork", client: "Client", network: "Network"};
+  const TYPE = {application: "Application", job: "Job post", egypt_jobs: "Regional jobs", upwork: "Upwork", client: "Client", network: "Network"};
   const ICON = {application: "send", job: "job", egypt_jobs: "job", upwork: "upwork", client: "client", network: "net", warm_prospect: "client", friend: "net", close_friend: "net", owner: "client"};
-  const STAGES = [["record", "Record"], ["recorded", "Recorded"], ["sent", "Sent"]];
   // agent avatars: shades of the one palette (/opt/tokens.css), never a new hue
-  const AG = {upwork: "var(--uto-color-accent)", eagle: "var(--uto-color-accent)"};
+  const AG = {upwork: "var(--uto-color-accent-text)", eagle: "var(--uto-color-accent)"};
 
   const slugOf = r => {
     const m = String(r.source || "").match(/net\/work\/vsl\/([\w-]+)\//);
@@ -34,7 +32,7 @@
   };
 
   // ---- atoms ----
-  const badge = (t, r) => `<span class="ed-tb ${t}">${icon(ICON[t] || "job")}${esc((r && EE.HUNT_L[r.huntType]) || TYPE[t] || t)}</span>`;
+  const badge = (t, r) => `<span class="ed-tb ${t}">${icon(ICON[t] || "job")}${esc((r && EE.HUNT_L[r.leadSource]) || TYPE[t] || t)}</span>`;
   const sub = (s, cls = "") => `<span class="ed-sub ${cls}">${s}</span>`;
   const stc = s => "st s-" + String(s).toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
   const num = (k, v) => `<span class="ed-num"><b>${esc(v)}</b>${esc(k)}</span>`;
@@ -46,121 +44,82 @@
   const card = (key, ic, title, count, body, extra = "") => `<section data-in class="ed-card" data-card="${key}">
       <header><span class="ed-ch">${icon(ic)}${esc(title)}</span>${count != null ? `<span class="ed-count">${esc(count)}</span>` : ""}<span class="ed-sp"></span>${extra}</header>
       <div class="ed-body">${body}</div></section>`;
+  // S2: the product page (a lead, not an account) hides the fleet's own steps: build, video, script, jobs, record, take-over
+  const INT_STEP = /^(built|build|recorded|video|prepared|script)/i, INT_EV = /built|script|diagram|record|video|prepared|alignment|render/i;
   const prop = (k, v) => v ? `<div class="ed-prop"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>` : "";
   const ext = (u, label) => u ? `<a class="ed-link" href="${esc(u)}" target="_blank" rel="noopener">${icon("link")}${esc(label || host(u))}</a>` : "";
   const chOf = c => /upwork/i.test(c) ? "upwork" : /mail|letter/i.test(c) ? "mail" : /linkedin/i.test(c) ? "user" : /call|phone/i.test(c) ? "reply" : "send";
 
-  function stageBar(v) {
-    const at = STAGES.findIndex(s => s[0] === v);
-    return `<div class="ed-stage" title="VSL stage">${STAGES.map(([k, l], i) => `<span class="st ${i < at ? "done" : i === at ? "now" : ""}">
-      <i>${i < at ? icon("check") : ""}</i>${l}</span>${i < STAGES.length - 1 ? `<span class="bar ${i < at ? "done" : ""}"></span>` : ""}`).join("")}</div>`;
-  }
-
-  // ---- hunt package, served static at /hunts/<slug>/{script.md, tabs.txt, evidence/} ----
-  const HA = {};
-  const huntSlug = r => { const m = String(r.oneshot?.label || "").match(/talk-script\s+([\w-]+)/i); if (m) return m[1]; 
-    // Upwork rows: the built VSL lives at /hunts/<package>/take.mp4 (r.oss.package)
-    const pk = r.type === "upwork" && String(r.oss?.package || "").split("/").filter(Boolean).pop(); return pk && /^[\w-]+$/.test(pk) ? pk : null; };
-  const txt = u => fetch(u, {cache: "no-store"}).then(x => x.ok ? x.text() : "").catch(() => "");
-  function loadHunt(slug) {
-    if (HA[slug]) return HA[slug].p;
-    const base = "/hunts/" + encodeURIComponent(slug) + "/";
-    // read the folder listing first and request only files it lists: a take not recorded yet is never a 404 in the console
-    const p = txt(base).then(ls => { const has = f => ls.includes(`href="${f}"`);
-      return Promise.all([has("script.md") ? txt(base + "script.md") : "", has("tabs.txt") ? txt(base + "tabs.txt") : "", has("evidence/") ? txt(base + "evidence/") : "",
-        has("take.mp4") ? fetch(base + "take.mp4", {method: "HEAD", cache: "no-store"}).then(x => x.ok ? x.headers.get("Last-Modified") || "yes" : "").catch(() => "") : ""]); }).then(([md, tabs, idx, take]) => {
-      const takes = [];
-      md.replace(/<!--[\s\S]*?-->/g, "").split("\n").forEach(l => {
-        l = l.trim(); if (!l || /^# /.test(l)) return;
-        const h = l.match(/^##\s*(\d+)\s*[·.\-:]?\s*(.*?)\s*(?:\((\d+)\s*s\))?$/);
-        if (h) takes.push({n: +h[1], name: h[2], secs: h[3] ? +h[3] : null, lines: []});
-        else if (takes.length && !/^#/.test(l)) takes[takes.length - 1].lines.push(l.replace(/^[-*]\s+/, ""));
-      });
-      const ev = [...idx.matchAll(/href="([^"?#\/]+\.(?:png|jpe?g|webp))"/gi)].map(m => base + "evidence/" + m[1]);
-      return HA[slug].d = {takes, tabs: tabs.split("\n").map(x => x.trim()).filter(x => /^https?:/.test(x)), ev, base, take: take ? base + "take.mp4" : null, takeAt: take && take !== "yes" ? take : null};
-    });
-    HA[slug] = {p, d: null};
-    return p;
-  }
-  function huntCards(slug, d) {
-    if (!d) return `<div data-ha="${esc(slug)}"></div>`;
-    const C = [];
-    // the finished take (silent take + Tyler's cloned voice, voice/voiceover.sh) to rewatch here
-    if (d.take) C.push(card("take", "video", "Take", null, `<video class="ed-take" src="${esc(d.take)}" controls playsinline preload="none" style="width:100%;max-height:70vh;border-radius:8px;background:var(--uto-color-bg-deep)"></video>`, d.takeAt ? sub(esc(exact(d.takeAt))) : ""));
-    const nl = d.takes.reduce((n, t) => n + t.lines.length, 0);
-    if (d.takes.length) {
-      let k = 0;
-      const body = `<div class="ed-script">${d.takes.map(t => `<div class="ed-beat"><div class="ed-beat-h"><span class="ed-tk">${t.n}</span><span>${esc(t.name)}</span>${t.secs ? `<span class="ed-sub">${t.secs} s</span>` : ""}<span class="ed-sub">${t.lines.length}</span>${d.tabs[t.n - 1] ? `<a class="ed-link ed-tabref" href="${esc(d.tabs[t.n - 1])}" target="_blank" rel="noopener">${icon("link")}${esc(host(d.tabs[t.n - 1]))}</a>` : ""}</div>
-        <ol>${t.lines.map(l => `<li class="nt"><span class="n">${++k}</span><span class="l">${esc(l)}</span></li>`).join("")}</ol></div>`).join("")}</div>`;
-      const secs = d.takes.reduce((n, t) => n + (t.secs || 0), 0);
-      C.push(card("script", "script", "Script", `${nl} lines`, body, `${sub(d.takes.length + " takes")}${secs ? sub("~" + secs + " s") : ""}${sub(esc(slug), "mono")}`));
-    }
-    if (d.tabs.length) {
-      const body = `<ol class="ed-tabs">${d.tabs.map((u, i) => `<li><span class="ed-tk">${i + 1}</span><a class="ed-tabchip" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${icon("link")}<b>${esc(host(u))}</b><span>${esc((() => { try { const x = new URL(u); return (x.pathname + x.search).replace(/\/$/, ""); } catch (e) { return ""; } })())}</span></a></li>`).join("")}</ol>`;
-      C.push(card("tabs", "net", "Tabs", d.tabs.length, body, sub("take order")));
-    }
-    if (d.ev.length) {
-      const body = `<div class="ed-ev">${d.ev.map(u => { const f = u.split("/").pop(); const ph = /phone/i.test(f); return `<a class="ed-evi ${ph ? "ph" : ""}" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(f)}"><img src="${esc(u)}" alt="" loading="lazy"><span class="ed-shot-tag">${icon(ph ? "user" : "film")}${esc(f.replace(/\.\w+$/, ""))}</span></a>`; }).join("")}</div>`;
-      C.push(card("evidence", "search", "Evidence", d.ev.length, body));
-    }
-    return C.join("");
-  }
 
   // ---- stage track: Posted -> Built -> Recorded -> Sent. Each stage = a check + its time; a stage's clock stops when the
   // next stage happens, and every clock stops at Sent (no ticking clock after Sent).
   const dur = (a, b) => { const m = Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60000)); if (m < 60) return m + " min";
     const h = Math.floor(m / 60), x = m % 60; return h < 24 ? h + " h" + (x ? " " + x + " min" : "") : Math.floor(h / 24) + " d" + (h % 24 ? " " + (h % 24) + " h" : ""); };
   const secs = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " + String(Math.round(s % 60)).padStart(2, "0") + " s";
-  // the proposal on Upwork (Tyler 11-24): its id comes from upwork's send ledger, carried by /api/feed timelines
+  // the owner 12-17: "Posted to applied 14 min 31 s" / "Found to applied 10 min 20 s", one format everywhere; the raw seconds sit on hover
+  const rawSecs = t => { const m = /(?:(\d+) min )?(\d+) s$/.exec(t); return m ? (m[1] ? +m[1] * 60 : 0) + +m[2] : null; };
+  const speedHtml = txt => esc(txt).replace(/(Posted|Found) to applied ((?:\d+ min )?\d+ s)/g, (m, k, t) => `<span data-speed="${k.toLowerCase()}" title="${rawSecs(t)} s">${m}</span>`);
+  // a step note that carries the speeds: the ATS name as a small label, then two short rows ("Posted to applied 2 h 11 min"); anything else stays a plain chip text
+  const longDur = t => { const q = rawSecs(t); if (q == null || q < 3600) return t; const m = Math.round(q / 60), h = Math.floor(m / 60); return h + " h" + (m % 60 ? " " + (m % 60) + " min" : ""); };
+  const speedNote = txt => { const re = /(Posted|Found) to applied ((?:\d+ min )?\d+ s)/g, rows = [...String(txt).matchAll(re)]; if (!rows.length) return null;
+    const ats = String(txt).split(/\s[·\/]\s|\s·/)[0].replace(re, "").trim();
+    return `<span class="ed-speed">${ats && !re.test(ats) && ats.length < 24 ? `<small class="ed-speed-ats">${esc(ats)}</small>` : ""}${rows.map(m => `<span class="ed-speed-row" data-speed="${m[1].toLowerCase()}" title="${rawSecs(m[2])} s">${m[1]} to applied ${esc(longDur(m[2]))}</span>`).join("")}</span>`; };
+  // the proposal on Upwork (the owner 11-24): its id comes from upwork's send ledger, carried by /api/feed timelines
   const propLink = id => id ? `<a class="ed-prop" href="https://www.upwork.com/nx/proposals/${encodeURIComponent(id)}" target="_blank" rel="noopener">Proposal ↗</a>` : "";
+  // THE PAGE'S TIMELINE (fleet#10562): the server's rebuilt steps (r.tlx.steps), one rail, oldest first. A done step has its time, a queued one its due time (hollow), a failed one its
+  // reason (red), a cancelled one is grey. No Recorded, no Queued in Eagle Live: a video never blocks a hunt.
   function track(r) {
-    if (!r.tl && !r.st) return "";
-    const S = E().steps(r), reached = x => x.state === "done" || x.state === "done_no_time";
-    const sent = S[S.length - 1].state === "done", now = new Date().toISOString();
-    return `<ol class="ed-track" data-track data-sent="${sent ? 1 : 0}" aria-label="Timeline">${S.map((x, i) => {
-      const nx = S.slice(i + 1).find(y => y.state === "done"), at = x.at;
-      // clock: this step's time until the next one happened; only the step in progress runs, and nothing runs once Sent
-      const clock = !at ? "" : nx ? dur(at, nx.at) : x.key === "sent" || sent ? "" : dur(at, now);
-      const run = !!at && !nx && !sent && x.key !== "sent";
-      const note = x.key === "recorded" && x.auto_intro ? `<span class="ed-sub gold">Auto intro${x.render_s ? " · " + esc(secs(x.render_s)) + " render" : ""}</span>` : "";
-      const scoreNote = x.key === "posted" && x.text_at ? `<span class="ed-sub">text proposal sent ${esc(exact(x.text_at))}${x.at ? " · +" + esc(dur(x.at, x.text_at)) : ""}</span>` : x.key === "recorded" && x.queued_at ? `<span class="ed-sub">queued in Vizier ${esc(exact(x.queued_at))}</span>` : "";
-      const when = at ? esc(exact(at)) : x.state === "failed" ? esc(x.why || "failed") : x.state === "running" ? "building" : x.state === "unknown" ? "time not given" : "pending";
-      return `<li class="ed-ts ${reached(x) ? "on" : ""} ${x.state === "failed" ? "bad" : ""}" data-stage="${x.key}"><span class="dot">${reached(x) ? icon("check") : x.state === "failed" ? icon("x") : ""}</span>
-        <div><b>${x.label}</b>${note}${scoreNote}${x.key === "sent" ? propLink(x.proposal_id) : ""}<span class="when">${when}</span>
-        ${clock ? `<span class="clk ${run ? "run" : ""}" title="${run ? "running: this step has not ended" : "time in this step"}">${esc(clock)}</span>` : ""}</div></li>`; }).join("")}</ol>`;
+    const S = (r.tlx?.steps || []).filter(x => r.account || !INT_STEP.test(x.key));
+    if (!S.length) return "";
+    const supp = (key) => r.account ? (r.tlx?.supp || []).filter(l => l.after === key).map(l => `<span class="ed-sub ed-supp" data-supp>Video${l.version != null ? " v" + l.version : ""}: ${l.events.map(e => esc(e.what) + " " + esc(exact(e.at))).join(", ")}</span>`).join("") : "";
+    return `<ol class="ed-track" data-track aria-label="Timeline">${supp(null) ? `<li class="ed-ts" data-stage="supp-start"><span class="dot"></span><div>${supp(null)}</div></li>` : ""}${S.map((x, i) => {
+      const on = x.state === "done", prev = S.slice(0, i).reverse().find(y => y.at), clock = on && x.at && prev ? dur(prev.at, x.at) : "";
+      const when = x.at ? esc(exact(x.at)) : x.due_at ? "due " + esc(exact(x.due_at)) : x.state === "failed" ? esc(x.why || "failed") : "pending";
+      const note = x.why || x.note ? `<span class="ed-sub${x.state === "failed" ? " gold" : ""}">${speedNote(x.why || x.note) || speedHtml(x.why || x.note)}</span>` : "";
+      const sub = x.sub?.length ? `<span class="ed-sub">${x.sub.map(g => esc(g.label)).join(" · ")}</span>` : "";
+      return `<li class="ed-ts ${on ? "on" : ""} ${x.state === "failed" ? "bad" : ""} ${x.state}" data-stage="${esc(x.key)}"><span class="dot">${on ? icon("check") : x.state === "failed" ? icon("x") : ""}</span>
+        <div><b>${esc(x.label)}</b>${note}${sub}${supp(x.key)}<span class="when">${when}</span>${clock ? `<span class="clk" title="time since the previous step">+${esc(clock)}</span>` : ""}</div></li>`; }).join("")}</ol>`;
   }
 
   // ONE activity feed (Linear's issue page: everything that happened, oldest first), read from the API row (r.activity): the posting, the build stages with their
   // seconds, the send, what came back.
+  // the owner 12-11: stage (sent, no reply), next step, owner: HubSpot's record header (next activity + owner), from r.next and r.reply (v2Hunt)
+  function nextCard(r) {
+    if (!r.next && !r.reply?.stage) return "";
+    const n = r.next, rp = r.reply || {}, when = n?.due_at ? (Date.parse(n.due_at) < Date.now() ? "overdue since " : "due ") + exact(n.due_at) : "";
+    const body = `<div class="ed-row" data-next-step>${rp.stage ? `<span class="ed-kv">Stage <b style="margin-left:4px">${esc(rp.stage)}</b>${rp.last_sent_at && !rp.replied ? ` <span class="ed-dim">last sent ${esc(exact(rp.last_sent_at))}</span>` : ""}</span>` : ""}
+      ${n ? `<span class="ed-kv">Next step <b style="margin-left:4px">${esc(E().nextWord(n.what))}</b></span>${when ? `<span class="ed-kv"><span class="ed-dim">${esc(when)}</span></span>` : ""}` : ""}</div>`;
+    return card("next", "log", "Next step", n ? 1 : 0, body);
+  }
   function activity(r) {
-    const ev = r.activity || [], tl = r.tl || {};
+    const ev = (r.activity || []).filter(e => r.account || !INT_EV.test(e.what)), tl = r.account ? (r.tl || {}) : {};
     let prev = null;
     const li = ev.map(e => { const g = prev ? dur(prev, e.at) : ""; prev = e.at;
-      return `<li><span class="dot ch">${icon(e.bad ? "x" : "check")}</span><span class="what">${esc(e.what)}${e.note ? ` <span class="ed-dim">${esc(e.note)}</span>` : ""}${e.proposal_id ? propLink(e.proposal_id) : ""}</span>${g ? `<span class="ed-dim" title="time from the previous event">+${esc(g)}</span>` : ""}<span class="ed-sp"></span>${e.seconds != null ? `<span class="ed-dim" title="seconds this step ran">${esc(secs(e.seconds))}</span>` : ""}${sub(esc(exact(e.at)), e.bad ? "warn" : "")}</li>`; }).join("");
-    const stuck = tl.stuck ? `<div class="ed-kv" style="margin-top:10px;color:var(--warn,var(--uto-color-geist-gray-600))" data-stuck="1">Stuck: ${esc(tl.stuck.hours)} h at "${esc(tl.stuck.stage)}", budget ${esc(tl.stuck.budget_h)} h, waiting for "${esc(tl.stuck.waiting_for)}"</div>` : "";
+      return `<li><span class="dot ch">${icon(e.bad ? "x" : "check")}</span><span class="what">${esc(e.what)}${e.note ? ` <span class="ed-dim">${speedHtml(e.note)}</span>` : ""}${e.proposal_id ? propLink(e.proposal_id) : ""}</span>${g ? `<span class="ed-dim" title="time from the previous event">+${esc(g)}</span>` : ""}<span class="ed-sp"></span>${e.seconds != null ? `<span class="ed-dim">${esc(e.seconds)} s</span>` : ""}${sub(esc(exact(e.at)), e.bad ? "warn" : "")}</li>`; }).join("");
+    const stuck = tl.stuck ? `<div class="ed-kv" style="margin-top:10px;color:var(--warn,var(--ds-red-600))" data-stuck="1">Stuck: ${esc(tl.stuck.hours)} h at "${esc(tl.stuck.stage)}", budget ${esc(tl.stuck.budget_h)} h, waiting for "${esc(tl.stuck.waiting_for)}"</div>` : "";
     const total = tl.run?.ready_min != null ? `<div class="ed-kv" style="margin-top:10px">Take ended to ready: <b style="margin-left:4px">${esc(tl.run.ready_min)} min</b></div>` : "";
-    // UTO-7704 (Tyler 12-05): the send / outreach events (email 1, demo link, no video ...) live here, not in the VSL section; the slot is filled by reviewLoad
+    // UTO-7704 (the owner 12-05): the send / outreach events (email 1, demo link, no video ...) live here, not in the VSL section; the slot is filled by reviewLoad
     const c = card("activity", "log", "Activity", ev.length, `<ol class="ed-tl act">${li}</ol>${stuck}${total}<div data-seq-slot></div>`);
     return ev.length ? c : c.replace("<details ", "<details hidden data-seq-only ");
   }
 
   // ---- foldable sections: the VSL that was sent, and its analysis (the per-job VSL view, formerly the vsls site)
-  const OPEN = new Set(["vsl", "data", "analysis", "resume"]);   // Tyler 12-01 card: VSL, Data and Analysis are open when the page opens
+  const OPEN = new Set(["resume"]);   // the owner 12-01 card: VSL, Data and Analysis are open when the page opens
   const fold = (key, ic, title, extra, body) => `<details class="ed-card ed-fold" data-card="${key}" data-in${OPEN.has(key) ? " open" : ""}><summary><span class="ed-ch">${icon(ic)}${esc(title)}</span><span class="ed-sp"></span>${extra || ""}<span class="chev"></span></summary><div class="ed-body">${body}</div></details>`;
   const identBox = r => { const d = r.ident; if (!d) return "";
     const mode = {auto: "auto", recorded: "recorded", claimed: "claimed (recorded)"}[d.mode] || "", m = d.minutes == null ? "n/a" : d.minutes >= 120 ? (d.minutes / 60).toFixed(1) + " h" : d.minutes + " min";
-    return `<div class="ed-row" data-ident style="display:block;margin:0 0 10px;padding:8px 10px;border:1px solid var(--uto-color-geist-gray-300);border-radius:8px;font-size:12.5px;line-height:1.45"><div style="font-weight:600;overflow-wrap:anywhere">${esc(d.title)}</div><div>Job <span class="mono">${esc(d.job_id || "no id")}</span> · ${esc(d.type)}${mode ? " · " + mode : ""}</div><div>Variant <b>${esc(d.variant_id || "not recorded")}</b>${d.variant_name ? " · " + esc(d.variant_name) : ""} · version ${d.version == null ? "?" : esc(d.version)} · post to video ${esc(m)}</div></div>`; };
+    return `<div class="ed-row" data-ident style="display:block;margin:0 0 10px;padding:8px 10px;border:1px solid var(--ds-gray-400);border-radius:8px;font-size:12.5px;line-height:1.45"><div style="font-weight:600;overflow-wrap:anywhere">${esc(d.title)}</div><div>Job <span class="mono">${esc(d.job_id || "no id")}</span> · ${esc(d.type)}${mode ? " · " + mode : ""}</div><div>Variant <b>${esc(d.variant_id || "not recorded")}</b>${d.variant_name ? " · " + esc(d.variant_name) : ""} · version ${d.version == null ? "?" : esc(d.version)} · post to video ${esc(m)}</div></div>`; };
   function vslCards(r) {
     const v = r.tl?.vsl;
     if (!v) {   // ask 5638: opening a hunt always shows its VSL: the row's real phase, never blank
       const L = {waiting: "Intro queued", due: "Intro sending now", not_ready: "Building", ready: "Ready to record", recording: "Recording", queued: "Queued", sent: "Sent", recorded: "Recorded", record: "Ready to record"};
       const done = k => (r.tl?.steps || []).find(x => x.key === k && (x.state === "done" || x.at));
-      const ph = r.vsl ? (L[r.vsl] || r.vsl) : done("recorded") ? "Recorded" : "Reusable VSL ready (none recorded for this hunt yet)";
+      const ph = r.vsl ? (L[r.vsl] || r.vsl) : done("recorded") ? "Recorded" : "Reusable VSL ready (none recorded for this lead yet)";
       return [fold("vsl", "video", "VSL", sub(esc(ph)), `<div class="ed-row"><span class="ed-kv">${esc(ph)}</span></div>`)];
     }
     const C = [];
     if (v.url) C.push(fold("vsl", "video", "VSL", v.sent_at ? sub("sent " + esc(exact(v.sent_at))) : "",
-      identBox(r) + `<video class="ed-take" src="${esc(/^\/api\//.test(v.url) ? EE_API + v.url : v.url)}" controls playsinline preload="none" style="width:100%;max-height:70vh;border-radius:8px;background:var(--uto-color-bg-deep)"></video>
+      identBox(r) + `<video class="ed-take" src="${esc(/^\/api\//.test(v.url) ? EE_API + v.url : v.url)}" controls playsinline preload="none" style="width:100%;max-height:70vh;border-radius:8px;background:var(--ds-background-200)"></video>
        <div data-review-slot="${esc(r.id)}"></div>`));
     const kv = [["Status", r.status], ["Proposal", v.proposal_id], ["Sent", v.sent_at && exact(v.sent_at)], ["Bid", v.bid_usd != null ? "$" + v.bid_usd : null],
       ["Connects", v.connects], ["Video", v.file], ["Kind", v.file ? (v.auto_intro ? "Auto intro" : "Recorded by hand") : null],
@@ -169,25 +128,28 @@
     C.push(fold("analysis", "log", "Analysis", sub(esc(kv.length + " facts")), `<dl class="ed-an">${kv.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join("")}</dl>`));
     return C;
   }
-  // ---- Data (Tyler 12-01 ~23:25 ET): how this hunt's one-shot and VSL were generated, six labelled parts read from the package's generation.json
+  // ---- Data (the owner 12-01 ~23:25 ET): how this lead's one-shot and VSL were generated, six labelled parts read from the package's generation.json
   // (oneshot/upwork/generation_record.py). The same fold as VSL (same width, same header, same 70vh body), lazy-loaded on first open.
   const GEN = [["script", "1 Script", "generator, prompt file, post inputs, resource-kit entries, checks, final text"], ["intro", "2 Intro clip", "the reusable intro and why it matched"],
     ["voice", "3 AI voice", "engine, model build, reference clip, settings, where it ran"], ["mvp", "4 MVP", "builder system, copied app, kits, stack, where it ran"],
-    ["diagram", "5 Architecture diagram", "diagram system, tools, sources, stack, files"], ["table", "6 Sentence to browser movement", "script line, time, browser action"]];
+    ["diagram", "5 Architecture diagram", "route, who wrote the model, tools, kits, stack, files, where to change it"], ["table", "6 Sentence to browser movement", "script line, time, browser action"]];
   const genKey = r => r.job_tag || r.jobid || r.job_id || "";
-  const dataCard = r => genKey(r) ? fold("data", "log", "Data", sub("how the VSL was generated"), `<div class="ed-gen" data-gen-key="${esc(genKey(r))}"><span class="ed-dim">Opens to load the generation record.</span></div>`) : "";
+  const dataCard = r => fold("data", "log", "Data", sub("script and voice: how the VSL was generated"), genKey(r) ? `<div class="ed-gen" data-gen-key="${esc(genKey(r))}"><span class="ed-dim">Opens to load the generation record.</span></div>` : `<div class="ed-gen">${buildFacts({}, r)}</div>`);
   const gv = v => v == null || v === "" ? "none" : v === "unknown" ? "not recorded" : typeof v === "object" ? JSON.stringify(v) : String(v);
   const BIG = {script: ["final_script"], diagram: ["architecture_yaml"], table: ["rows", "markdown"]};
   function genSection(k, d) {
     if (!d) return `<div class="ed-dim">Not recorded.</div>`;
     const big = BIG[k] || [], flat = Object.entries(d).filter(([n, v]) => !big.includes(n) && (v == null || typeof v !== "object")).map(([n, v]) => [n, v]);
-    const nested = Object.fromEntries(Object.entries(d).filter(([n, v]) => !big.includes(n) && v != null && typeof v === "object"));
+    const strList = v => Array.isArray(v) && v.length && v.every(x => typeof x === "string");   // UTO-13070: tools, kits, code files read as a list, not JSON
+    const lists = Object.entries(d).filter(([n, v]) => !big.includes(n) && strList(v));
+    const nested = Object.fromEntries(Object.entries(d).filter(([n, v]) => !big.includes(n) && v != null && typeof v === "object" && !strList(v)));
     const pre = t => `<pre class="ed-genpre">${esc(t)}</pre>`;
     let h = flat.length ? `<dl class="ed-an">${flat.map(([n, v]) => `<dt>${esc(n.replace(/_/g, " "))}</dt><dd class="${v === "unknown" ? "ed-dim" : ""}">${esc(gv(v))}</dd>`).join("")}</dl>` : "";
+    for (const [n, v] of lists) h += `<div class="ed-genlbl">${esc(n.replace(/_/g, " "))}</div><ul style="margin:2px 0 8px 18px;padding:0">${v.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
     if (Object.keys(nested).length) h += `<div class="ed-genlbl">JSON</div>${pre(JSON.stringify(nested, null, 2))}`;
     if (k === "script") for (const [f, t] of Object.entries(d.final_script || {})) h += `<div class="ed-genlbl">${esc(f)}</div>${pre(t ?? "none")}`;
     if (k === "diagram") h += `<div class="ed-genlbl">architecture.yaml</div>${pre(d.architecture_yaml ?? "none")}`;
-    if (k === "table") h += `<div class="ed-gentbl"><table><thead><tr><th>#</th><th>Script line</th><th>Time</th><th>Tab</th><th>Browser action</th></tr></thead><tbody>${(d.rows || []).map(x => `<tr><td>${esc(x.n)}</td><td>${esc(x.line)}</td><td>${esc(x.start_s)}-${esc(x.end_s)} s</td><td>${esc(x.tab)}</td><td>${esc(x.browser_action)}${x.target ? ` <span class="ed-dim">(${esc(x.target)})</span>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+    if (k === "table") h += `<div class="ed-gentbl"><table><thead><tr><th>#</th><th>Script line</th><th>Time</th><th>Tab</th><th>Browser action</th></tr></thead><tbody>${(d.rows || []).map(x => `<tr><td>${esc(x.n)}</td><td>${esc(x.line)}</td><td>${x.start_s == null ? `<span class="ed-dim">not recorded</span>` : `${esc(x.start_s)}-${esc(x.end_s)} s`}</td><td>${esc(x.tab)}</td><td>${x.browser_action ? esc(x.browser_action) : `<span class="ed-dim">not recorded</span>`}${x.target ? ` <span class="ed-dim">(${esc(x.target)})</span>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
     return h;
   }
   function genBody(g) {
@@ -200,14 +162,14 @@
     const get = async n => { const r = await fetch(EE_URL("/api/generation/" + encodeURIComponent(box.dataset.genKey)), {cache: "no-store"}); return r.status >= 500 && n < 3 ? (await new Promise(z => setTimeout(z, 1500)), get(n + 1)) : r; };   // a deploy restart is a 503 for a second: retry
     get(0).then(async res => {
       if (res.status === 404 && CURR?.oneshotJob) { box.innerHTML = buildFacts({}, CURR); return; }   // the job's own stage rows still answer the build facts
-      if (!res.ok) throw new Error(res.status === 404 ? "Not built yet: this hunt has no package." : "Not readable (" + res.status + ").");
+      if (!res.ok) throw new Error(res.status === 404 ? "Not built yet: this lead has no package." : "Not readable (" + res.status + ").");
       box.innerHTML = buildFacts(await res.json(), CURR) ;
     }).catch(x => { box.dataset.done = ""; box.innerHTML = `<span class="ed-dim">${esc(x.message || x)}</span>`; });
   }
   document.addEventListener("toggle", e => { const d = e.target; if (d.matches && d.matches('details[data-card="data"]') && d.open) loadGen(d); }, true);
   let CURR = null;
   const nr = (v, note) => v == null || v === "" || v === "unknown" ? `not recorded${note ? " (" + note + ")" : ""}` : typeof v === "object" ? (v.name || JSON.stringify(v)) : String(v);
-  // Data (Tyler 12-01 card): the build facts first, every one a real value or "not recorded", then the six generation parts
+  // Data (the owner 12-01 card): the build facts first, every one a real value or "not recorded", then the six generation parts
   function buildFacts(g, r) {
     const st = (r?.tl?.run?.stages || []), n = x => x && x.seconds != null;
     // the job's own stage rows (oneshot_stages: host, compute, model, usd, start and end) first; the generation record only fills what a row lacks
@@ -219,47 +181,148 @@
       ["Voice render time", last("render:voice").seconds != null ? secs(last("render:voice").seconds) : g.voice?.voice_stage_s != null ? secs(g.voice.voice_stage_s) : "not recorded"],
       ["MVP built", last("app").at ? exact(last("app").at) : g.mvp?.built_at ? exact(g.mvp.built_at) : "not recorded"], ["Diagram built", last("diagram").at ? exact(last("diagram").at) : g.diagram?.built_at ? exact(g.diagram.built_at) : "not recorded"],
       ["Cost", usd ? "$" + usd.toFixed(3) : nr(g.cost ?? g.cost_usd)],
-      ...st.map(x => ["Stage: " + (x.stage || "?"), (x.at ? exact(x.at) : "time not recorded") + (n(x) ? " · " + secs(x.seconds) : "") + (x.host || x.compute ? " · " + [x.host, x.compute].filter(Boolean).join(" / ") : "") + (x.ok === false ? " · failed" + (x.reason ? ": " + x.reason : "") : "")])];
-    return `<div class="ed-genlbl">Build facts</div><dl class="ed-an">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="${/^not recorded/.test(v) ? "ed-dim" : ""}">${esc(v)}</dd>`).join("")}</dl>` + (g.slug ? genBody(g) : `<div class="ed-dim">No generation record for this hunt yet.</div>`);
+      ...st.map(x => ["Stage: " + (x.stage || "?"), (x.at ? exact(x.at) : "time not recorded") + (n(x) ? " · " + secs(x.seconds) : "") + (x.host || x.compute ? " · " + [x.host, x.compute].filter(Boolean).join(" / ") : "") + (x.ok === false ? " · failed" + (x.reason ? ": " + EE.plain(x.reason) : "") : "")])];
+    return `<div class="ed-genlbl">Build facts</div><dl class="ed-an">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="${/^not recorded/.test(v) ? "ed-dim" : ""}">${esc(v)}</dd>`).join("")}</dl>` + (g.slug ? genBody(g) : `<div class="ed-dim">No generation record for this lead yet.</div>`);
   }
 
-  // ---- RESTORED (Tyler card 12-01 ~17:10 ET: "bring it back"): the full timeline, the VSL build panel, the numbers row, Script, Recordings, Sends, Replies, Contact, Sources, Dates, Links
+  // ---- RESTORED (the owner card 12-01 ~17:10 ET: "bring it back"): the full timeline, the VSL build panel, the numbers row, Script, Recordings, Sends, Replies, Contact, Sources, Dates, Links
   // and Jobs (replaces Agents: "Agents is legacy now, it's moreso jobs"). Every value is the row's real data or says it is not recorded.
   const NR = `<span class="ed-dim">not recorded</span>`;
   const dl = pairs => `<dl class="ed-an">${pairs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v == null || v === "" ? NR : v}</dd>`).join("")}</dl>`;
   const when = at => at ? esc(exact(at)) : "";
-  function fullTimeline(r) {
-    const A = r.activity || [], f = re => A.find(e => re.test(e.what)), sec = re => { const e = f(re); return e && e.seconds != null ? secs(e.seconds) : ""; };
-    const rec = (r.timeline || []).find(x => x.key === "recorded") || {}, bt = (r.timeline || []).find(x => x.key === "built") || {};
-    const S = [["Found", r.found || f(/Detected/)?.at, ""], ["Scored", f(/^Targeted$/)?.at, sec(/^Targeted$/)], ["Built", bt.at || r.st?.ready_at || f(/^(Built|Ready)$/)?.at, sec(/^(App built|Built)$/)],
-      ["Script written", f(/Script written/)?.at, sec(/Script written/)], ["Queued in Vizier", f(/Queued in Vizier/)?.at || rec.queued_at, ""],
-      ["Recorded", rec.at || f(/Video recorded/)?.at, rec.render_s != null ? secs(rec.render_s) + " render" : ""], ["Sent", r.st?.sent_at || f(/Proposal sent$/)?.at, ""], ["Replied", f(/^Reply|replied/i)?.at, ""]];
-    let prev = null;
-    // UTO-11775: the steps run in the order they happen (queued in Vizier before recorded); the gap is to the latest earlier step, never a "+0 min" from an out-of-order one
-    const li = S.map(([label, at, own]) => { const d = at && prev && Date.parse(at) >= Date.parse(prev) ? dur(prev, at) : ""; if (at && (!prev || Date.parse(at) > Date.parse(prev))) prev = at;
-      return `<li class="ed-ts ${at ? "on" : ""}" data-stage="${esc(label)}"><span class="dot">${at ? icon("check") : ""}</span><div><b>${esc(label)}</b><span class="when">${at ? esc(exact(at)) : "pending"}</span>${d ? `<span class="clk" title="time since the previous step">+${esc(d)}</span>` : ""}${own ? `<span class="ed-sub">${esc(own)}</span>` : ""}</div></li>`; }).join("");
-    return card("fulltimeline", "log", "Timeline", S.filter(x => x[1]).length + "/" + S.length, `<ol class="ed-track" data-fulltimeline>${li}</ol>`);
-  }
   function buildPanel(r) {
     const run = r.tl?.run, st = run?.stages || [];
-    const body = st.length ? `<ol class="ed-tl act">${st.map(g => `<li><span class="dot ch">${icon(g.ok === false ? "x" : "check")}</span><span class="what">${esc(g.stage)}${g.reason ? ` <span class="ed-dim">${esc(g.reason)}</span>` : ""}</span>${g.seconds != null ? `<span class="ed-dim">${esc(secs(g.seconds))}</span>` : ""}<span class="ed-dim">${g.at ? esc(exact(g.at)) : ""}</span></li>`).join("")}</ol>${run.ready_min != null ? `<div class="ed-kv" style="margin-top:10px">Take ended to ready: <b>${esc(run.ready_min)} min</b></div>` : ""}`
-      : `<div class="ed-dim">No build stages are recorded for this hunt yet.</div>`;
+    const body = st.length ? `<ol class="ed-tl act">${st.map(g => `<li><span class="dot ch">${icon(g.ok === false ? "x" : "check")}</span><span class="what">${esc(g.stage)}${g.reason ? ` <span class="ed-dim">${esc(EE.plain(g.reason))}</span>` : ""}</span>${g.seconds != null ? `<span class="ed-dim">${esc(secs(g.seconds))}</span>` : ""}<span class="ed-dim">${g.at ? esc(exact(g.at)) : ""}</span></li>`).join("")}</ol>${run.ready_min != null ? `<div class="ed-kv" style="margin-top:10px">Take ended to ready: <b>${esc(run.ready_min)} min</b></div>` : ""}`
+      : `<div class="ed-dim">No build stages are recorded for this lead yet.</div>`;
     return card("vslbuild", "video", "VSL build", st.length || null, body);
   }
-  // Versions (Tyler 12-01 "per version"): one line per version with its catalogue variant, when it rendered, and Tyler's note
+  // Versions (the owner 12-01 "per version"): one line per version with its catalogue variant, when it rendered, and the owner's note
   function versionsCard(r) {
-    // UTO-7704 (Tyler 12-05): ONE Auto version per hunt, the gold orb plus the exact script he will say (no AI voice, nothing rendered). Older rendered versions stay listed under it.
-    const o = r.oneshotJob || {}, A = o.auto, V = (o.versions || []).filter(v => !A || (v.voice !== "ai" && !/^AUTO-/.test(v.variant_id || "")));   // Tyler 12-05 "No AI version": with the Auto stamp, the old AI renders are not listed
+    // UTO-7704 (the owner 12-05): ONE Auto version per hunt, the gold orb plus the exact script he will say (no AI voice, nothing rendered). Older rendered versions stay listed under it.
+    const o = r.oneshotJob || {}, A = o.auto, V = (o.versions || []).filter(v => !A || (v.voice !== "ai" && !/^AUTO-/.test(v.variant_id || "")));   // the owner 12-05 "No AI version": with the Auto stamp, the old AI renders are not listed
     if (!A && !V.length) return "";
-    const auto = A ? `<div class="ed-auto" data-auto-version style="display:flex;gap:14px;align-items:flex-start;padding:4px 0 10px"><span class="ed-orb" aria-hidden="true" style="flex:none;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--uto-color-accent),var(--uto-color-accent) 55%,var(--uto-color-geist-gray-500));box-shadow:var(--glow)"></span><div style="min-width:0;flex:1"><div><b>${esc(A.label || "Auto")}</b> <span class="ed-dim">gold orb · the exact script you say</span>${A.at ? ` <span class="ed-dim">${esc(exact(A.at))}</span>` : ""}</div><pre class="ed-genpre" data-auto-script style="white-space:pre-wrap;margin:8px 0 0">${esc(A.script)}</pre></div></div>` : "";
-    const old = V.length ? `<ol class="ed-tl act">${V.map(v => `<li${o.default_version === v.n ? ' data-default-version' : ''}><span class="dot ch">${icon("video")}</span><span class="what"><b>v${esc(v.n)}</b>${o.default_version === v.n ? ' <span class="sub" title="Opens on this one: the recorded VSL, else the AI circle look">default</span>' : ''} ${v.variant_id ? `<span class="mono">${esc(v.variant_id)}</span>` : `<span class="ed-dim">variant not recorded</span>`}${v.variant_name ? ` <span class="ed-dim">${esc(v.variant_name)}</span>` : ""}${v.variant_version ? ` <span class="ed-dim">variant v${esc(v.variant_version)}</span>` : ""}${v.note ? `<br><span class="ed-sub">Tyler's note${v.note_by && v.note_by !== "tyler" ? " (" + esc(v.note_by) + ")" : ""}: ${esc(v.note)}</span>` : ""}${v.video ? `<br><button type="button" class="pill vs-go" data-ver-send="${esc(v.n)}" hidden>Send this version</button>` : ""}${v.video ? `<br><video class="ed-take" data-version-video src="${esc(EE_API + v.video)}" controls playsinline preload="none" style="width:100%;max-height:60vh;margin-top:6px;border-radius:8px;background:var(--uto-color-bg-deep)"></video>` : ""}</span><span class="ed-dim">${v.rendered_at ? esc(exact(v.rendered_at)) : ""}</span></li>`).join("")}</ol>` : "";
+    const auto = A ? `<div class="ed-auto" data-auto-version style="display:flex;gap:14px;align-items:flex-start;padding:4px 0 10px"><span class="ed-orb" aria-hidden="true" style="flex:none;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--uto-color-accent-text),var(--uto-color-accent) 55%,var(--ds-gray-500));box-shadow:0 0 0 1px var(--ds-gray-alpha-500)"></span><div style="min-width:0;flex:1"><div><b>${esc(A.label || "Auto")}</b> <span class="ed-dim">gold orb · the exact script you say</span>${A.at ? ` <span class="ed-dim">${esc(exact(A.at))}</span>` : ""}</div><pre class="ed-genpre" data-auto-script style="white-space:pre-wrap;margin:8px 0 0">${esc(A.script)}</pre></div></div>` : "";
+    const old = V.length ? `<ol class="ed-tl act">${V.map(v => `<li${o.default_version === v.n ? ' data-default-version' : ''}><span class="dot ch">${icon("video")}</span><span class="what"><b>v${esc(v.n)}</b>${o.default_version === v.n ? ' <span class="sub" title="Opens on this one: the recorded VSL, else the AI circle look">default</span>' : ''} ${v.variant_id ? `<span class="mono">${esc(v.variant_id)}</span>` : `<span class="ed-dim">variant not recorded</span>`}${v.variant_name ? ` <span class="ed-dim">${esc(v.variant_name)}</span>` : ""}${v.variant_version ? ` <span class="ed-dim">variant v${esc(v.variant_version)}</span>` : ""}${v.note ? `<br><span class="ed-sub">the owner's note${v.note_by && v.note_by !== "owner" ? " (" + esc(v.note_by) + ")" : ""}: ${esc(v.note)}</span>` : ""}${v.video ? `<br><button type="button" class="pill vs-go" data-ver-send="${esc(v.n)}" hidden>Send this version</button>` : ""}${v.video ? `<br><video class="ed-take" data-version-video src="${esc(EE_API + v.video)}" controls playsinline preload="none" style="width:100%;max-height:60vh;margin-top:6px;border-radius:8px;background:var(--ds-background-200)"></video>` : ""}</span><span class="ed-dim">${v.rendered_at ? esc(exact(v.rendered_at)) : ""}</span></li>`).join("")}</ol>` : "";
     return card("versions", "video", "Auto versions", (A ? 1 : 0) + V.length, auto + old);
+  }
+  // Ask 10776 (multi-threading): every person the fleet reaches at the company, each with their own timeline (Email 1 / 2 / 3, LinkedIn connect, paused on a reply)
+  const STEP_LABEL = {email_1: "Utopia email step 1", email_2: "Utopia email step 2", email_3: "Utopia email step 3", linkedin_connect: "LinkedIn connect", paused: "Paused"};
+  const SLOT_LABEL = {hiring_manager: "Hiring manager", eng_leader: "Engineering leader", product: "Product / operations", exec: "Executive", founder: "Founder", recruiter: "Recruiter", engineer: "Engineer"};
+  function peopleCard(r) {
+    const P = r.people || [];
+    if (!P.length) return "";
+    const touched = P.filter(p => (p.timeline || []).some(t => t.kind !== "paused")).length;
+    const body = `<ol class="ed-tl act" data-people>${P.map(p => `<li><span class="dot ch">${icon(p.email ? "mail" : "user")}</span><span class="what"><b>${esc(p.name)}</b> <span class="ed-dim">${esc([p.role, SLOT_LABEL[p.slot]].filter(Boolean).join(" · "))}</span>`
+      + `${p.email ? `<br><span class="mono">${esc(p.email)}</span>` : ""}${p.linkedin ? ` ${ext(p.linkedin, "LinkedIn")}` : ""}`
+      + `<br>${(p.timeline || []).length ? p.timeline.map(t => `<span class="ed-kv">${esc(STEP_LABEL[t.kind] || t.kind)}${t.state && t.state !== "sent" ? " · " + esc(t.state) : ""}${t.at ? " " + time(t.at) : ""}</span>`).join(" ") : '<span class="ed-dim">Not reached yet</span>'}`
+      + `${p.why && p.state !== "paused" ? `<br><span class="ed-dim">${esc(p.why)}</span>` : ""}</span></li>`).join("")}</ol>`;
+    return card("people", "user", "People at " + (r.client || r.target || "the company"), touched + " of " + P.length + " reached", body);
+  }
+  // 12-13 SalesBlaster in Eagle Eye (server/src/salesblaster.ts): a campaign row shows the campaign; a company lead shows each person's email steps with the
+  // SalesBlaster mailbox domain they left from, and any SalesBlaster inbox reply naming the company. A figure SalesBlaster does not report says why, never 0.
+  const SB_STEP = {email_1: "Sales Blaster email step 1", email_2: "Sales Blaster email step 2", email_3: "Sales Blaster email step 3"};
+  function salesblasterCard(r) {
+    const S = r.salesblaster;
+    if (!S) return "";
+    const kv = (k, v) => `<span class="ed-kv">${esc(k)} <b>${esc(v)}</b></span>`;
+    const fig = (k, v, why) => v == null ? `<span class="ed-kv">${esc(k)} <span class="ed-dim">not reported${why ? " (" + esc(why) + ")" : ""}</span></span>` : kv(k, v);
+    const parts = [];
+    if (S.enrolled) parts.push(`<div class="ed-row" data-sb-enrolled>${esc(S.enrolled.line)}</div>`);
+    const CS = S.campaigns || [];
+    if (CS.length) {
+      parts.push(`<div class="ed-row" data-sb-dashboard>${kv("Campaigns", CS.length)} ${kv("Running", S.running ?? 0)} ${kv("Last send", S.last_send || "never")}${S.as_of ? " " + kv("Read", exact(S.as_of)) : ""}</div>`);
+      parts.push(`<ol class="ed-tl act" data-sb-campaigns>${CS.map(c => `<li><span class="dot ch">${icon("mail")}</span><span class="what"><b>${esc(c.label || c.name)}</b> <span class="ed-dim">${esc(c.name || "")}</span><br>`
+        + `${kv("Status", c.status || "?")} ${c.contacts != null ? kv("Contacts", Number(c.contacts).toLocaleString()) : ""} ${c.senders != null ? kv("Senders", c.senders) : ""} ${kv("Sequence", c.steps ? c.steps + " steps" : "no steps yet")}${c.platform ? " " + kv("Runs in", c.platform) : ""}<br>`
+        + `${fig("Sent", c.sent, c.sent_why)} ${fig("Opens", c.opens, c.opens_why)} ${fig("Replies", c.replies, c.replies_why)}</span></li>`).join("")}</ol>`);
+      const L = S.limits;
+      if (L) parts.push(`<div class="ed-row" data-sb-limits>${kv("Tenants", (L.active ?? "?") + " of " + (L.tenants ?? "?") + " active")} ${kv("Senders warming", (L.senders_warming ?? "?") + " of " + (L.senders ?? "?"))} ${kv("Mailboxes", (L.mailboxes_connected ?? "?") + " of " + (L.mailboxes ?? "?"))}</div>`);
+      parts.push(`<div class="ed-row">${kv("Bookings", (S.bookings || []).length)}</div>`);
+    }
+    if ((S.sends || []).length) parts.push(`<ol class="ed-tl act" data-sb-sends>${S.sends.map(x => `<li><span class="dot ch">${icon("mail")}</span><span class="what"><b>${esc(x.name || "Person")}</b> ${esc(SB_STEP[x.step] || x.step)} ${x.domain ? `<span class="ed-dim">from ${esc(x.domain)}${x.salesblaster ? " · SalesBlaster mailbox" : ""}</span>` : ""}</span>${x.at ? time(x.at) : ""}</li>`).join("")}</ol>`);
+    if ((S.replies || []).length) parts.push(`<ol class="ed-tl act" data-sb-replies>${S.replies.map(x => `<li><span class="dot ch">${icon("mail")}</span><span class="what"><b>${esc(x.sender)}</b> replied <span class="ed-dim">${esc(x.subject)}</span><br>${esc(x.text)}</span>${x.at ? time(x.at) : ""}</li>`).join("")}</ol>`);
+    if (!parts.length) return "";
+    const n = (S.sends || []).length + (S.replies || []).length;
+    return card("salesblaster", "mail", "SalesBlaster", S.enrolled ? "step " + S.enrolled.step + " of " + S.enrolled.of : CS.length ? CS.length + " campaigns" : n + (n === 1 ? " event" : " events"), parts.join(""));
+  }
+  // ADR 0029 item 1: which resume file went out on this lead and when (the founder lane writes it)
+  function resumeSentCard(r) {
+    const R = r.resumeSent;
+    return card("resumesent", "log", "Resume sent", R ? 1 : 0, R ? dl([["File", `<span class="mono">${esc(R.file)}</span>`], ["Sent", when(R.sent_at)], ["Recorded by", esc(R.by || "")]]) : `<div class="ed-dim">No resume recorded for this lead yet.</div>`);
+  }
+  // Variants as a grid (one tile per version: variant, render time, note, player) beside the list
+  function variantsGrid(r) {
+    const V = r.oneshotJob?.versions || [];
+    if (!V.length) return "";
+    return card("variants", "video", "Variants", V.length, `<div class="ed-vgrid" data-variants>${V.map(v => `<div class="ed-vtile"><b>v${esc(v.n)}</b> ${v.variant_id ? `<span class="mono">${esc(v.variant_id)}</span>` : `<span class="ed-dim">variant not recorded</span>`}${v.variant_name ? `<span class="ed-dim">${esc(v.variant_name)}</span>` : ""}${v.at ? `<span class="ed-dim">${esc(exact(v.at))}</span>` : ""}${v.video ? `<video class="ed-take" src="${esc(EE_API + v.video)}" controls playsinline preload="none"></video>` : ""}</div>`).join("")}</div>`);
+  }
+  // tabs over the cards: Overview | Application | Campaigns | Company (a card's data-card key decides its tab; the owner 12-17, Feature #16384). An Upwork lead keeps its own word, Proposal, for the Campaigns tab.
+  const TABS = [["overview", "Overview", null], ["application", "Application", /^(application|resume|resumesent|letter)$/], ["campaigns", "Campaigns", /^(campaigns|campaignplan|people|salesblaster|sends|replies)$/], ["company", "Company", /^(company|contact|sources|signal|why)$/]];
+  const tabLabel = (t, r) => t[0] === "campaigns" && r && r.type === "upwork" ? "Proposal" : t[1];
+  const tabOf = k => (TABS.find(t => t[2] && t[2].test(k)) || TABS[0])[0];
+  const touchesOf = r => (r.campaigns || []).reduce((s, c) => s + (c.touches || 0), 0);
+  const hashTab = id => { const m = location.hash.match(/^#\w+\/([\w-]+)\/([\w-]+)/); return m && m[1] === String(id) && TABS.some(t => t[0] === m[2]) ? m[2] : "overview"; };
+  const tabBar = (r, cur) => `<nav class="ed-tabs" role="tablist" aria-label="Lead sections" data-tabs>${TABS.map(t => { const n = t[0] === "campaigns" ? touchesOf(r) : 0; return `<button type="button" role="tab" class="ed-tab${t[0] === cur ? " on" : ""}" aria-selected="${t[0] === cur}" tabindex="${t[0] === cur ? 0 : -1}" data-tab="${t[0]}">${esc(tabLabel(t, r))}${n > 0 ? ` <span class="ed-tabn" data-tab-count>${n}</span>` : ""}</button>`; }).join("")}</nav>`;
+  // UTO-13097: only a top-level card picks its tab; a card nested in a fold (the Video section) goes with the fold, else it is hidden on every tab
+  const tagTabs = cards => cards.map(html => html.replace(/(<(?:section|details)\b[^>]*?)(data-card="([^"]+)")/, (m, a, b, k) => `${a}data-tabc="${tabOf(k)}" ${b}`)).join("");
+  function showTab(pg, name, push) {
+    const t = pg.querySelector(`.ed-tab[data-tab="${name}"]`); if (!t) return;
+    pg.querySelectorAll(".ed-tab").forEach(b => { const on = b === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    pg.querySelectorAll("[data-tabc]").forEach(c => { c.hidden = c.dataset.tabc !== name; });
+    if (push) { const m = location.hash.match(/^(#\w+\/[\w-]+)/); if (m) { const h = m[1] + (name === "overview" ? "" : "/" + name); if (h !== location.hash) history.replaceState(history.state, "", h); } }   // the tab rides in the URL hash (#leads/<id>/campaigns); replace, so Back still closes the page
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest(".ed-tab[data-tab]"); if (!t) return;
+    const pg = t.closest(".ed"); if (pg) showTab(pg, t.dataset.tab, true);
+  });
+  // arrow keys move between tabs while a tab has focus (the page-level Left/Right still walk the feed from anywhere else)
+  document.addEventListener("keydown", e => {
+    const t = e.target.closest && e.target.closest(".ed-tab"); if (!t || !/^Arrow(Left|Right)$|^(Home|End)$/.test(e.key)) return;
+    const all = [...t.parentElement.querySelectorAll(".ed-tab")], i = all.indexOf(t);
+    const n = all[e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + all.length) % all.length];
+    e.preventDefault(); e.stopImmediatePropagation(); showTab(t.closest(".ed"), n.dataset.tab, true); n.focus();
+  }, true);
+  addEventListener("hashchange", () => { const pg = document.querySelector("#page .ed"); if (!pg || pg.closest("[hidden]")) return; const m = location.hash.match(/^#\w+\/([\w-]+)/); if (m) showTab(pg, hashTab(m[1]), false); });
+  // Application tab (the owner 12-17): what the lead's application record holds (GET /api/v2/leads/:id -> application), only real fields; the resume PDF and the cover letter sit beside it
+  function applicationCard(r) {
+    if (r.type === "upwork") return "";
+    const A = r.application;
+    if (A === undefined) return card("application", "send", "Application", null, `<div class="ed-dim ed-skel">Reading the application…</div>`);
+    if (!A) return card("application", "send", "Application", 0, `<div class="ed-dim">No application is recorded for this lead.</div>`);
+    const sec = (a, b) => a && b && Date.parse(a) <= Date.parse(b) ? (Date.parse(b) - Date.parse(a)) / 1000 : null;
+    const speed = (k, a) => { const v = sec(a, A.submitted_at); return v == null ? null : `<span data-speed="${k}" title="${Math.round(v)} s">${esc(secs(v))}</span>`; };
+    const RS = A.resume || r.outcome?.resume || null, pdf = RS?.pdf || null, variant = RS?.variant || A.resume_variant || null;
+    const resumeRow = pdf || variant ? `${pdf ? `<a class="ed-link" data-app-resume href="${esc(pdf)}" target="_blank" rel="noopener">${icon("link")}Open resume PDF</a>` : ""}${variant ? ` <span class="ed-dim" data-app-variant>${esc(variant)}</span>` : ""}` : null;
+    const ans = A.answers || [];
+    const body = dl([["State", esc([A.state, A.confirm_state].filter(Boolean).join(" · ") || "")], ["Applied", when(A.submitted_at)], ["Found", when(r.found)], ["Posted to applied", speed("posted", r.ts)], ["Found to applied", speed("found", r.found)], ["Resume", resumeRow]])
+      + (resumeRow ? "" : `<div class="ed-dim" data-app-noresume>Resume: not recorded. No resume file is recorded for this application.</div>`)
+      + (ans.length ? `<div class="hs-ans-all" data-app-answers>${ans.map(([q, a]) => `<div class="hs-qa"><span class="ed-dim">${esc(q)}</span><div>${esc(a)}</div></div>`).join("")}</div>` : `<div class="ed-dim" data-app-noanswers>No answers recorded for this application.</div>`);
+    return card("application", "send", "Application", ans.length || null, body);
+  }
+  function campaignPlanCard(r) {
+    const P = r.campaignPlan; if (!P) return "";
+    return card("campaignplan", "send", "Campaign plan", null, dl([["People planned", esc(P.people)], ["Touches planned", esc(P.planned)], ["Minimum", esc(P.min)], ["Short of minimum", esc(P.short)], ["Configured", esc(P.configured)], ["Sent today", P.today ? esc(`${P.today.email ?? 0} email, ${P.today.linkedin ?? 0} LinkedIn`) : null]]));
+  }
+  function companyCard(r) {
+    const CP = r.companyProfile; if (!CP || typeof CP !== "object") return "";
+    const val = v => Array.isArray(v) ? v.map(x => typeof x === "object" ? JSON.stringify(x) : String(x)).join(", ") : typeof v === "object" ? JSON.stringify(v) : String(v);
+    const rows = Object.entries(CP).filter(([, v]) => v != null && v !== "" && !(Array.isArray(v) && !v.length)).map(([k, v]) => [k.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()), esc(val(v))]);
+    return rows.length ? card("company", "client", "Company profile", null, dl(rows)) : "";
   }
   function numbersRow(r) {
     const A = r.activity || [], sent = A.filter(e => /sent/i.test(e.what) && !/queued/i.test(e.what)).length, v = r.tl?.vsl;
     const fit = (r.nums || []).find(n => n[0] === "fit")?.[1];
-    const N = [fit != null && ["fit", fit], ["takes", v?.url ? 1 : 0], v?.length_s != null && ["length", secs(v.length_s)], ["sends", sent], ["replies", r.replyCount ?? A.filter(e => /^Reply/.test(e.what)).length ?? 0]].filter(Boolean);
+    const N = [fit != null && ["fit", fit], !r.account ? null : ["takes", v?.url ? 1 : 0], !r.account || v?.length_s == null ? null : ["length", secs(v.length_s)], !r.account ? null : ["sends", sent], ["replies", r.replyCount ?? A.filter(e => /^Reply/.test(e.what)).length ?? 0]].filter(Boolean);
     return `<div class="ed-row" data-numbers style="margin:10px 0">${N.map(([k, x]) => num(k, x)).join("")}${(r.nums || []).filter(n => n[0] !== "fit").map(([k, x]) => num(k, x)).join("")}</div>`;
+  }
+  // fleet-rnef (UTO-17014): "Video sessions" on every lead and account page: the script written when the session started, the take recorded in it, its render and the send. Only fields the row already carries; none recorded reads as an honest empty state.
+  function videoSessions(r) {
+    const A = r.activity || [], v = r.tl?.vsl, rec = (r.timeline || []).find(x => x.key === "recorded") || {};
+    const sw = A.find(e => /Script written/.test(e.what)), sent = A.find(e => /sent/i.test(e.what) && /video|vsl/i.test(e.what)) || A.find(e => /sent/i.test(e.what) && !/queued/i.test(e.what));
+    const script = r.founder?.script ? `<a class="ed-link" href="${esc(r.founder.script)}" target="_blank" rel="noopener">${icon("link")}Open the script</a>` : "";
+    if (!sw && !rec.at && !v?.url && !script) return card("vsessions", "video", "Video sessions", 0, `<div class="ed-dim" data-vsessions-empty>No video session yet. The script is written when a session starts.</div>`);
+    return card("vsessions", "video", "Video sessions", 1, `<div data-vsession>` + dl([["Script (at session start)", sw ? when(sw.at) + (script ? " · " + script : "") : script],
+      ["Take recorded", when(rec.at)], ["Take", v?.url ? esc((v.auto_intro ? "Auto intro" : "Recorded by hand") + (v.length_s != null ? " · " + secs(v.length_s) : "")) : ""],
+      ["Rendered", when(v?.rendered_at)], ["Sent", sent ? when(sent.at) : ""]]) + (v?.url ? `<video class="ed-take" src="${esc(/^\/api\//.test(v.url) ? EE_API + v.url : v.url)}" controls playsinline preload="none" style="width:100%;max-height:60vh;margin-top:8px;border-radius:8px;background:var(--ds-background-200)"></video>` : "") + `</div>`);
   }
   function restoredCards(r) {
     const A = r.activity || [], v = r.tl?.vsl, L = r.raw || {}, T = r.tracker;
@@ -268,36 +331,54 @@
     C.push(card("script", "log", "Script", null, r.founder?.script ? `<a class="ed-link" href="${esc(r.founder.script)}" target="_blank" rel="noopener">${icon("link")}Open the script</a>` + dl([["Script written", when(A.find(e => /Script written/.test(e.what))?.at)], ["Final text", "in Data, 1 Script"]])
       : dl([["Script written", when(A.find(e => /Script written/.test(e.what))?.at)], ["Final text", "in Data, 1 Script"]])));
     C.push(card("recordings", "video", "Recordings", v?.url ? 1 : 0, v?.url ? dl([["Video", esc(v.file || String(v.url).split("/").pop())], ["Kind", v.auto_intro ? "Auto intro" : "Recorded by hand"], ["Length", v.length_s != null ? esc(secs(v.length_s)) : ""], ["Size", v.size_mb ? esc(v.size_mb + " MB") : ""], ["Recorded", when(rec.at)], ["Rendered", when(v.rendered_at)], ["Render time", v.render_s != null ? esc(secs(v.render_s)) : ""]]) : `<div class="ed-dim">No recording yet.</div>`));
-    C.push(card("sends", "send", "Sends, as recorded for this hunt", sentS.length, sentS.length ? `<ol class="ed-tl act">${sentS.map(e => `<li><span class="dot ch">${icon("check")}</span><span class="what">${esc(e.what)}${e.proposal_id ? propLink(e.proposal_id) : ""}</span><span class="ed-dim">${esc(exact(e.at))}</span></li>`).join("")}</ol>` : `<div class="ed-dim">Nothing sent yet.</div>`));
+    C.push(card("sends", "send", "Sends, as recorded for this lead", sentS.length, sentS.length ? `<ol class="ed-tl act">${sentS.map(e => `<li><span class="dot ch">${icon("check")}</span><span class="what">${esc(e.what)}${e.proposal_id ? propLink(e.proposal_id) : ""}</span><span class="ed-dim">${esc(exact(e.at))}</span></li>`).join("")}</ol>` : `<div class="ed-dim">Nothing sent yet.</div>`));
     C.push(card("replies", "mail", "Replies", reps.length, reps.length ? `<ol class="ed-tl act">${reps.map(e => `<li><span class="dot ch">${icon("check")}</span><span class="what">${esc(e.what)}</span><span class="ed-dim">${esc(exact(e.at))}</span></li>`).join("")}</ol>` : `<div class="ed-dim">No reply yet${T?.latest ? " · latest event: " + esc(T.latest.kind) + " " + esc(exact(T.latest.at)) : ""}.</div>`));
     C.push(card("contact", "client", "Contact", null, dl([["Client", esc(r.client || "")], ["Location", esc(r.location || "")], ...(r.nums || []).filter(n => ["client spent", "rating", "budget", "bid", "connects", "proposals"].includes(n[0])).map(n => [n[0], esc(n[1])]), ["Job id", esc(r.jobid || r.job_tag || "")]])));
-    C.push(card("sources", "net", "Sources", null, dl([["Source", esc(r.source || "")], ["Detected by", esc(L.poller || "")], ["Posted time basis", esc(L.posted_basis || "")], ["Backfilled", L.backfill ? "yes" : "no"], ["Build started", when(L.build_started)], ["Post", r.url ? ext(r.url) : ""]])));
-    C.push(card("dates", "log", "Dates", null, dl([["Posted", when(r.ts)], ["Found", when(r.found)], ["Built", when((r.timeline || []).find(x => x.key === "built")?.at)], ["Recorded", when(rec.at)], ["Sent", when(r.st?.sent_at)]])));
-    C.push(card("links", "link", "Links", null, `<div class="ed-row">${[r.url && ext(r.url, "Job post"), r.oss?.url && ext(r.oss.url, "Demo"), v?.url && ext(/^\/api\//.test(v.url) ? EE_API + v.url : v.url, "Video file"), v?.proposal_id && propLink(v.proposal_id), r.founder?.script && ext(r.founder.script, "Script")].filter(Boolean).join("") || '<span class="ed-dim">No links recorded.</span>'}</div>`));
-    // Jobs (replaces Agents): every fleet job or run that touched this hunt: what, when, status, duration, where it ran
+    C.push(card("sources", "net", "Sources", null, dl([["Source", esc(r.source || "")], ["Detected by", esc(L.poller || "")], ["Posted time basis", esc(L.posted_basis || "")], ["Backfilled", L.backfill ? "yes" : "no"], ["Build started", when(L.build_started)]])));
+    C.push(card("dates", "log", "Dates", null, dl([["Posted", when(r.ts)], ["Lead added", when(r.found)], ["Built", when((r.timeline || []).find(x => x.key === "built")?.at)], ["Recorded", when(rec.at)], ["Sent", when(r.st?.sent_at)]])));
+    if (r.account) C.push(card("links", "link", "Links", null, `<div class="ed-row">${[r.url && ext(r.url, "Job post"), r.oss?.url && ext(r.oss.url, "Demo"), v?.url && ext(/^\/api\//.test(v.url) ? EE_API + v.url : v.url, "Video file"), v?.proposal_id && propLink(v.proposal_id), r.founder?.script && ext(r.founder.script, "Script")].filter(Boolean).join("") || '<span class="ed-dim">No links recorded.</span>'}</div>`));
+    // Jobs (replaces Agents): every fleet job or run that touched this lead: what, when, status, duration, where it ran
     const runs = (r.tl?.run?.stages || []).map(g => [g.stage, g.at, g.ok === false ? "failed" : "done", g.seconds != null ? secs(g.seconds) : "", [g.host || g.seat || g.ran_on, g.compute, g.model && !/^none/.test(g.model) ? g.model : "", g.usd != null ? "$" + g.usd.toFixed(3) : ""].filter(Boolean).join(" · ")]);
-    C.push(card("jobs", "cmd", "Jobs", runs.length || null, runs.length ? `<div class="ed-gentbl"><table><thead><tr><th>What</th><th>When</th><th>Status</th><th>Duration</th><th>Host / compute / model / cost</th></tr></thead><tbody>${runs.map(x => `<tr><td>${esc(x[0])}</td><td>${x[1] ? esc(exact(x[1])) : ""}</td><td>${esc(x[2])}</td><td>${esc(x[3])}</td><td>${x[4] ? esc(x[4]) : "not recorded"}</td></tr>`).join("")}</tbody></table></div>` : `<div class="ed-dim">No fleet job is recorded against this hunt yet.</div>`));
+    C.push(card("jobs", "cmd", "Jobs", runs.length || null, runs.length ? `<div class="ed-gentbl"><table><thead><tr><th>What</th><th>When</th><th>Status</th><th>Duration</th><th>Host / compute / model / cost</th></tr></thead><tbody>${runs.map(x => `<tr><td>${esc(x[0])}</td><td>${x[1] ? esc(exact(x[1])) : ""}</td><td>${esc(x[2])}</td><td>${esc(x[3])}</td><td>${x[4] ? esc(x[4]) : "not recorded"}</td></tr>`).join("")}</tbody></table></div>` : `<div class="ed-dim">No fleet job is recorded against this lead yet.</div>`));
     return C;
   }
-  // the cover letter that was sent (Tyler 11-24: he has never seen one): the exact text, collapsed, next to the VSL
+  // THE JOB PAGE (the owner 12-07, copy Linear's issue page: the title, then the one block of facts that answers "what happened to this job"): the post, the letter that was sent,
+  // the demo link, the video with a player, the resume, and the send state in plain words. Every field is one the row already carries; nothing here sends.
+  function jobCard(r) {
+    const S = EE.sendState(r), L = r.tl?.letter, R = r.resume, v = r.tl?.vsl, O = r.outcome?.resume, cz = EE.cairoAt;
+    const state = S ? (S.key === "held" ? S.word : E().stageLabel(S.word) + (S.at ? " " + cz(S.at) + " Cairo" : "")) : (r.account ? (r.st?.label || "Posted") : E().stageLabel(r.st?.label || "Posted")) + (r.st?.why ? ": " + r.st.why : "");
+    const letter = L?.text || (R?.state === "sent" ? R.text : "");
+    const vurl = v?.url ? (/^\/api\//.test(v.url) ? EE_API + v.url : v.url) : null;
+    const pdf = R?.resume_url || O?.pdf || null;
+    const row = (k, body, key) => `<div class="jp-row" data-jp="${key}"><span class="jp-k">${k}</span><div class="jp-v">${body}</div></div>`;
+    const none = t => `<span class="ed-dim">${esc(t)}</span>`;
+    return card("job", "log", "Job", null, `<div class="jp">
+      ${row("State", `<b data-jp-state class="jp-state ${S ? S.key : ""}">${esc(state)}</b>`, "state")}
+      ${row("Post", `${r.url ? `<a class="ed-link" href="${esc(r.url)}" target="_blank" rel="noopener">${icon("link")}${esc(r.title || r.target)}</a>` : esc(r.title || r.target)}<div class="ed-dim">${[r.client, r.ts ? "posted " + cz(r.ts) + " Cairo" : ""].filter(Boolean).map(esc).join(" · ")}</div>`, "post")}
+      ${row("Letter", letter ? `<pre class="ed-letter jp-letter">${esc(letter)}</pre>` : none("No letter sent yet"), "letter")}
+      ${row("Demo", r.demoUrl ? ext(r.demoUrl) : none("No demo link"), "demo")}
+      ${row("Resume", pdf ? ext(pdf, "Open the resume PDF") + (O?.variant ? `<span class="ed-dim"> · ${esc(O.variant)}</span>` : "") : O?.variant ? esc(O.variant) : none("No resume on this job"), "resume")}
+    </div>`);
+  }
+  // the cover letter that was sent (the owner 11-24: he has never seen one): the exact text, collapsed, next to the VSL
   function letterCard(r) {
     const L = r.tl?.letter; if (!L) return [];
     return [fold("letter", "mail", "Cover letter", L.sent_at ? sub("sent " + esc(exact(L.sent_at))) : "",
       `<pre class="ed-letter" style="white-space:pre-wrap;word-break:break-word;font:inherit;margin:0">${esc(L.text)}</pre>
        <div class="ed-row" style="margin-top:10px">${L.proposal_id ? `<span class="ed-kv mono">proposal ${esc(L.proposal_id)}</span>` : ""}</div>`)];
   }
-  // UTO-5572 (Tyler 12-02): the resume that went out within minutes of the post, with the text sent, next to the VSL (which stays held until his review)
+  // UTO-5572 (the owner 12-02): the resume that went out within minutes of the post, with the text sent, next to the VSL (which stays held until his review)
   function resumeCard(r) {
     const R = r.resume; if (!R) return [];
     const sent = R.state === "sent", why = sent ? "" : R.hold === "post_too_old" ? "post too old" : R.hold === "sends_disabled" ? "held: sends off" : R.hold === "no_verified_contact" ? "held: no verified contact" : R.state === "dry" ? "dry run" : R.hold || R.state || "not sent";
-    // UTO-5785 (Tyler 12-02): the timings of the package: the post, the 5-minute mark the resume is due by, the VSL built (held for his review), the resume sent
+    // UTO-5785 (the owner 12-02): the timings of the package: the post, the 5-minute mark the resume is due by, the VSL built (held for his review), the resume sent
     const T = [["posted", R.posted_at], ["resume due", R.due_at], ["VSL ready", R.vsl_ready_at], ["resume sent", R.sent_at]].filter(x => x[1]);
     const timings = T.length ? `<div class="ed-row" style="margin-top:6px;flex-wrap:wrap">${T.map(([k, v]) => `<span class="ed-kv mono">${esc(k)} ${esc(exact(v))}</span>`).join("")}</div>` : "";
     const mins = R.minutes_since_post != null ? `${R.minutes_since_post} min after the post` : "";
     const url = /^https:\/\//.test(R.resume_url || "") ? R.resume_url : null;
     return [fold("resume", "mail", "Resume", sent ? sub("sent " + esc(exact(R.sent_at))) : sub(esc(why), "warn"),
       `<div class="ed-row">${sent ? `<span class="ed-kv">${icon("send")}sent ${esc(exact(R.sent_at))}${mins ? " · " + esc(mins) : ""}</span>` : `<span class="ed-kv">${esc(why)}</span>`}${R.to ? `<span class="ed-kv">to ${esc(R.to)}</span>` : ""}<span class="ed-kv">${R.vsl_held ? "VSL held for review" : "VSL sent"}</span></div>${timings}
-       ${url ? `<div class="ed-row" style="margin:8px 0"><a class="ed-sub gold" href="${esc(url)}" target="_blank" rel="noopener">Open resume PDF</a></div><iframe src="${esc(url)}" title="Resume" loading="lazy" style="width:100%;height:60vh;max-height:560px;border:1px solid var(--uto-color-geist-gray-300);border-radius:8px;background:var(--uto-color-accent-hi)"></iframe>` : ""}
+       ${url ? `<div class="ed-row" style="margin:8px 0"><a class="ed-sub gold" href="${esc(url)}" target="_blank" rel="noopener">Open resume PDF</a></div><iframe src="${esc(url)}" title="Resume" loading="lazy" style="width:100%;height:60vh;max-height:560px;border:1px solid var(--ds-gray-400);border-radius:8px;background:var(--ds-gray-1000)"></iframe>` : ""}
        ${R.subject ? `<div class="ed-kv" style="margin:10px 0 4px;font-weight:600;overflow-wrap:anywhere">${esc(R.subject)}</div>` : ""}
        ${R.text ? `<pre class="ed-letter" style="white-space:pre-wrap;word-break:break-word;font:inherit;margin:0">${esc(R.text)}</pre>` : ""}`)];
   }
@@ -310,74 +391,13 @@
     const v = d.querySelector("video"); if (v) v.play().catch(() => {});
   });
 
-  // ---- take-over: FULL VSL / INTRO VSL on a hunt. FULL stops the intro countdown, claims the job and loads its script into Vizier
-  // (POST /api/take -> take_api.py on Ra). The state line polls GET /api/take every 3 s and counts the intro timer down every second.
-  const takeLabel = s => !s || !s.found ? "no package yet"
-    : s.state === "waiting" || s.state === "due" ? (s.remaining_s > 0 ? "Intro sends in " : "Intro sends now") : s.label || (s.state === "not_ready" ? "package still building" : s.state);
-  // a sent row from the send ledger carries its job id only as the contact name (no contact.job)
-  const takeJob = (r, P, done) => String(P?.job || r.contact?.job || (done && /^~\d{10,}$/.test(r.contact?.name || "") ? r.contact.name : "") || "");
-  // AB-7 (fleet#2022): the A/B arms this send used, one chip per slot (close.a, l1.b ...), each opening its Eagle Eye kit citation and quote;
-  const kitHref = c => { const p = String(c || "").split("#")[0]; return /^(eagle-eye\/)?library\//.test(p) ? "https://github.com/utopia-models/eagle-eye/blob/main/" + p.replace(/^eagle-eye\//, "") : ""; };
-  function armChips(s) {
-    const A = s && s.arms; if (!A || !A.length) return "";
-    return `<div class="ed-row" data-arms style="width:100%;flex-wrap:wrap;gap:4px">${A.map(a => `<details class="ed-armchip" data-arm="${esc(a.arm_id)}" style="display:inline-block;max-width:100%"><summary class="ed-sub" style="cursor:pointer;list-style:none;font-family:ui-monospace,monospace">${esc(a.arm_id)}</summary>
-      <div class="ed-kv" style="display:block;white-space:normal;margin-top:4px">${a.kit_quote ? `“${esc(a.kit_quote)}”<br>` : ""}${a.kit_cite ? (kitHref(a.kit_cite) ? `<a href="${esc(kitHref(a.kit_cite))}" target="_blank" rel="noopener">${esc(a.kit_cite)}</a>` : esc(a.kit_cite)) : "arm not in the registry"}</div></details>`).join("")}</div>`;
-  }
-  // UTO-4758 (study fix A, ui-contract rule 5): the card's state, sent or not and claimed or not (with its place and phase), is the row's ONE state
-  // (hunt_state.ts via /api/v2/hunts: row.state.key, row.claim), the same the chip, the pill and the timeline draw. GET /api/take only adds what is not
-  // state: the intro countdown, the claim's undo handle (slug, rev), the script in Vizier, the review, the arms and the post-send readout.
-  let TAKE = null;   // {id, sent, claim} of the open hunt, from its /api/v2 row
-  const takeRow = r => ({id: r.id, sent: r.st?.key === "sent", vstate: r.st?.video?.key, claim: r.claim || {claimed: false, place: null, phase: null}});
-  function takeBody(job, s, row) {
-    row = row || TAKE || {sent: false, claim: {claimed: false}};
-    // a sent hunt has nothing left to take: only what happened after the send
-    if (row.sent) return `<div class="ed-row" data-take-job="${esc(job)}" data-sent="1">${sendState(s) || sub(s ? "no post-send record for this send" : "reading the send record", "warn")}${armChips(s)}</div>`;
-    // ONE Claim / Undo control, the same pill and the same handler as the hunt row (index.html data-row-full / data-row-undo); the undo handle is the vsl_mode record (s.vsl)
-    const v = s && s.vsl && s.vsl.mode === "full" ? s.vsl : null, c = row.claim || {}, claimed = !!c.claimed;
-    const ctl = claimed ? (v && v.can && v.can.undo ? `<button type="button" class="pill" data-row-undo="${esc(v.slug)}" data-rev="${esc(v.rev)}">Undo claim</button>` : "")
-      : `<button type="button" class="pill vs-go" data-row-full="${esc(job)}" title="Claim this hunt: queues the full script in Vizier. Sends nothing.">Claim</button>${s && !s.found ? sub("not ready: claim now, it builds first") : ""}`;
-    // Record now: the claimed script goes on the Vizier prompter (it used to sit on the hunt row)
-    const rec = claimed && row.vstate === "record" && (c.phase || (v && v.phase)) !== "recording" ? `<button type="button" class="pill vs-go" data-row-record="${esc(job)}" title="Puts this script on the Vizier prompter. Then press record.">Record now</button>` : "";
-    const who = String(c.by || (v && v.by) || ""), chip = claimed ? `<span class="ed-sub gold" data-take-label>${esc((c.phase || (v && v.phase)) === "recording" ? "Recording now" : "Claimed by " + (!who || /^(button|voice|recorder|tyler|policy)$/i.test(who) ? "Tyler" : who.charAt(0).toUpperCase() + who.slice(1)) + ((c.place || (v && v.place)) ? " · #" + (c.place || v.place) + " in Vizier" : ""))}</span>`
-      : s && s.found && s.state === "waiting" ? `<span class="ed-sub" data-take-label data-send-at="${esc(s.send_at || "")}">${esc(takeLabel(s))}</span>` : "";
-    const voice = claimed && v && v.by === "voice" ? sub("by voice") : "";
-    const sc = s && s.script_loaded_at ? sub(`script in Vizier ${time(s.script_loaded_at)}`, "ok") : "";
-    return `<div class="ed-row" data-take-job="${esc(job)}">${ctl}${rec}${chip}${voice}${sc}${armChips(s)}</div>`;
-  }
-  // after the send, this send's viewed / reply / interview, and the counts over every send (GET /api/readout)
-  function sendState(s) {
-    if (!s || !s.sent_at) return "";
-    const one = (k, yes, no) => s[k] ? sub(`${yes} ${time(s[k])}`, "ok") : sub(no, "warn");
-    return `<div class="ed-row" data-send-state style="width:100%">${sub(`Sent ${time(s.sent_at)}`, "ok")}${one("viewed", "Viewed", "No view recorded")}${one("replied", "Reply", "No reply recorded")}${one("interview", "Interview", "No interview recorded")}
-</div>`;
-  }
-    // view=1: this hunt is open and visible, so "full VSL on this one" by voice means it
-  const takeFetch = (job, init) => fetch("/api/take" + (init ? "" : "?job=" + encodeURIComponent(job) + (document.visibilityState === "visible" ? "&view=1" : "")), init).then(x => x.json()).catch(() => null);
-  // the open hunt's row state, re-read every 15 s and right after a claim / undo / record click (EEDetail.rowChanged), so the card follows the one state
-  let rowTick = 0, rowDirty = false;
-  const rowFetch = id => fetch(EE_URL("/api/v2/hunts/" + encodeURIComponent(id)), {cache: "no-store"}).then(x => x.ok ? x.json() : null).catch(() => null);
-  async function takeRefresh() {
-    const el = document.querySelector("[data-take-job]"); if (!el || document.hidden) return;
-    if (TAKE && (rowDirty || ++rowTick % 5 === 0)) { rowDirty = false; const id = TAKE.id, h = await rowFetch(id);
-      if (h && h.state && TAKE && TAKE.id === id) TAKE = {id, sent: h.state.key === "sent", vstate: h.state.video?.key ?? h.video?.key ?? TAKE.vstate, claim: h.claim || TAKE.claim}; }
-    takeFetch(el.dataset.takeJob).then(async s => { const cur = document.querySelector("[data-take-job]"); if (s && cur && cur.dataset.takeJob === el.dataset.takeJob) {
-      const keep = [...cur.querySelectorAll("details[data-arm][open]")].map(d => d.dataset.arm);   // an opened arm chip stays open across the 3 s poll
-      cur.outerHTML = takeBody(el.dataset.takeJob, s);
-      keep.forEach(a => document.querySelectorAll("[data-take-job] details[data-arm]").forEach(d => { if (d.dataset.arm === a) d.open = true; })); } });
-  }
-  setInterval(takeRefresh, 3000);
-  setInterval(() => !document.hidden && document.querySelectorAll("[data-take-label][data-send-at]").forEach(l => {
-    const m = /^(Intro sends in|FULL, record within) /.exec(l.textContent);
-    if (!l.dataset.sendAt || !m) return;
-    const s = Math.max(0, Math.round((Date.parse(l.dataset.sendAt) - Date.now()) / 1000));
-    l.textContent = s ? m[1] + " " + String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") : "Intro sends now";
-  }), 1000);
-  // ---- Send / Stop (Tyler 12-01 "Build it"): the hunt page is where a Ready video is sent or stopped; the list rows and /review/ only open it.
-  // The queue knows whether this hunt is Ready (GET /api/v2/queue/:id, 404 = not in the queue). Send and Stop each take a second tap. No feedback box:
-  // iterate happens by Tyler talking to the agent, which calls review_flow iterate; each version and his words show under Versions.
+  // (Eagle products step 3: the take-over / claim / record controls moved to the internal fleet console; the lead page has none of them)
+  // ---- Send / Stop (the owner 12-01 "Build it"): the hunt page is where a Ready video is sent or stopped; the list rows and /review/ only open it.
+  // The queue knows whether this lead is Ready (GET /api/v2/queue/:id, 404 = not in the queue). Send and Stop each take a second tap. No feedback box:
+  // iterate happens by the owner talking to the agent, which calls review_flow iterate; each version and his words show under Versions.
   const qURL = p => p + (EE_TENANT ? "?workspace=" + encodeURIComponent(EE_TENANT) : "");
   // The founder L-14 sequence, prepared (oneshot/founder/prepare_sequence.py): one row per touch with its day and date, the recipient, and what it still waits for.
-  const seqHTML = seq => !seq || !seq.length ? "" : `<div class="ed-sec" style="margin-top:12px"><div class="ed-dim" style="margin-bottom:6px">Prepared sequence · every touch goes only when you press Send</div>${seq.map(t => `<div class="ed-row" style="gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--uto-color-geist-gray-300,var(--uto-color-geist-gray-300))"><span style="min-width:150px"><b>${esc(t.label)}</b><br><span class="ed-dim">${esc(new Date(t.due_at).toLocaleString("en-US", {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York"}))} ET${t.to ? " · to " + esc(t.to) : ""}</span></span><span style="flex:1;white-space:pre-wrap">${t.waiting ? `<span class="ed-dim">Waiting: ${esc(t.waiting)}</span>` : `<span class="ed-dim">${esc(t.state ? ({sent: "Sent", released: "Released, the desk runs it at its pace", paced: "Paced", warned: "LinkedIn warned: paused", retry: "Retrying", failed: "Failed", blocked: "No desk verb yet", waiting_profile: "Finding the profile", waiting_accept: "Waiting for him to accept", waiting_video: "Waiting for the video"}[t.state] || t.state) : "Ready")}${t.profile ? " · " : ""}</span>${t.profile ? `<a class="ed-dim" href="${esc(t.profile)}" target="_blank" rel="noopener">profile</a>` : ""}${t.result ? `<br><span class="ed-dim">${esc(t.result)}</span>` : ""}`}${t.subject ? `<br><b>${esc(t.subject)}</b>` : ""}${t.body ? "<br>" + esc(t.body) : ""}</span></div>`).join("")}</div>`;
+  const seqHTML = seq => !seq || !seq.length ? "" : `<div class="ed-sec" style="margin-top:12px"><div class="ed-dim" style="margin-bottom:6px">Prepared sequence · every touch goes only when you press Send</div>${seq.map(t => `<div class="ed-row" style="gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line,var(--ds-gray-300))"><span style="min-width:150px"><b>${esc(t.label)}</b><br><span class="ed-dim">${esc(new Date(t.due_at).toLocaleString("en-US", {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo"}))} Cairo${t.to ? " · to " + esc(t.to) : ""}</span></span><span style="flex:1;white-space:pre-wrap">${t.waiting ? `<span class="ed-dim">Waiting: ${esc(t.waiting)}</span>` : `<span class="ed-dim">${esc(t.state ? ({sent: "Sent", released: "Released, the desk runs it at its pace", paced: "Paced", warned: "LinkedIn warned: paused", retry: "Retrying", failed: "Failed", blocked: "No desk verb yet", waiting_profile: "Finding the profile", waiting_accept: "Waiting for him to accept", waiting_video: "Waiting for the video"}[t.state] || t.state) : "Ready")}${t.profile ? " · " : ""}</span>${t.profile ? `<a class="ed-dim" href="${esc(t.profile)}" target="_blank" rel="noopener">profile</a>` : ""}${t.result ? `<br><span class="ed-dim">${esc(t.result)}</span>` : ""}`}${t.subject ? `<br><b>${esc(t.subject)}</b>` : ""}${t.body ? "<br>" + esc(t.body) : ""}</span></div>`).join("")}</div>`;
   async function reviewLoad(slot) {
     const id = slot.dataset.reviewSlot;
     const q = await fetch(qURL("/api/v2/queue/" + encodeURIComponent(id)), {cache: "no-store"}).then(x => x.ok ? x.json() : null).catch(() => null);
@@ -397,14 +417,62 @@
     if (!b.dataset.armed) { b.dataset.armed = "1"; const t = b.textContent; b.textContent = "Tap again to " + name; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = t; } }, 5000); return; }
     btns.forEach(x => x.disabled = true); msg.textContent = name === "stop" ? "Stopping…" : name === "apply" ? "Submitting the application…" : "Sending…";
     try {
-      const res = await fetch(qURL("/api/v2/queue/" + encodeURIComponent(id) + "/" + name), {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(name === "stop" ? {reason: "Stopped by Tyler"} : ver ? {version: Number(ver)} : {})});
+      const res = await fetch(qURL("/api/v2/queue/" + encodeURIComponent(id) + "/" + name), {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(name === "stop" ? {reason: "Stopped by the owner"} : ver ? {version: Number(ver)} : {})});
       const j = await res.json().catch(() => ({}));
       if (!res.ok || j.ok === false) { msg.textContent = j.error || (j.pipeline && j.pipeline.body && j.pipeline.body.error) || "Not done: HTTP " + res.status; btns.forEach(x => { x.disabled = false; }); delete b.dataset.armed; b.textContent = name === "send" ? "Send" : "Stop"; return; }
       msg.textContent = name === "stop" ? "Stopped." : name === "apply" ? "Application submitted (check the row)." : "Sent.";
-      window.__eeLive?.refresh?.();   // the buttons stay off: this hunt is no longer Ready
+      window.__eeLive?.refresh?.();   // the buttons stay off: this lead is no longer Ready
     } catch (err) { msg.textContent = "Could not reach Eagle Eye. Nothing was sent."; btns.forEach(x => { x.disabled = false; }); }
   }, true);
   const reviewPaint = () => document.querySelectorAll("[data-review-slot]").forEach(reviewLoad);
+
+  // UTO-10735 (the owner 12-08, copy Huntr / Teal job detail): the page leads with the server's one hunt summary (GET /api/v2/leads/:id -> summary, server/src/lead_summary.ts, the
+  // same the app draws): company, role, lane, funnel stage, stop reason, one next action; then what was sent with links, then the fit. Video is optional and last.
+  const FUNNEL = ["found", "applied", "sent", "replied", "interview"];
+  function summaryHead(m) {
+    const at = FUNNEL.indexOf(m.stage.key);
+    return `<div class="hs-head" data-hs-head>
+      ${m.company ? `<div class="hs-co" data-hs-company>${esc(m.company)}</div>` : ""}
+      <div class="hs-role" data-hs-role>${esc(m.role)}</div>
+      <div class="hs-chips"><span class="ed-dim">${esc(m.lane)}</span>${m.job_ref ? `<span class="ed-dim" data-hs-jobref>Job ${esc(m.job_ref)}</span>` : ""}${FUNNEL.map((k, i) => `<span class="hs-stage ${i === at ? "now" : i < at ? "done" : ""}" data-hs-stage="${k}">${esc(k)}</span>`).join("")}</div>
+      ${m.stopped ? `<div class="hs-stop" data-hs-stop>${esc(EE.plain("Stopped: " + (m.stopped.reason || "")))}</div>` : ""}
+      <div class="hs-next" data-hs-next><span class="hs-nk">Next</span><b>${m.next.href ? `<a href="${esc(m.next.href)}" target="_blank" rel="noopener">${esc(m.next.text)} ↗</a>` : esc(m.next.text === "Being built; it is sent when ready" ? "Send queued" : m.next.text)}</b></div>
+    </div>`;
+  }
+  function summarySections(m) {
+    const sent = m.sent.length ? m.sent.map(it => `<div class="hs-row" data-hs-sent="${esc(it.key)}"><span class="hs-k">${esc(it.label)}</span><span class="hs-v">${it.href ? `<a class="ed-link" href="${esc(it.href)}" target="_blank" rel="noopener">${icon("link")}${esc(it.value || "Open")}</a>` : it.value ? esc(it.value) : ""}</span>${it.text ? `<pre class="ed-letter hs-text">${esc(it.text)}</pre>` : ""}</div>`).join("")
+      + (m.answers.length ? `<details class="hs-ans"><summary>Screening answers · ${m.answers.length}</summary>${m.answers.map(([q, a]) => `<div class="hs-qa"><span class="ed-dim">${esc(q)}</span><div>${esc(a)}</div></div>`).join("")}</details>` : "")
+      : `<div class="ed-dim">Nothing sent yet.</div>`;
+    const fit = `${m.fit.score != null ? `<div class="hs-fit"><b>${esc(m.fit.score)}</b></div>` : `<div class="ed-dim">No score recorded.</div>`}${m.fit.why ? `<div>${esc(m.fit.why)}</div>` : ""}`
+      + (m.fit.checks.length ? `<div class="ed-row ed-checks">${m.fit.checks.map(([k, v]) => `<span class="ed-ck ${v ? "on" : ""}">${icon(v ? "check" : "x")}${esc(k.replace(/_/g, " "))}</span>`).join("")}</div>` : "");
+    return card("whatsent", "send", "What we sent", null, sent) + card("fit", "check", "Fit", null, fit);
+  }
+  // the owner 12-12: the lead's full pipeline (server/src/pipeline.ts, the same stages the app draws): found, fit, applied, demo, video, sent, reply, call
+  function pipelineCard(h) {
+    if (!h.pipeline?.length) return "";
+    const body = h.pipeline.map(x => {
+      const href = x.href ? esc(x.href) : "";
+      const items = (x.key === "outreach" || x.key === "reply") && x.items.length ? x.items.map(it => `<div class="ed-dim">${it.at ? esc(it.at.slice(0, 10)) + " · " : ""}${esc(it.what)}${it.detail ? ": " + esc(it.detail) : ""}</div>`).join("") : "";
+      return `<div class="hs-row" data-pipe="${esc(x.key)}" data-state="${esc(x.state)}"><span class="hs-k">${esc(x.label)}</span><span class="hs-v"><span class="${x.state === "done" ? "" : "ed-dim"}">${esc(x.detail || "")}</span>${x.at ? ` <span class="ed-dim">${esc(x.at.slice(0, 10))}</span>` : ""}${href ? ` <a class="ed-link" href="${href}" target="_blank" rel="noopener">${x.key === "video" ? "Play" : "Open"}</a>` : ""}${items}</span></div>`;
+    }).join("");
+    return card("pipeline", "send", "Pipeline", null, body);
+  }
+  const WARM = new Map();   // hover prefetch: one request per id, reused by the click that follows within 15 s
+  const rowFetch = id => { const w = WARM.get(id); if (w && Date.now() - w.at < 15000) { WARM.delete(id); return w.p; }
+    return fetch(EE_URL("/api/v2/leads/" + encodeURIComponent(id)), {cache: "no-store"}).then(x => x.ok ? x.json() : null).catch(() => null); };
+  document.addEventListener("ee:prefetch", e => { const id = e.detail; if (!id || WARM.has(id) || WARM.size > 20) return;
+    WARM.set(id, {at: Date.now(), p: fetch(EE_URL("/api/v2/leads/" + encodeURIComponent(id)), {cache: "no-store"}).then(x => x.ok ? x.json() : null).catch(() => null)}); });   // #14179 moved the record queue out and dropped this helper; the lead page's Pipeline card never loaded
+  function summaryLoad(slot) {
+    const id = slot.dataset.hsId;
+    rowFetch(id).then(h => {
+      slot.classList.remove("ed-skel"); document.querySelector("[data-hs-body]")?.classList.remove("ed-skel");
+      const old = document.querySelector('[data-card="application"]');   // the list row carries no application record; this full read does (a failed read shows the honest empty state)
+      if (old && CURR && (!h || String(CURR.id) === String(h.id))) { CURR.application = h?.application || null; const t = document.createElement("template"); t.innerHTML = tagTabs([applicationCard(CURR)]).trim(); const nw = t.content.firstElementChild; if (nw) { nw.hidden = old.hidden; old.replaceWith(nw); } }
+      if (!slot.isConnected || !h?.summary) return;
+      slot.innerHTML = summaryHead(h.summary);
+      const body = document.querySelector("[data-hs-body]"); if (body) body.innerHTML = pipelineCard(h) + summarySections(h.summary);
+    });
+  }
 
   function render(r, ctx = {}) {
     if (ctx.EE) X = ctx.EE;
@@ -428,7 +496,7 @@
 
     // ---- top bar: breadcrumb + prev/next (Linear) ----
     const top = `<div class="ed-top">
-      <button data-close class="ed-back" title="Esc">${icon("left")}<span>${esc(nav.view === "roosts" ? "Roosts" : "Hunts")}</span></button>
+      <button data-close class="ed-back" title="Esc">${icon("left")}<span>${esc(nav.view === "accounts" ? "Accounts" : "Leads")}</span></button>
       <span class="ed-crumb">›</span>${badge(r.type, r)}<span class="ed-crumb-t">${r.job_tag ? `<b data-crumb-id style="font:700 .95em ui-monospace,monospace;margin-right:.45em">#${esc(r.job_tag)}</b>` : ""}${esc(title)}</span>
       <span class="ed-sp"></span>
       <kbd>esc</kbd>
@@ -437,22 +505,13 @@
       <button ${nav.next ? `data-go="${esc(nav.next)}"` : "disabled"} data-dir="next" class="ed-nav" title="Next (j)">${icon("down")}</button>
     </div>`;
 
-    // Tyler 11-22 ~5:00 AM MT: the page leads with the one-shot SYSTEM, then the niche, then the demo and its link (never the URL first)
-    const vslChip = r => (r.tl?.vsl?.url ? `<button type="button" class="ed-sub gold ed-vslchip" data-vsl-open title="Open the sent VSL">VSL ▶</button>` : "")
-      + (r.tl?.letter ? `<button type="button" class="ed-sub gold ed-vslchip" data-letter-open title="Open the cover letter that was sent">Cover letter</button>` : "");
-    const ossHead = r => !r.oss ? "" : `<div class="ed-row ed-oss">${r.oss.key
-      ? `<a class="ed-sub gold wrap" href="#" data-oss-system="${esc(r.oss.system)}" data-oss-row="${esc(JSON.stringify({...r.oss, target: r.target}))}" title="Open the one-shot pipeline">${icon("video")}<span class="ed-k">One-shot system:</span>${esc(((s=>String(s||'').replace(/\s+(entire|intro)\s+vsl\b.*$/i,'').replace(/\s+one-shot$/i,'').trim()||String(s||'')))(r.oss.system))}</a>${vslChip(r)}`
-        + (r.oss.niche ? sub(`<span class="ed-k">Niche:</span>${esc(r.oss.niche)}`, "wrap") : "")
-        + (d => `<span class="ed-sub wrap ${d.ok ? "ok" : d.ok === false ? "warn" : ""}" title="${esc(d.about)}"><span class="ed-k">Demo:</span>${esc(d.say)}</span>`)(E().demoOf(r))
-        + (r.oss.url ? ext(r.oss.url, r.oss.state === "MVP live" ? "Open working app" : r.oss.state === "Working demo" ? "Open working version" : "Open diagram") : "")
-      : sub(`${esc(r.oss.hunt)} · No one-shot yet`, "warn") + vslChip(r)}</div>`;
-    const stNow = r.st || {};
+    const stNow = r.st ? {...r.st, label: E().stageLabel(r.st.label)} : {};
     const head = `<div data-in class="ed-head">
       <div class="ed-tags">${badge(r.type, r)}${stNow.label ? sub(esc(stNow.label), "st s-" + esc(stNow.key)) : ""}${closed ? sub(`${icon("x")}Job closed${P?.closedAt ? " · " + esc(ago(P.closedAt)) : ""}`, "warn") : ""}</div>
       <div class="ed-title">${mark(r)}<h1>${esc(title)}</h1></div>
       ${r.client ? `<div class="ed-kv" data-client style="margin-top:8px">${esc(r.client)}</div>` : ""}
-      ${r.roost?.mode === "copilot" || r.roost?.mode === "autopilot" ? `<div class="ed-kv" data-mode="${esc(r.roost.mode)}" style="margin-top:8px">${r.roost.mode === "copilot"
-        ? "Copilot: every text is a card to Tyler; nothing sends unprompted" : "Autopilot: the fleet sends within this roost's classes and reports back"}</div>` : ""}
+      ${r.account && r.typeLabel ? `<div class="ed-kv ed-versions" data-versions style="margin-top:8px">${esc(r.typeLabel)} · ${r.buildV != null ? "Build v" + esc(r.buildV) : "Not built"} · ${r.videoV != null ? "Video v" + esc(r.videoV) : r.leadSource === "investor" ? "no video for this type" : "no video"}</div>` : ""}
+      <div data-hs-id="${esc(r.id)}" class="ed-skel ed-skel-h"></div>
       ${track(r)}${r.tl || r.st ? numbersRow(r) : ""}
     </div>`;
 
@@ -460,31 +519,19 @@
     const C = [];
     // UTO-6400: a booked call ahead leads the page: when, Meet, topic, tier, prep job, Start build, Queue VSL (filled by opt/calls.js)
     if (window.EECalls) {
-      const rr = r.roost || {}, nm = String(r.target || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      C.push(EECalls.card(r.roost ? "roost:" + rr.roostId : null, "item:" + (r.item || rr.itemId), rr.person?.id && "person:" + rr.person.id, nm && "name:" + nm));
+      const rr = r.account || {}, nm = String(r.target || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      C.push(EECalls.card(r.account ? "account:" + rr.accountId : null, "item:" + (r.item || rr.itemId), rr.person?.id && "person:" + rr.person.id, nm && "name:" + nm));
     }
 
-    // WORK (was the Plans tab, Tyler 12-03): the build tickets and next touch of the client plan that belongs to this roost
-    if (r.roost && EE.data?.plans?.plans) {
-      const w = String(r.target || "").toLowerCase().split(/[^a-z0-9]+/).filter(x => x.length > 2), pl = EE.data.plans.plans.filter(p => w.length && w.every(x => String(p.client || "").toLowerCase().includes(x)));
-      if (pl.length) C.push(card("work", "check", "Work", pl.length, pl.map(p => `<div class="ed-kv"><b>${esc(p.client)}</b> · ${esc(p.stage)}</div><div class="ed-kv">${esc(p.top_action || "")}</div>${p.next_touch ? `<div class="ed-kv">Next touch: ${esc(p.next_touch.action || "")}${p.next_touch.due ? " · " + esc(EE.exact(p.next_touch.due)) : ""}</div>` : ""}${(p.what_changed || []).slice(0, 5).map(x => `<div class="ed-kv" style="opacity:.8;display:block">${esc(x)}</div>`).join("")}`).join("")));
-    }
+    // the owner 12-10/12-11 (HubSpot record view): the record's five fields first: last touch, next step (due), who viewed, video (link + views), last reply (opt/record.js)
+    if (window.EERecord && r.account) C.push(card("record", "log", "Record", null, EERecord.page(r)));
+    C.push(`<div data-hs-body data-tabc="overview" class="ed-skel ed-skel-b"></div>`);   // UTO-10735: What we sent + Fit, filled from the hunt summary (summaryLoad)
+    setTimeout(() => document.querySelectorAll("[data-hs-id]").forEach(summaryLoad), 0);
+    if (r.tl || r.st) C.push(jobCard(r));   // the owner 12-07: the one block that answers what happened to this job, first
 
-    // Take over: an Upwork or job-post row with a job id, not sent yet. Upwork rows are type "upwork", not "job"
-    // a sent row keeps the card, which then reads viewed / reply / interview from the one-shot record
-    TAKE = takeRow(r); rowTick = 0;
-    const done = TAKE.sent, tj = takeJob(r, P, done);
-    const tk = tj || (typeof rowHunt === "function" ? rowHunt(r) : "");   // an Upwork job by its job id, any other hunt by its script's slug (what the row's Claim used)
-    if ((r.type === "upwork" || r.type === "job") && tk) {
-      C.push(done ? card("take", "send", "After the send", null, takeBody(tk, null, TAKE))
-        : card("take", "video", "Take over", null, takeBody(tk, null, TAKE)));
-      setTimeout(takeRefresh, 0);
-    }
 
     // ONE activity feed replaces the Timeline and VSL build panels (the header track above is the one timeline); the VSL and the cover letter that went out stay
-    // fleet#9128: a roost's finished VSL plays on its page
-    if (r.video && !r.tl) C.push(fold("vsl", "video", "VSL", sub(esc(r.video.title)), `<video class="ed-take" src="${esc(/^\/api\//.test(r.video.url) ? EE_API + r.video.url : r.video.url)}" controls playsinline preload="none" style="width:100%;max-height:70vh;border-radius:8px;background:var(--uto-color-bg-deep)"></video>`).replace("<details ", "<details open "));
-    if (r.tl || r.st) { CURR = r; C.push(fullTimeline(r), activity(r), buildPanel(r), versionsCard(r)); const vc = vslCards(r); C.push(vc[0], ...resumeCard(r), dataCard(r), ...vc.slice(1), ...letterCard(r), ...restoredCards(r)); setTimeout(reviewPaint, 0); setTimeout(() => { const d = document.querySelector('details[data-card="data"]'); if (d && d.open) loadGen(d); }, 0); }
+    if (r.tl || r.st) { CURR = r; C.push(nextCard(r), window.EECampaigns ? EECampaigns.page(r, card) : "", window.EEJourney ? EEJourney.page(r, card) : "", peopleCard(r), salesblasterCard(r), activity(r), buildPanel(r), versionsCard(r), variantsGrid(r), resumeSentCard(r)); const vc = vslCards(r); C.push(vc[0], dataCard(r), ...resumeCard(r), ...vc.slice(1), ...letterCard(r), ...restoredCards(r)); C.push(applicationCard(r), campaignPlanCard(r), companyCard(r)); setTimeout(reviewPaint, 0); setTimeout(() => { const d = document.querySelector('details[data-card="data"]'); if (d && d.open) loadGen(d); }, 0); }
 
     // Signal
     {
@@ -502,9 +549,10 @@
             ${P?.issue ? `<span class="ed-kv mono">${esc(P.issue)}</span>` : ""}
             ${r.proposal ? `<span class="ed-kv mono">${esc(r.proposal)}</span>` : ""}
             ${r.founder?.script ? `<a class="ed-kv" data-founder-script href="${esc(r.founder.script)}" target="_blank" rel="noopener">script ↗</a>` : ""}
-            <span class="ed-sp"></span>${raw.url && raw.url !== link ? ext(raw.url) : ""}${ext(link)}</div>${ck}</div>`;
+            </div>${ck}</div>`;
       C.push(card("signal", "log", "Signal", null, body));
     }
+    if (window.EEData && (r.type === "job" || r.leadSource === "cold_apps" || r.leadSource === "founder" || !r.account)) { C.push(EEData.whyCard(r, card)); EEData.mountWhy(r); }   // Feature #16206: which rules this lead passed
 
     // One-shot
     const o = r.oneshot;
@@ -515,9 +563,9 @@
       const body = `<div class="ed-one">
           ${d.img ? `<a class="ed-shot" href="${esc(d.img)}" target="_blank"><img src="${esc(d.img)}" alt="" loading="lazy"><span class="ed-shot-tag">${icon("film")}architecture.png</span></a>` : ""}
           <div class="ed-one-side">
-            ${r.oss?.key ? `<div class="ed-row">${sub(`<span class="ed-k">One-shot system:</span>${esc(r.oss.system)}`, "gold wrap")}${r.oss.niche ? sub(`<span class="ed-k">Niche:</span>${esc(r.oss.niche)}`, "wrap") : ""}</div>` : ""}
+            ${r.oss?.key ? `<div class="ed-row">${sub(`<span class="ed-k">One-shot system:</span>${esc(EE.HUNT_L[r.leadSource] || r.oss.system)}`, "gold wrap")}${r.oss.niche ? sub(`<span class="ed-k">Niche:</span>${esc(r.oss.niche)}`, "wrap") : ""}</div>` : ""}
             <div class="ed-row">${o ? lab.split(" · ").map((x, i) => sub(i === 0 && o.ok ? `${icon("check")}${esc(x)}` : esc(x), i === 0 ? (o.ok ? "ok" : o.ok === false ? "warn" : "") : "")).join("") : ""}</div>
-            ${url ? `<div class="ed-demo">${ext(url, r.oss?.key ? (r.oss.state === "MVP live" ? "Open working app" : r.oss.state === "Working demo" ? "Open working version" : "Open diagram") : undefined)}${up != null ? `<span class="ed-http ${up ? "ok" : "warn"}" title="probed ${esc(exact(d.checked))}"><i></i>${esc(d.http)}${d.host && !up ? " · " + esc(d.host) + " off" : ""}</span>` : ""}</div>` : ""}
+            ${url ? `<div class="ed-demo">${ext(url, r.oss?.key ? (r.oss.state === "MVP live" ? "Open Demo" : r.oss.state === "Working demo" ? "Open Demo" : "Open System design") : undefined)}${up != null ? `<span class="ed-http ${up ? "ok" : "warn"}" title="probed ${esc(exact(d.checked))}"><i></i>${esc(d.http)}${d.host && !up ? " · " + esc(d.host) + " off" : ""}</span>` : ""}</div>` : ""}
             ${o?.file ? `<div class="ed-kv mono">${icon("film")}${esc(o.file)}</div>` : ""}
             ${d.ready ? `<div class="ed-kv">${icon("check")}demo ready ${time(d.ready)}</div>` : ""}
             ${(d.facts || []).length ? `<div class="ed-row">${d.facts.map(([k, v]) => num(k, v)).join("")}</div>` : ""}
@@ -535,34 +583,49 @@
     const rail = `<aside class="ed-rail">
       <div data-in class="ed-group"><div class="ed-gh">Properties</div>
         ${prop("Status", stNow.label ? sub(esc(stNow.label), "st s-" + esc(stNow.key)) : "")}
-        ${prop("Job", r.job_tag ? `<b data-jobtag style="font-family:ui-monospace,monospace">Job ${esc(r.job_tag)}</b> <span class="ed-dim">say &quot;job ${esc(r.job_tag)}&quot;</span>` : "")}
+        ${prop("Job", r.job_tag ? `<b data-jobtag style="font-family:ui-monospace,monospace">Job ${esc(r.job_tag)}</b>` : "")}
         ${prop("Source", badge(r.type, r))}
         ${prop("Posted", dt(S("posted")))}
-        ${prop("Built", dt(S("built")))}
-        ${prop("Recorded", dt(S("recorded")))}
+        ${r.account ? prop("Built", dt(S("built"))) : ""}
+        ${r.account ? prop("Recorded", dt(S("recorded"))) : ""}
         ${prop(S("sent").label || "Sent", dt(S("sent")) + propLink(S("sent").proposal_id))}
         ${prop("Outcome", r.outcome && r.outcome.key !== "new" ? sub(esc(r.outcome.label), "gold") + (r.outcome.at ? `<span class="ed-dim">${esc(exact(r.outcome.at))}</span>` : "") : "")}
-        ${prop("Resume", r.outcome?.resume ? `<span data-resume>${esc(r.outcome.resume.variant || "variant not recorded")}</span>${r.outcome.resume.pdf ? " " + ext(r.outcome.resume.pdf, "PDF") : ""}` : "")}
-        ${prop("Found", r.found ? `${time(r.found)}<span class="ed-dim">${esc(exact(r.found))}</span>` : "")}
+        ${r.account ? prop("Resume", r.outcome?.resume ? `<span data-resume>${esc(r.outcome.resume.variant || "variant not recorded")}</span>${r.outcome.resume.pdf ? " " + ext(r.outcome.resume.pdf, "PDF") : ""}` : "") : ""}
+        ${r.account ? prop("Resume sent", r.resumeSent ? `<span class="mono">${esc(r.resumeSent.file)}</span>${r.resumeSent.sent_at ? time(r.resumeSent.sent_at) + `<span class="ed-dim">${esc(exact(r.resumeSent.sent_at))}</span>` : ""}` : "") : ""}
+        ${prop("Lead added", r.found ? `${time(r.found)}<span class="ed-dim">${esc(exact(r.found))}</span>` : "")}
         ${prop("Fit", num1("fit") != null ? esc(num1("fit")) : "")}
         ${prop("Closed", r.closed ? "yes" : "")}
-        ${prop("Detected by", r.raw?.poller ? esc(r.raw.poller) : "")}
+        ${r.account ? prop("Detected by", r.raw?.poller ? esc(r.raw.poller) : "") : ""}
         ${prop("Replies", r.replyCount != null ? esc(r.replyCount) : "")}
+        ${!r.account && typeof EE_UV !== "undefined" ? EE_UV.prop(r.id) : ""}
         ${prop("Client", r.client ? esc(r.client) : "")}
         ${prop("Budget", num1("budget") ? esc(num1("budget")) : "")}
         ${prop("Client spent", num1("client spent") ? esc(num1("client spent")) : "")}
         ${prop("Location", r.location || P?.place ? esc(r.location || P.place) : "")}
-        ${prop("One-shot system", !r.oss ? "" : r.oss.key ? sub(icon(r.oss.take === "entire" ? "film" : r.oss.take === "none" ? "link" : "video") + esc(r.oss.system), "gold wrap") : sub(`${esc(r.oss.hunt)} · No one-shot yet`, "warn"))}
-        ${prop("Niche", r.oss?.niche ? sub(esc(r.oss.niche), "wrap") : "")}
-        ${prop("Demo", r.oss?.key ? (d => `<span class="ed-sub wrap ${d.ok ? "ok" : d.ok === false ? "warn" : ""}" title="${esc(d.about)}">${esc(d.say)}</span>`)(E().demoOf(r)) : "")}
-        ${prop("Demo page", r.oss?.url ? ext(r.oss.url, r.oss.state === "MVP live" ? "Working app" : r.oss.state === "Working demo" ? "Working version" : "Diagram") : "")}
-        ${prop("Prospect page", /^job/.test(r.type || "") && r.target ? ext("https://tyleryouk.com/for/" + String(r.target).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""), "tyleryouk.com/for/" + String(r.target).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")) : "")}
+        ${r.account ? prop("Build", !r.oss ? "" : r.oss.key ? sub(icon(r.oss.take === "entire" ? "film" : r.oss.take === "none" ? "link" : "video") + esc(EE.HUNT_L[r.leadSource] || r.oss.system), "gold wrap") : sub(`${esc(r.oss.hunt)} · No Build yet`, "warn")) : ""}
+        ${r.account ? prop("Niche", r.oss?.niche ? sub(esc(r.oss.niche), "wrap") : "") : ""}
+        ${r.account ? prop("Demo", r.oss?.key ? (d => `<span class="ed-sub wrap ${d.ok ? "ok" : d.ok === false ? "warn" : ""}" title="${esc(d.about)}">${esc(d.say)}</span>`)(E().demoOf(r)) : "") : ""}
+        ${r.account ? prop("Demo page", r.oss?.url ? ext(r.oss.url, r.oss.state === "MVP live" ? "Working app" : r.oss.state === "Working demo" ? "Working version" : "Diagram") : "") : ""}
+        ${r.account ? prop("Prospect page", /^job/.test(r.type || "") && r.target ? ext("https://example.com/for/" + String(r.target).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""), "example.com/for/" + String(r.target).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")) : "") : ""}
         ${prop("Post", ext(P?.jobUrl || raw.link || r.url))}
+        ${!r.account ? prop("Demo", r.demoUrl ? ext(r.demoUrl) : "") : ""}
         ${prop("Website", ext(r.website || raw.url))}
       </div>
     </aside>`;
 
-    return `<div class="ed">${top}<div class="ed-grid"><main class="ed-main"><div class="ed-col">${head}${C.join("")}</div></main>${rail}</div></div>`;
+    // Video is supplemental (the owner 12-08): every video card goes into ONE collapsed section at the bottom
+    const VID = /data-card="(vsl|versions|variants|recordings|vslbuild|data|analysis)"/, vids = C.filter(x => VID.test(x.slice(0, 200))), rest = C.filter(x => !VID.test(x.slice(0, 200)));
+    if (vids.length) rest.push(`<details class="ed-card ed-fold" data-card="videoopt" data-in><summary><span class="ed-ch">${icon("video")}Video (optional)</span><span class="ed-sp"></span><span class="chev"></span></summary><div class="ed-body">${vids.join("")}</div></details>`);
+    rest.push(videoSessions(r));   // fleet-rnef: the video sessions of this lead or account (script at session start, take, render, send), outside the optional fold and kept on the lead page
+    C.length = 0; C.push(...rest);
+    if (!r.account) {   // S2: the lead page keeps the post, what was sent, fit, next step and activity; the fleet's build, video, script, job and record cards are internal
+      const GONE = /^<(section|details)[^>]*data-card="(record|take|script|dates|jobs|oneshot|videoopt|vslbuild|vsl|data|recordings|versions|variants|build|analysis|sources|resumesent)"/;
+      for (let i = C.length - 1; i >= 0; i--) if (GONE.test(C[i].trim())) C.splice(i, 1);
+    }
+
+    if (!r.account && typeof EE_UV !== "undefined") { const uc = EE_UV.card(r.id, icon("video")); if (uc) C.unshift(uc); }   // Feature #16384: the lead's video in Universe; no video, no card
+    const TAB0 = hashTab(r.id);
+    return `<div class="ed">${top}<div class="ed-grid"><main class="ed-main"><div class="ed-col">${head}${tabBar(r, TAB0)}${(h => h.replace(/data-tabc="([a-z]+)"/g, (m, t) => t === TAB0 ? m : 'hidden ' + m))(tagTabs(C))}</div></main>${rail}</div></div>`;
   }
 
   // j/k and Left/Right walk the feed while the page is open (Esc/back is handled by the app).
@@ -576,5 +639,5 @@
     if (b) { e.preventDefault(); b.click(); }
   });
 
-  window.EEDetail = {render, PKG, rowChanged: () => { rowDirty = true; setTimeout(takeRefresh, 300); }};
+  window.EEDetail = {render, PKG, rowChanged: () => {}};
 })();

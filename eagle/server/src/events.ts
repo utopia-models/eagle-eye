@@ -10,10 +10,10 @@
 import { z } from "zod";
 import { HttpError, type Tx } from "./db.ts";
 import { emit } from "./rest.ts";
-import { upsertHuntItem, assertOneShotSystem } from "./hunts.ts";
+import { upsertLead, assertOneShotSystem } from "./hunts.ts";
 import type { Actor } from "./keys.ts";
 
-export const KINDS = ["proposal_sent", "video_attached", "vsl_recorded", "render_done", "email_sent", "reply_received", "watched", "one_shot_built", "one_shot_blocked", "vsl_stage", "one_shot_scored", "one_shot_scripted", "vizier_queued", "text_proposal_sent"] as const;
+export const KINDS = ["proposal_sent", "video_attached", "vsl_recorded", "render_done", "email_sent", "reply_received", "watched", "one_shot_built", "one_shot_blocked", "vsl_stage", "one_shot_scored", "one_shot_scripted", "eagle_live_queued", "text_proposal_sent"] as const;
 
 const ts = z.string().refine(s => !Number.isNaN(Date.parse(s)), "must be an ISO timestamp");
 export const FactIn = z.object({
@@ -22,7 +22,7 @@ export const FactIn = z.object({
   at: ts,
   itemRef: z.object({
     itemId: z.string().uuid().optional(),
-    huntType: z.string().optional(),
+    leadSource: z.string().optional(),
     job: z.string().optional(),                          // Upwork job key ~02...
     url: z.string().optional(),
     slug: z.string().optional(),
@@ -57,7 +57,7 @@ export function effect(f: Pick<Fact, "kind" | "proof">): Partial<Record<keyof ty
     case "text_proposal_sent": return { stage: "sent" };   // the text proposal on its own (UTO-4753): a later VSL edit of the same proposal is its own video_attached fact
     case "reply_received": return { stage: "replied", reply_status: "replied" };
     case "watched": return { vsl_stage: "watched", reply_status: "watched" };
-    case "one_shot_built": case "one_shot_blocked": case "vsl_stage": case "one_shot_scored": case "one_shot_scripted": case "vizier_queued": return {};   // scored / scripted / queued: the track's score, script and Vizier steps (fleet#2066), record only
+    case "one_shot_built": case "one_shot_blocked": case "vsl_stage": case "one_shot_scored": case "one_shot_scripted": case "eagle_live_queued": return {};   // scored / scripted / queued: the track's score, script and Eagle Live steps (fleet#2066), record only
       // vsl_stage: a stamp of one VSL build stage (knowledge#19939)   // no stage move: built stamps details.ready_at (applyFact), blocked is recorded only
   }
 }
@@ -81,34 +81,34 @@ async function one(tx: Tx, sql: string, args: unknown[]): Promise<string | null>
 
 /** The card a fact is about, from the strongest reference it carries. -> {id, via} or null. */
 export async function resolveItem(tx: Tx, r: Fact["itemRef"]): Promise<{ id: string; via: string } | null> {
-  if (r.itemId) { const id = await one(tx, `select id from hunt_items where id = $1 and ${live}`, [r.itemId]); if (id) return { id, via: "itemId" }; }
+  if (r.itemId) { const id = await one(tx, `select id from leads where id = $1 and ${live}`, [r.itemId]); if (id) return { id, via: "itemId" }; }
   const job = jobKey(r.job) || jobKey(r.url);
   if (job) {
-    const id = await one(tx, `select id from hunt_items where hunt_type = 'upwork' and external_id in ($1, $2) and ${live} order by created_at limit 1`, [job, job.slice(1)]);
+    const id = await one(tx, `select id from leads where lead_source = 'upwork' and external_id in ($1, $2) and ${live} order by created_at limit 1`, [job, job.slice(1)]);
     if (id) return { id, via: "job" };
   }
   if (r.proposalId) {
-    const id = await one(tx, `select i.id from touches t join hunt_items i on i.id = t.item_id where t.channel = 'upwork' and t.provider_id = $1 and i.${live} limit 1`, [r.proposalId]);
+    const id = await one(tx, `select i.id from touches t join leads i on i.id = t.item_id where t.channel = 'upwork' and t.provider_id = $1 and i.${live} limit 1`, [r.proposalId]);
     if (id) return { id, via: "proposalId" };
   }
   if (r.messageId) {
-    const id = await one(tx, `select i.id from touches t join hunt_items i on i.id = t.item_id where (t.provider_id = $1 or t.thread_id = $1) and i.${live} limit 1`, [r.messageId]);
+    const id = await one(tx, `select i.id from touches t join leads i on i.id = t.item_id where (t.provider_id = $1 or t.thread_id = $1) and i.${live} limit 1`, [r.messageId]);
     if (id) return { id, via: "messageId" };
   }
   if (r.url) {
-    const id = await one(tx, `select i.id from hunt_items i left join upwork_jobs u on u.item_id = i.id left join job_posts j on j.item_id = i.id
+    const id = await one(tx, `select i.id from leads i left join upwork_jobs u on u.item_id = i.id left join job_posts j on j.item_id = i.id
         left join funding_signals f on f.item_id = i.id
       where i.${live} and $1 in (i.details->>'link', i.details->>'url', u.job_url, j.source_url, f.source_url) limit 1`, [r.url]);
     if (id) return { id, via: "url" };
   }
   if (r.slug) {
     const id = await one(tx, `select coalesce(
-        (select v.item_id from viewers v join hunt_items i on i.id = v.item_id where v.slug = $1 and i.${live} limit 1),
-        (select i.id from hunt_items i where i.${live} and (i.details->>'slug' = $1 or i.details->>'tabs' like '%/' || $1 || '/%') limit 1)) as id`, [r.slug]);
+        (select v.item_id from viewers v join leads i on i.id = v.item_id where v.slug = $1 and i.${live} limit 1),
+        (select i.id from leads i where i.${live} and (i.details->>'slug' = $1 or i.details->>'tabs' like '%/' || $1 || '/%') limit 1)) as id`, [r.slug]);
     if (id) return { id, via: "slug" };
   }
   if (r.title) {
-    const id = await one(tx, `select i.id from hunt_items i join upwork_jobs u on u.item_id = i.id
+    const id = await one(tx, `select i.id from leads i join upwork_jobs u on u.item_id = i.id
       where i.${live} and lower(u.title) = lower($1) order by (i.external_id like 'alert:%'), i.created_at limit 1`, [r.title]);
     if (id) return { id, via: "title" };
   }
@@ -117,10 +117,10 @@ export async function resolveItem(tx: Tx, r: Fact["itemRef"]): Promise<{ id: str
 
 /** A title-only Upwork alert row (external_id alert:<hash>) is the same job as the card with its job key: fold it in. */
 export async function mergeAlertTwins(tx: Tx, ws: string, actor: Actor, itemId: string) {
-  const it = (await tx.query(`select i.external_id, u.title from hunt_items i join upwork_jobs u on u.item_id = i.id where i.id = $1 and i.hunt_type = 'upwork'`, [itemId])).rows[0];
+  const it = (await tx.query(`select i.external_id, u.title from leads i join upwork_jobs u on u.item_id = i.id where i.id = $1 and i.lead_source = 'upwork'`, [itemId])).rows[0];
   if (!it || it.external_id.startsWith("alert:")) return [];
-  const twins = (await tx.query(`update hunt_items i set deleted_at = now(), details = i.details || jsonb_build_object('merged_into', $1::text)
-      from upwork_jobs u where u.item_id = i.id and i.hunt_type = 'upwork' and i.external_id like 'alert:%' and i.deleted_at is null
+  const twins = (await tx.query(`update leads i set deleted_at = now(), details = i.details || jsonb_build_object('merged_into', $1::text)
+      from upwork_jobs u where u.item_id = i.id and i.lead_source = 'upwork' and i.external_id like 'alert:%' and i.deleted_at is null
         and lower(u.title) = lower($2) and i.id <> $1 returning i.id, i.external_id`, [itemId, it.title])).rows;
   for (const t of twins)
     await emit(tx, { workspaceId: ws, actor, itemId: t.id, type: "item.merged", data: { into: itemId, external_id: t.external_id, why: "title-only alert row of the same Upwork job" } });
@@ -141,20 +141,20 @@ export async function applyFact(tx: Tx, ws: string, actor: Actor, raw: unknown) 
   if (!hit) {
     // nothing matched: make the card so the fact is never lost, flagged for the drift audit and the Architect
     const job = jobKey(f.itemRef.job) || jobKey(f.itemRef.url);
-    const huntType = f.itemRef.huntType || (job ? "upwork" : null);
-    if (!huntType) throw new HttpError(422, "no card matches this fact and it names no huntType/job to create one from", { key, itemRef: f.itemRef });
+    const leadSource = f.itemRef.leadSource || (job ? "upwork" : null);
+    if (!leadSource) throw new HttpError(422, "no card matches this fact and it names no leadSource/job to create one from", { key, itemRef: f.itemRef });
     const title = f.itemRef.title || (f.proof as any).title || job || f.itemRef.slug || key;
     const ext = job || `auto:${key}`;
-    const r = await upsertHuntItem(tx, ws, actor, {
-      huntType, externalId: ext, target: title, signal: `auto-created from ${f.kind}`, signalAt: f.at,
+    const r = await upsertLead(tx, ws, actor, {
+      leadSource, externalId: ext, target: title, signal: `auto-created from ${f.kind}`, signalAt: f.at,
       details: { auto_created: true, auto_created_from: key, ...(f.itemRef.url ? { link: f.itemRef.url } : {}) },
-      ...(huntType === "upwork" ? { upwork: { title, postedAt: f.at, jobUrl: f.itemRef.url ?? (job ? `https://www.upwork.com/jobs/${job}` : null) } } : {}),
+      ...(leadSource === "upwork" ? { upwork: { title, postedAt: f.at, jobUrl: f.itemRef.url ?? (job ? `https://www.upwork.com/jobs/${job}` : null) } } : {}),
     }, true);
     hit = { id: r.row.id, via: "auto_created" };
     autoCreated = true;
   }
 
-  const before = (await tx.query(`select stage, vsl_stage, reply_status, one_shot_system, details->>'one_shot_niche' as niche from hunt_items where id = $1 for update`, [hit.id])).rows[0];
+  const before = (await tx.query(`select stage, vsl_stage, reply_status, one_shot_system, details->>'one_shot_niche' as niche from leads where id = $1 for update`, [hit.id])).rows[0];
   const want = effect(f);
   const sets: string[] = [], args: unknown[] = [hit.id];
   if (f.oneShotSystem && f.oneShotSystem !== before.one_shot_system) {
@@ -169,11 +169,11 @@ export async function applyFact(tx: Tx, ws: string, actor: Actor, raw: unknown) 
   }
   // knowledge#17557: the builder says a package is ready -> the timeline "One-shot built" step reads details.ready_at (earliest wins)
   if (f.kind === "one_shot_built")
-    await tx.query(`update hunt_items set details = details || jsonb_build_object('ready_at', $2::text)
+    await tx.query(`update leads set details = details || jsonb_build_object('ready_at', $2::text)
       where id = $1 and (details->>'ready_at' is null or details->>'ready_at' > $2)`, [hit.id, new Date(f.at).toISOString()]);
   const changed: Record<string, { from: string; to: string }> = {};
   if (sets.length) {
-    const after = (await tx.query(`update hunt_items set ${sets.join(", ")} where id = $1
+    const after = (await tx.query(`update leads set ${sets.join(", ")} where id = $1
       returning stage, vsl_stage, reply_status, one_shot_system, details->>'one_shot_niche' as niche`, args)).rows[0];
     for (const k of [...Object.keys(ORDER), "one_shot_system", "niche"]) if (before[k] !== after[k]) changed[k] = { from: before[k], to: after[k] };
     await emit(tx, { workspaceId: ws, actor, itemId: hit.id, type: "item.updated", data: { ...changed, fact: key } });

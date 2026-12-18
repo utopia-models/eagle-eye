@@ -1,33 +1,37 @@
-// A tenant's job hunt (fleet#6125): jobs + hiring managers (Hunts), applications (one-shots, with a status timeline) and LinkedIn contacts (Roosts).
-// POST /rest/applicationEvents and /rest/linkedinContacts write; the MAIN Eagle Eye app reads them through /api/feed and /api/roosts
+// A tenant's job hunt (fleet#6125): jobs + hiring managers (Hunts), applications (one-shots, with a status timeline) and LinkedIn contacts (Accounts).
+// POST /rest/applicationEvents and /rest/linkedinContacts write; the MAIN Eagle Eye app reads them through /api/feed and /api/accounts
 // (feed.ts merges tenantFeed()); there is no separate page. Real data only: nothing is seeded.
 import { z } from "zod";
 import { HttpError, camelRow, type Tx } from "./db.ts";
 import { emit } from "./rest.ts";
+import { resolveCompanyId, emailCompanyDomain } from "./company.ts";
 import type { Actor } from "./keys.ts";
 
 // Per-tenant settings (roles, locations, filters, resume folder, campaign) live in tenants/<workspace slug>.json, never in code.
 import { readFileSync } from "node:fs";
-import { asOwner } from "./db.ts";
-import { TENANTS_DIR } from "./owner.ts";
+import { asApp } from "./db.ts";
+import { TENANTS_DIR, PRIVATE_TENANTS_DIR } from "./owner.ts";
 export type Tenant = { owner?: boolean; name?: string; title?: string; roles: string[]; boards?: string[]; resumes?: Record<string, { name?: string; url?: string }>; locations?: { remote?: boolean; onsite?: string[] };
   filters?: { clearance?: boolean; usCitizenship?: boolean; reason?: string }; resumeFolder?: { name?: string; driveFolderId?: string }; campaign?: Record<string, unknown>;
   crm?: { classmateKeywords?: string[]; selfUrl?: string };
   interview?: { textTo?: string; phoneDevice?: string; phoneBin?: string; prepDefault?: string };
   weekly?: { built?: string[]; next?: string[] };   // the weekly update's prose (tenants/<slug>.json); its numbers are counted
+  tmux?: { cmd: string; where?: string };   // ask 5698: the command that enters this person's tmux session, the last line of their Eagle Eye page
   goalsStatus?: string; goalsHideWhenMissing?: boolean;   // path of the tenant goals loop's goals-status.json (goals.ts); hidden while missing when goalsHideWhenMissing
   outreach?: any };   // outreach: copy, cadence and limits (tenants/<slug>.json); read by crm.ts
 const tenants = new Map<string, Tenant>();
 export function tenantConfig(slug: string): Tenant {
   if (!/^[a-z0-9-]+$/.test(slug)) return { roles: [] };
   if (!tenants.has(slug)) {
-    try { tenants.set(slug, JSON.parse(readFileSync(`${TENANTS_DIR}/${slug}.json`, "utf8"))); } catch { tenants.set(slug, { roles: [] }); }
+    let t: Tenant = { roles: [] };
+    for (const dir of [TENANTS_DIR, PRIVATE_TENANTS_DIR]) { try { t = JSON.parse(readFileSync(`${dir}/${slug}.json`, "utf8")); break; } catch { /* not in this dir */ } }
+    tenants.set(slug, t);
   }
   return tenants.get(slug)!;
 }
 const slugs = new Map<string, string>();
 export async function slugOf(ws: string): Promise<string> {
-  if (!slugs.has(ws)) slugs.set(ws, (await asOwner(async tx => (await tx.query("select slug from workspaces where id = $1", [ws])).rows[0]))?.slug ?? "");
+  if (!slugs.has(ws)) slugs.set(ws, (await asApp(async tx => (await tx.query("select ee_workspace_slug($1) slug", [ws])).rows[0]))?.slug ?? "");
   return slugs.get(ws)!;
 }
 export const STEPS = ["found", "applied", "emailed", "replied", "screen", "technical", "offer", "rejected"] as const;
@@ -67,7 +71,7 @@ export const EventIn = z.object({
 export type EventInput = z.infer<typeof EventIn>;
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120);
-const STAGE: Record<string, [string, string]> = { // step -> [hunt_items.stage, reply_status]
+const STAGE: Record<string, [string, string]> = { // step -> [leads.stage, reply_status]
   found: ["new", "none"], applied: ["sent", "none"], emailed: ["sent", "opened"], replied: ["replied", "replied"],
   screen: ["replied", "booked"], technical: ["replied", "booked"], offer: ["replied", "won"], rejected: ["replied", "lost"] };
 
@@ -80,12 +84,12 @@ export async function applicationEvent(tx: Tx, ws: string, actor: Actor, raw: un
   if (b.kind === "job" && b.board && cfg.boards?.length && !cfg.boards.some(x => x.toLowerCase() === b.board!.toLowerCase())) throw new HttpError(400, `board must be one of: ${cfg.boards.join(", ")}`);
   const why = blockedReason(cfg, [b.role, b.company, b.jobDescription, b.note], b.location);
   if (why) throw new HttpError(422, why, { filtered: true });
-  const huntType = b.kind === "job" ? "job_post" : b.kind === "manager" ? "hiring_manager" : "application";
-  const ht = (await tx.query("select id from hunt_types where key = $1 and deleted_at is null", [huntType])).rows[0];
-  if (!ht) throw new HttpError(400, `workspace has no hunt type ${huntType}`);
+  const leadSource = b.kind === "job" ? "job_post" : b.kind === "manager" ? "hiring_manager" : "application";
+  const ht = (await tx.query("select id from lead_sources where key = $1 and deleted_at is null", [leadSource])).rows[0];
+  if (!ht) throw new HttpError(400, `workspace has no hunt type ${leadSource}`);
   const ext = b.key || slug(b.company + " " + b.role + (b.kind === "manager" ? " " + (b.hiringManager?.email || b.hiringManager?.name || "") : ""));
   const at = new Date(b.at || Date.now()).toISOString();
-  const prev = (await tx.query("select * from hunt_items where hunt_type = $1 and external_id = $2 for update", [huntType, ext])).rows[0] ?? null;
+  const prev = (await tx.query("select * from leads where lead_source = $1 and external_id = $2 for update", [leadSource, ext])).rows[0] ?? null;
   const revived = !!prev?.deleted_at;   // a row soft-deleted through the API comes back fresh, never with its old timeline
   const d: any = revived ? {} : { ...(prev?.details ?? {}) };
   const set = (k: string, v: unknown) => { if (v !== undefined) d[k] = v; };
@@ -108,24 +112,25 @@ export async function applicationEvent(tx: Tx, ws: string, actor: Actor, raw: un
   const [stage, reply] = b.kind === "application" && far >= 0 ? STAGE[STEPS[far]] : ["new", "none"];
   const signal = b.kind === "application" ? (far >= 0 ? STEPS[far] : "found") + " · " + b.role : b.role;
   // ONE job id per natural key: the application, its job post and its hiring-manager rows share it
-  const jobId: string = prev?.job_id ?? (await tx.query("select job_id from hunt_items where external_id = $1 and job_id is not null limit 1", [ext])).rows[0]?.job_id
+  const jobId: string = prev?.job_id ?? (await tx.query("select job_id from leads where external_id = $1 and job_id is not null limit 1", [ext])).rows[0]?.job_id
     ?? (await tx.query("select 'J-' || nextval('job_id_seq') as id")).rows[0].id;
+  const companyId = prev?.company_id ?? await resolveCompanyId(tx, ws, { name: b.company, domain: d.hiring_manager?.email ? await emailCompanyDomain(tx, d.hiring_manager.email) : null, url: b.jobUrl }, "apply_url");
   let row: any, status: "created" | "updated";
   if (prev) {
-    row = (await tx.query(`update hunt_items set target=$2, signal=$3, signal_at=$4, stage=$5, reply_status=$6, details=$7, vsl_stage=$8, deleted_at=null, job_id=$9 where id=$1 returning *`,
-      [prev.id, b.company, signal, at, stage, reply, d, d.vsl_sent ? "sent" : "none", jobId])).rows[0]; status = revived ? "created" : "updated";
+    row = (await tx.query(`update leads set target=$2, signal=$3, signal_at=$4, stage=$5, reply_status=$6, details=$7, vsl_stage=$8, deleted_at=null, job_id=$9, company_id=coalesce(company_id,$10) where id=$1 returning *`,
+      [prev.id, b.company, signal, at, stage, reply, d, d.vsl_sent ? "sent" : "none", jobId, companyId])).rows[0]; status = revived ? "created" : "updated";
   } else {
-    row = (await tx.query(`insert into hunt_items (workspace_id, hunt_type_id, hunt_type, external_id, target, signal, signal_at, stage, reply_status, vsl_stage, details, created_by, backend_agent, job_id)
-      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) returning *`,
-      [ws, ht.id, huntType, ext, b.company, signal, at, stage, reply, d.vsl_sent ? "sent" : "none", d, JSON.stringify(actor), actor.name, jobId])).rows[0]; status = "created";
+    row = (await tx.query(`insert into leads (workspace_id, lead_source_id, lead_source, external_id, target, signal, signal_at, stage, reply_status, vsl_stage, details, created_by, backend_agent, job_id, company_id)
+      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) returning *`,
+      [ws, ht.id, leadSource, ext, b.company, signal, at, stage, reply, d.vsl_sent ? "sent" : "none", d, JSON.stringify(actor), actor.name, jobId, companyId])).rows[0]; status = "created";
   }
   await emit(tx, { workspaceId: ws, actor, itemId: row.id, type: status === "created" ? "item.found" : "item.updated",
-    data: { hunt_type: huntType, target: row.target, signal: row.signal, step: step ?? null } });
+    data: { lead_source: leadSource, target: row.target, signal: row.signal, step: step ?? null } });
   return { row, status };
 }
 
-/** A LinkedIn contact (the Roosts of a tenant): one person, how they relate (connection | recruiter | hiring_manager), and optionally one message.
- *  Written by the tenant's LinkedIn agent; the Roosts tab shows everyone who wrote back. Same key = same person (idempotent). */
+/** A LinkedIn contact (the Accounts of a tenant): one person, how they relate (connection | recruiter | hiring_manager), and optionally one message.
+ *  Written by the tenant's LinkedIn agent; the Accounts tab shows everyone who wrote back. Same key = same person (idempotent). */
 export const ContactIn = z.object({
   name: z.string().min(1), headline: z.string().max(300).optional(), company: z.string().optional(), linkedinUrl: z.string().optional(), email: z.string().email().optional(),
   relation: z.enum(["connection", "recruiter", "hiring_manager"]).default("connection"),
@@ -135,25 +140,25 @@ export async function linkedinContact(tx: Tx, ws: string, actor: Actor, raw: unk
   const p = ContactIn.safeParse(raw);
   if (!p.success) throw new HttpError(400, "invalid linkedinContact", { issues: p.error.issues });
   const b = p.data;
-  let co: any = null;
-  if (b.company) co = (await tx.query("select id from companies where workspace_id = $1 and lower(name) = lower($2) and deleted_at is null limit 1", [ws, b.company])).rows[0]
-    ?? (await tx.query("insert into companies (workspace_id, name) values ($1, $2) returning id", [ws, b.company])).rows[0];
+  // company-first (0056): the contact's company is the resolver's (work-email domain first, then the name), never a raw insert by name
+  const coId = await resolveCompanyId(tx, ws, { name: b.company, domain: await emailCompanyDomain(tx, b.email) }, "email_domain");
+  const co: any = coId ? { id: coId } : null;
   let person = b.linkedinUrl ? (await tx.query("select * from people where workspace_id = $1 and linkedin_url = $2 and deleted_at is null", [ws, b.linkedinUrl])).rows[0] : null;
   if (person) person = (await tx.query("update people set full_name=$2, title=coalesce($3,title), company_id=coalesce($4,company_id), email=coalesce($5,email), updated_at=now() where id=$1 returning *",
     [person.id, b.name, b.headline ?? null, co?.id ?? null, b.email ?? null])).rows[0];
   else person = (await tx.query("insert into people (workspace_id, company_id, full_name, title, email, linkedin_url) values ($1,$2,$3,$4,$5,$6) returning *",
     [ws, co?.id ?? null, b.name, b.headline ?? null, b.email ?? null, b.linkedinUrl ?? null])).rows[0];
   const note = [b.relation.replace("_", " "), b.headline].filter(Boolean).join(" · ");
-  let roost = (await tx.query("select * from roosts where workspace_id = $1 and person_id = $2 and deleted_at is null", [ws, person.id])).rows[0];
-  if (roost) await tx.query("update roosts set notes = $2, updated_at = now() where id = $1", [roost.id, note]);
-  else roost = (await tx.query("insert into roosts (workspace_id, person_id, company_id, kind, notes) values ($1,$2,$3,'network',$4) returning *", [ws, person.id, co?.id ?? null, note])).rows[0];
+  let account = (await tx.query("select * from accounts where workspace_id = $1 and person_id = $2 and deleted_at is null", [ws, person.id])).rows[0];
+  if (account) await tx.query("update accounts set notes = $2, updated_at = now() where id = $1", [account.id, note]);
+  else account = (await tx.query("insert into accounts (workspace_id, person_id, company_id, kind, notes) values ($1,$2,$3,'network',$4) returning *", [ws, person.id, co?.id ?? null, note])).rows[0];
   let reply = false;
   if (b.message?.direction === "in") {
-    const r = await tx.query("insert into replies (workspace_id, roost_id, channel, body, received_at, provider_id) values ($1,$2,'linkedin',$3,$4,$5) on conflict (workspace_id, channel, provider_id) do nothing", [ws, roost.id, b.message.body, b.message.at, b.message.id]);
+    const r = await tx.query("insert into replies (workspace_id, account_id, channel, body, received_at, provider_id) values ($1,$2,'linkedin',$3,$4,$5) on conflict (workspace_id, channel, provider_id) do nothing", [ws, account.id, b.message.body, b.message.at, b.message.id]);
     reply = !!r.rowCount;
   } else if (b.message) {
-    await tx.query("insert into touches (workspace_id, roost_id, channel, sent_at, provider_id) values ($1,$2,'linkedin',$3,$4) on conflict do nothing", [ws, roost.id, b.message.at, b.message.id]);
+    await tx.query("insert into touches (workspace_id, account_id, channel, sent_at, provider_id) values ($1,$2,'linkedin',$3,$4) on conflict do nothing", [ws, account.id, b.message.at, b.message.id]);
   }
-  await emit(tx, { workspaceId: ws, actor, roostId: roost.id, type: "roost.updated", data: { relation: b.relation } });
-  return { personId: person.id, roostId: roost.id, reply };
+  await emit(tx, { workspaceId: ws, actor, accountId: account.id, type: "account.updated", data: { relation: b.relation } });
+  return { personId: person.id, accountId: account.id, reply };
 }

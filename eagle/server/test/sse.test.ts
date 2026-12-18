@@ -44,7 +44,7 @@ async function collect(url: string, headers: Record<string, string>, want: { typ
 
 test("an insert through the API reaches an open SSE client as item.found, with the feed row attached", async () => {
   const frames = await collect(`${base}/api/stream?workspace=owner`, {}, { type: "item.found", n: 1 },
-    async () => { assert.equal((await api(tok, "POST", "/rest/huntItems?upsert=true", item({ externalId: "sse-1" }))).status, 201); });
+    async () => { assert.equal((await api(tok, "POST", "/rest/leads?upsert=true", item({ externalId: "sse-1" }))).status, 201); });
   const f = frames.find(x => x.event === "item.found");
   assert.ok(f, "no item.found frame: " + JSON.stringify(frames));
   assert.match(f!.id!, /^[0-9a-f-]{36}$/);
@@ -54,19 +54,19 @@ test("an insert through the API reaches an open SSE client as item.found, with t
 
 test("an unchanged re-find emits nothing; a change emits item.updated", async () => {
   const frames = await collect(`${base}/api/stream?workspace=owner`, {}, { type: "item.updated", n: 1 }, async () => {
-    await api(tok, "POST", "/rest/huntItems?upsert=true", item({ externalId: "sse-1" }));
-    await api(tok, "POST", "/rest/huntItems?upsert=true", item({ externalId: "sse-1", signal: "changed" }));
+    await api(tok, "POST", "/rest/leads?upsert=true", item({ externalId: "sse-1" }));
+    await api(tok, "POST", "/rest/leads?upsert=true", item({ externalId: "sse-1", signal: "changed" }));
   });
   assert.deepEqual(frames.filter(f => f.event !== "ready").map(f => f.event), ["item.updated"]);
 });
 
 test("reconnect with Last-Event-ID replays what was missed, in order", async () => {
   const first = await collect(`${base}/api/stream?workspace=owner`, {}, { type: "item.found", n: 1 },
-    async () => { await api(tok, "POST", "/rest/huntItems?upsert=true", item({ externalId: "sse-2" })); });
+    async () => { await api(tok, "POST", "/rest/leads?upsert=true", item({ externalId: "sse-2" })); });
   const lastId = first.filter(f => f.event === "item.found").at(-1)!.id!;
   // written while no client was connected
-  await api(tok, "POST", "/rest/huntItems?upsert=true", item({ externalId: "sse-3" }));
-  await api(tok, "POST", "/rest/huntItems?upsert=true", item({ externalId: "sse-4" }));
+  await api(tok, "POST", "/rest/leads?upsert=true", item({ externalId: "sse-3" }));
+  await api(tok, "POST", "/rest/leads?upsert=true", item({ externalId: "sse-4" }));
   const again = await collect(`${base}/api/stream?workspace=owner`, { "last-event-id": lastId }, { type: "item.found", n: 2 });
   const found = again.filter(f => f.event === "item.found");
   assert.equal(found.length, 2);
@@ -75,9 +75,9 @@ test("reconnect with Last-Event-ID replays what was missed, in order", async () 
 
 test("a workspace's stream never carries another workspace's events", async () => {
   const oTok = await token(["*"], "guest");
-  await api(oTok, "POST", "/rest/metadata/huntTypes", { key: "upwork", label: "Upwork", icon: "upwork", version: "0.1.0" });
+  await api(oTok, "POST", "/rest/metadata/leadSources", { key: "upwork", label: "Upwork", icon: "upwork", version: "0.1.0" });
   const frames = await collect(`${base}/api/stream`, { authorization: `Bearer ${tok}` }, { type: "item.found", n: 1 }, async () => {
-    await api(oTok, "POST", "/rest/huntItems?upsert=true", item({ externalId: "guest-only" }));
+    await api(oTok, "POST", "/rest/leads?upsert=true", item({ externalId: "guest-only" }));
   }, 1500);
   assert.equal(frames.filter(f => f.event === "item.found").length, 0);
 });
@@ -85,7 +85,7 @@ test("a workspace's stream never carries another workspace's events", async () =
 test("a burst of writes in one transaction reaches the client complete and in order (no event overtaken)", async () => {
   const batch = Array.from({ length: 30 }, (_, i) => item({ externalId: `burst-${i}`, target: `Burst ${i}` }));
   const frames = await collect(`${base}/api/stream?workspace=owner`, {}, { type: "item.found", n: 30 },
-    async () => { assert.equal((await api(tok, "POST", "/rest/batch/huntItems?upsert=true", batch)).body.counts.created, 30); }, 8000);
+    async () => { assert.equal((await api(tok, "POST", "/rest/batch/leads?upsert=true", batch)).body.counts.created, 30); }, 8000);
   const found = frames.filter(f => f.event === "item.found");
   assert.equal(found.length, 30);
   assert.deepEqual(found.map(f => f.id), found.map(f => f.id).slice().sort());
@@ -93,10 +93,12 @@ test("a burst of writes in one transaction reaches the client complete and in or
 
 test("the LISTEN connection killed by the server (pg_terminate_backend): it reconnects, the open stream gets a resync frame, and the next insert still arrives (fleet#10614)", async () => {
   const frames = await collect(`${base}/api/stream?workspace=owner`, {}, { type: "item.found", n: 1 }, async () => {
-    const k = await pool.query("select pg_terminate_backend(pid) from pg_stat_activity where query ilike 'listen eagle_events%' and pid <> pg_backend_pid()");
+    const c = await pool.connect();   // resetDb leaves `set role eagleeye_owner` on a pooled connection, and that role cannot see the listener's query: reset it on the connection that asks
+    let k;
+    try { await c.query("reset role"); k = await c.query("select pg_terminate_backend(pid) from pg_stat_activity where query ilike 'listen eagle_events%' and pid <> pg_backend_pid()"); } finally { c.release(); }
     assert.ok(k.rowCount! >= 1, "no LISTEN backend found to kill");
     await new Promise(r => setTimeout(r, 3500));   // first retry is ~1 s
-    assert.equal((await api(tok, "POST", "/rest/huntItems?upsert=true", item({ externalId: "sse-reconnect" }))).status, 201);
+    assert.equal((await api(tok, "POST", "/rest/leads?upsert=true", item({ externalId: "sse-reconnect" }))).status, 201);
   }, 12000);
   const names = frames.map(f => f.event);
   assert.ok(names.includes("resync"), "no resync frame: " + names.join());

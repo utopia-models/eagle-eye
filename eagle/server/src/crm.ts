@@ -1,8 +1,9 @@
-// Job-search CRM (fleet#6125): people, companies, jobs (hunt_items with a JOB ID), outreach and inbound. Generic and tenant-keyed:
+// Job-search CRM (fleet#6125): people, companies, jobs (leads with a JOB ID), outreach and inbound. Generic and tenant-keyed:
 // copy, cadence, limits and classifier hints come from tenants/<slug>.json, never from code. Written to by the tenant's agent over /rest/*.
 import { z } from "zod";
 import { HttpError, type Tx, withWorkspace } from "./db.ts";
 import { emit } from "./rest.ts";
+import { resolveCompanyId } from "./company.ts";
 import type { Actor } from "./keys.ts";
 import { tenantConfig, slugOf, applicationEvent, type Tenant } from "./tenant.ts";
 import { parseConnections, parseMessages, messageStats, likelyClose, normUrl, normName, normCompany, classify } from "./linkedin.ts";
@@ -20,7 +21,7 @@ const IN_STATUS = ["new", "interview", "offer", "rejected", "other"] as const;
 export type Job = { jobId: string; itemId: string; company: string; role: string; track: string | null; jobLink: string | null; resumeVersion: string | null };
 /** The job a JOB ID names: its application row (else any row carrying the id). */
 export async function jobOf(tx: Tx, jobId: string): Promise<Job> {
-  const r = (await tx.query(`select id, target, details, job_id from hunt_items where job_id = $1 and deleted_at is null order by (hunt_type = 'application') desc limit 1`, [jobId])).rows[0];
+  const r = (await tx.query(`select id, target, details, job_id from leads where job_id = $1 and deleted_at is null order by (lead_source = 'application') desc limit 1`, [jobId])).rows[0];
   if (!r) throw new HttpError(404, `no job ${jobId}`);
   const d = r.details ?? {};
   return { jobId, itemId: r.id, company: r.target, role: d.role ?? "", track: d.track ?? null, jobLink: d.job_url ?? null, resumeVersion: d.resume_version ?? null };
@@ -128,10 +129,10 @@ export type Pending = InterviewInfo & { itemId: string };
 async function interviewTrigger(tx: Tx, ws: string, actor: Actor, jobId: string, row: { interview_at?: Date | string | null; prep?: string | null }): Promise<Pending | null> {
   const o = { interviewAt: iso(row.interview_at), prep: row.prep ?? null };
   const job = await jobOf(tx, jobId);
-  const item = (await tx.query("select details from hunt_items where id = $1", [job.itemId])).rows[0];
+  const item = (await tx.query("select details from leads where id = $1", [job.itemId])).rows[0];
   if (item?.details?.interview?.texted_at) return null;   // the FIRST interview only
   const at = o.interviewAt ?? new Date().toISOString();
-  try { await applicationEvent(tx, ws, actor, { kind: "application", key: (await tx.query("select external_id from hunt_items where id = $1", [job.itemId])).rows[0].external_id, company: job.company, role: job.role, event: "screen", at, note: "interview" }); } catch { /* the timeline step is a courtesy */ }
+  try { await applicationEvent(tx, ws, actor, { kind: "application", key: (await tx.query("select external_id from leads where id = $1", [job.itemId])).rows[0].external_id, company: job.company, role: job.role, event: "screen", at, note: "interview" }); } catch { /* the timeline step is a courtesy */ }
   return { itemId: job.itemId, jobId, company: job.company, role: job.role, jobLink: job.jobLink, interviewAt: o.interviewAt ?? null, prep: o.prep ?? null };
 }
 
@@ -204,7 +205,7 @@ export async function receiveInbound(tx: Tx, ws: string, actor: Actor, raw: unkn
   if (person) {
     const o = (await tx.query(`select id, job_id from outreach where person_id = $1 and status in ('sent','replied','interview') ${jobId ? "and job_id = $2" : ""} order by sent_at desc nulls last limit 1`, jobId ? [person.id, jobId] : [person.id])).rows[0];
     if (o) { outreachId = o.id; jobId ??= o.job_id; }
-    if (!jobId && person.company_id) jobId = (await tx.query(`select h.job_id from hunt_items h join companies c on c.id = $1 where h.hunt_type = 'application' and h.deleted_at is null and h.job_id is not null
+    if (!jobId && person.company_id) jobId = (await tx.query(`select h.job_id from leads h join companies c on c.id = $1 where h.lead_source = 'application' and h.deleted_at is null and h.job_id is not null
         and ${COMPANY_SQL("h.target")} = ${COMPANY_SQL("c.name")} order by h.signal_at desc limit 1`, [person.company_id])).rows[0]?.job_id ?? null;
   }
   const job = jobId ? await jobOf(tx, jobId) : null;
@@ -213,10 +214,10 @@ export async function receiveInbound(tx: Tx, ws: string, actor: Actor, raw: unkn
     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning *`, [ws, jobId, person?.id ?? null, outreachId, b.channel, b.sender ?? null, b.body, at, b.status ?? "new", b.interviewAt ?? null, b.prep ?? null, b.providerId ?? null])).rows[0];
   if (outreachId) await tx.query("update outreach set status = 'replied' where id = $1 and status = 'sent'", [outreachId]);
   if (job) {
-    // the application row shows the reply in Roosts ("Reply within 5 min") and on its timeline
+    // the application row shows the reply in Accounts ("Reply within 5 min") and on its timeline
     await tx.query("insert into replies (workspace_id, item_id, channel, body, received_at, provider_id) values ($1,$2,$3,$4,$5,$6) on conflict (workspace_id, channel, provider_id) do nothing",
       [ws, job.itemId, b.channel, b.body, at, b.providerId ?? `inbound:${row.id}`]);
-    const ext = (await tx.query("select external_id, details from hunt_items where id = $1", [job.itemId])).rows[0];
+    const ext = (await tx.query("select external_id, details from leads where id = $1", [job.itemId])).rows[0];
     if (!(ext.details?.timeline ?? []).some((x: any) => x.step === "replied")) {
       try { await applicationEvent(tx, ws, actor, { kind: "application", key: ext.external_id, company: job.company, role: job.role, event: "replied", at }); } catch { /* courtesy */ }
     }
@@ -251,7 +252,7 @@ async function inboundRows(tx: Tx, q: { id?: string; handled?: string; jobId?: s
   if (q.jobId) { a.push(q.jobId); w.push(`i.job_id = $${a.length}`); }
   const rows = (await tx.query(`select i.*, p.full_name, p.title, p.classification, p.close_friend, p.email as person_email, p.linkedin_url,
       h.target as company, h.details as jd from inbound i left join people p on p.id = i.person_id
-      left join lateral (select target, details from hunt_items where job_id = i.job_id and deleted_at is null order by (hunt_type = 'application') desc limit 1) h on true
+      left join lateral (select target, details from leads where job_id = i.job_id and deleted_at is null order by (lead_source = 'application') desc limit 1) h on true
       ${w.length ? "where " + w.join(" and ") : ""} order by i.received_at asc, i.id limit ${Math.min(Number(q.limit) || 100, 500)}`, a)).rows;
   return rows.map(r => ({ id: r.id, jobId: r.job_id, outreachId: r.outreach_id, personId: r.person_id, channel: r.channel, sender: r.sender, body: r.body, receivedAt: iso(r.received_at),
     status: r.status, handled: r.handled, handledAt: iso(r.handled_at), handledBy: r.handled_by, note: r.note, interviewAt: iso(r.interview_at), prep: r.prep, providerId: r.provider_id,
@@ -268,7 +269,7 @@ export async function fireInterview(ws: string, actor: Actor, p: Pending, dryRun
   const res = await sendInterviewText(cfg, p, dryRun);
   await withWorkspace(ws, async tx => {
     await emit(tx, { workspaceId: ws, actor, itemId: p.itemId, type: res.sent ? "interview.texted" : res.dryRun ? "interview.text_dryrun" : "interview.text_failed", data: { job_id: p.jobId, to: res.to, body: res.body, error: res.error ?? null } });
-    if (res.sent) await tx.query(`update hunt_items set details = jsonb_set(coalesce(details,'{}'::jsonb), '{interview}', $2::jsonb) where id = $1`, [p.itemId, JSON.stringify({ texted_at: new Date().toISOString(), to: res.to })]);
+    if (res.sent) await tx.query(`update leads set details = jsonb_set(coalesce(details,'{}'::jsonb), '{interview}', $2::jsonb) where id = $1`, [p.itemId, JSON.stringify({ texted_at: new Date().toISOString(), to: res.to })]);
   });
   return res;
 }
@@ -297,11 +298,11 @@ export async function importLinkedin(tx: Tx, ws: string, actor: Actor, body: { c
 
   const existing = (await tx.query("select id, full_name, email, linkedin_url, company_id, close_friend from people where deleted_at is null")).rows;
   const byUrl = new Map(existing.filter(p => p.linkedin_url).map(p => [normUrl(p.linkedin_url), p])), byEmail = new Map(existing.filter(p => p.email).map(p => [p.email.toLowerCase(), p]));
-  const companies = new Map((await tx.query("select id, name from companies where deleted_at is null")).rows.map(c => [normCompany(c.name), c.id as string]));
-  const companyId = async (name: string | null) => {
+  const companies = new Map<string, string | null>();   // per-import cache of name key -> company id
+  const companyId = async (name: string | null) => {   // company-first (0056): the one resolver (name key; a LinkedIn export has no domain), never a raw insert
     if (!name) return null; const k = normCompany(name); if (!k) return null;
-    if (!companies.has(k)) companies.set(k, (await tx.query("insert into companies (workspace_id, name) values ($1,$2) returning id", [ws, name])).rows[0].id);
-    return companies.get(k)!;
+    if (!companies.has(k)) companies.set(k, await resolveCompanyId(tx, ws, { name }, "writer"));
+    return companies.get(k) ?? null;
   };
   const statFor = new Map<string, any>(); const nameStat = new Map<string, any[]>();
   for (const [k, s] of stats) { if (k.startsWith("u:")) statFor.set(k, s); else (nameStat.get(k) ?? nameStat.set(k, []).get(k)!).push(s); }
