@@ -10,13 +10,13 @@ let ws = "", hunt = "";
 before(async () => {
   await resetDb();
   const tok = await token();
-  hunt = (await api(tok, "POST", "/rest/huntItems?upsert=true", item())).body.data.createHuntItem.id;
+  hunt = (await api(tok, "POST", "/rest/leads?upsert=true", item())).body.data.createLead.id;
   ws = (await asOwner(async tx => (await tx.query("select id from workspaces where slug = 'owner'")).rows[0])).id;
 });
 
 test("a job's stages and versions read back with host, compute, model, usd, variant and note; status is derived", async () => {
   await asOwner(async tx => {
-    await tx.query(`insert into oneshot_jobs (slug, workspace_id, kind, job_key, hunt_id, doc) values ('up-t-1', $1, 'upwork', '~0221000000000000000001', $2, '{}')`, [ws, hunt]);
+    await tx.query(`insert into oneshot_jobs (slug, workspace_id, kind, job_key, lead_id, doc) values ('up-t-1', $1, 'upwork', '~0221000000000000000001', $2, '{}')`, [ws, hunt]);
     await tx.query(`insert into oneshot_stages (job_slug, attempt, stage, started_at, ended_at, host, compute, model, usd) values
       ('up-t-1', 1, 'diagram', '2026-12-01T17:00:00Z', '2026-12-01T17:00:10Z', 'ra', null, 'none', null),
       ('up-t-1', 1, 'render:voice', '2026-12-01T17:01:00Z', '2026-12-01T17:05:00Z', 'ra', 'modal', 'Chatterbox', 0.03152)`);

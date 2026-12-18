@@ -9,11 +9,11 @@ after(() => pool.end());
 
 const job = (n: number, details: Record<string, unknown>) => {
   const link = `https://example.test/jobs/${n}`, at = new Date().toISOString();
-  return { huntType: "founder", externalId: link, target: `Co ${n}`, signal: `Engineer ${n}`, signalAt: at,
+  return { leadSource: "founder", externalId: link, target: `Co ${n}`, signal: `Engineer ${n}`, signalAt: at,
     details: { link, post: true, board: "We Work Remotely", poller: "wwr", posted_basis: "exact", ...details },
     jobPost: { title: `Engineer ${n}`, board: "We Work Remotely", postedAt: at, sourceUrl: link } };
 };
-const put = async (body: unknown) => { const r = await api(tok, "POST", "/rest/huntItems?upsert=true", body); assert.ok(r.status < 300, JSON.stringify(r.body)); };
+const put = async (body: unknown) => { const r = await api(tok, "POST", "/rest/leads?upsert=true", body); assert.ok(r.status < 300, JSON.stringify(r.body)); };
 const feed = async () => (await api(null, "GET", "/api/feed?workspace=owner")).body;
 
 test("rejected rows leave the lanes and carry their reason; a later stamp merges into the same row", async () => {

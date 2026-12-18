@@ -10,7 +10,7 @@ const slug = "river-test01";
 before(async () => {
   await resetDb();
   tok = await token();
-  itemId = (await api(tok, "POST", "/rest/huntItems?upsert=true", item())).body.data.createHuntItem.id;
+  itemId = (await api(tok, "POST", "/rest/leads?upsert=true", item())).body.data.createLead.id;
   const v = await api(tok, "POST", "/rest/viewers?upsert=true", { slug, itemId, title: "River walkthrough", senderName: "the owner", pageUrl: `https://utopiamodels.ai/v/${slug}/` });
   assert.equal(v.status, 201, JSON.stringify(v.body));
   touchId = (await api(tok, "POST", "/rest/touches", { itemId, channel: "email", sentAt: new Date().toISOString(), providerId: "gm-1", threadId: "th-1" })).body.data.createTouch.id;
@@ -23,7 +23,7 @@ after(() => pool.end());
 
 const beacon = (body: unknown, s = slug) => app.request(`/v/${s}/e`, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify(body) });
 const touch = async () => asOwner(async tx => (await tx.query("select * from touches where id = $1", [touchId])).rows[0]);
-const itemRow = async () => asOwner(async tx => (await tx.query("select vsl_stage, reply_status from hunt_items where id = $1", [itemId])).rows[0]);
+const itemRow = async () => asOwner(async tx => (await tx.query("select vsl_stage, reply_status from leads where id = $1", [itemId])).rows[0]);
 
 test("page and video serve without a token; video honours Range", async () => {
   const p = await app.request(`/v/${slug}/`);
@@ -70,8 +70,8 @@ test("a queued touch is never credited; bad input is refused", async () => {
 
 test("the dryrun workspace exists with the same hunt types and is isolated from owner", async () => {
   const dtok = await token(["*"], "dryrun");
-  const types = await api(dtok, "GET", "/rest/huntTypes");
-  assert.deepEqual(types.body.data.huntTypes.map((t: any) => t.key).sort(), ["cold_apps", "founder", "investor", "sprint", "upwork"]);
+  const types = await api(dtok, "GET", "/rest/leadSources");
+  assert.deepEqual(types.body.data.leadSources.map((t: any) => t.key).sort(), ["cold_apps", "founder", "investor", "sprint", "upwork"]);
   const vs = await api(dtok, "GET", "/rest/viewers");
   assert.equal(vs.body.totalCount, 0, "the owner's viewer is invisible to the dryrun workspace");
 });

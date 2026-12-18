@@ -5,7 +5,7 @@
 --     not enumerable; the public watch beacon resolves the slug to its workspace here (it carries no token).
 --   * touches.watch_pct + touches.thread_id: the furthest milestone watched (0/25/50/75/100) for "call if they
 --     watched", and the provider thread a reply is matched to (Gmail threadId).
---   * touches.status: queued (a channel waiting on novaserver: LinkedIn desk, dialer, Upwork desk) | sent | failed.
+--   * touches.status: queued (a channel waiting on the server host: LinkedIn desk, dialer, Upwork desk) | sent | failed.
 --     sent_at stays NOT NULL: for a queued touch it is the time the send was decided.
 --   * touches.channel gains 'web' is NOT added: a watch is a property of the touch whose link was opened (?c=<channel>).
 --   * workspace 'dryrun': the dry-run pipeline writes here, never to the owner's feed (the owner 11-21: "I hate seeing mock

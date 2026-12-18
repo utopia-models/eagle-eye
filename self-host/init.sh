@@ -1,43 +1,31 @@
 #!/bin/sh
-# Eagle Eye self-host setup: makes .env from .env.example, generates the secrets, and records who signs in.
-#   ./init.sh you@example.com        then: docker compose up -d   and open http://localhost:8798
-# Re-running keeps an existing .env and never replaces a value that is already set.
+# Writes .env from .env.example with fresh random secrets and your email, then prints the password you sign in with.
+# Usage: ./init.sh you@example.com      (--force replaces .env; the database keeps its old password, so also run "docker compose down -v" to start over)
 set -eu
 cd "$(dirname "$0")"
-
-rand() { openssl rand -hex 32 2>/dev/null || od -An -tx1 -N32 /dev/urandom | tr -d ' \n'; }
-# set KEY=VALUE in .env only when KEY is empty there
-fill() {
-  if grep -q "^$1=$" .env; then
-    tmp=$(mktemp) && sed "s|^$1=$|$1=$2|" .env > "$tmp" && cat "$tmp" > .env && rm -f "$tmp"
-    echo "  $1 set"
-  fi
-}
-
-if [ ! -f .env ]; then
-  (umask 077 && cp .env.example .env)
-  echo "made .env from .env.example"
-fi
+email="${1:-}"; force="${2:-}"
+[ "$email" = "--force" ] && { email="${2:-}"; force="--force"; }
+if [ -f .env ] && [ "$force" != "--force" ]; then echo ".env exists already (./init.sh you@example.com --force replaces it)"; exit 0; fi
+if [ -z "$email" ]; then printf "Your email (you sign in with it): "; read -r email; fi
+case "$email" in *@*.*) ;; *) echo "that is not an email address: $email" >&2; exit 1 ;; esac
+rnd() { if command -v openssl >/dev/null 2>&1; then openssl rand -hex "$1"; else head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; fi; }
+pw="$(rnd 12)"
+sed -e "s|^OWNER_EMAIL=.*|OWNER_EMAIL=$email|" \
+    -e "s|^OWNER_PASSWORD=.*|OWNER_PASSWORD=$pw|" \
+    -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(rnd 24)|" \
+    -e "s|^EAGLE_DB_PASSWORD=.*|EAGLE_DB_PASSWORD=$(rnd 24)|" \
+    -e "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=$(rnd 32)|" \
+    -e "s|^EAGLE_SECRETS_KEY=.*|EAGLE_SECRETS_KEY=$(rnd 32)|" \
+    .env.example > .env
 chmod 600 .env
+if grep -q "change-me" .env; then echo "init.sh failed to fill every secret" >&2; exit 1; fi
+cat <<MSG
+Wrote .env (secrets generated; keep this file private).
 
-fill BETTER_AUTH_SECRET "$(rand)"
-fill POSTGRES_PASSWORD "$(rand)"
-fill EAGLE_DB_PASSWORD "$(rand)"
+  Sign in at:  http://localhost:8798
+  Email:       $email
+  Password:    $pw
 
-email="${1:-}"
-if [ -z "$email" ] && grep -q '^OWNER_EMAIL=$' .env && [ -t 0 ]; then
-  printf "Your email (it signs in to Eagle Eye): "; read -r email
-fi
-if [ -n "$email" ]; then
-  case "$email" in *@*.*) ;; *) echo "not an email: $email" >&2; exit 2 ;; esac
-  case "$email" in *'|'*|*' '*) echo "not an email: $email" >&2; exit 2 ;; esac
-  tmp=$(mktemp) && sed "s|^OWNER_EMAIL=.*|OWNER_EMAIL=$email|" .env > "$tmp" && cat "$tmp" > .env && rm -f "$tmp"
-  echo "  OWNER_EMAIL=$email"
-fi
-grep -q '^OWNER_EMAIL=.' .env || { echo "set OWNER_EMAIL in .env (or run ./init.sh you@example.com)" >&2; exit 2; }
-
-mkdir -p kit
-echo
-echo "Ready. Start it:   docker compose up -d"
-echo "Then open http://localhost:8798, enter your email, and (with no SMTP set) take the sign-in link from:"
-echo "                   docker compose logs eagle | grep magic"
+Next:  docker compose up -d     (first build takes a few minutes)
+The password lives in .env as OWNER_PASSWORD; change it there and run docker compose up -d again.
+MSG

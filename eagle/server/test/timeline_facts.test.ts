@@ -1,4 +1,4 @@
-// The row/detail timeline reads from the facts (Eagle 11-23, fleetmail 18021: 'Recorded' read pending on jobs with a vsl_recorded
+// The row/detail timeline reads from the facts (Eagle 11-23, retired fleet mail 18021: 'Recorded' read pending on jobs with a vsl_recorded
 // fact): Recorded = min(at) of vsl_recorded; a VSL proposal that went out implies Recorded.
 import { resetDb, pool, token, api, item } from "./helpers.ts";
 import { test, before, after } from "node:test";
@@ -9,9 +9,9 @@ before(async () => { await resetDb(); tok = await token(); });
 after(() => pool.end());
 
 const create = async (o: Record<string, unknown>) => {
-  const r = await api(tok, "POST", "/rest/huntItems?upsert=true", item(o));
+  const r = await api(tok, "POST", "/rest/leads?upsert=true", item(o));
   assert.ok(r.status < 300, JSON.stringify(r.body));
-  return r.body.data.createHuntItem;
+  return r.body.data.createLead;
 };
 const fact = async (o: Record<string, unknown>) => {
   const r = await api(tok, "POST", "/rest/events", { source: "test", proof: {}, ...o });

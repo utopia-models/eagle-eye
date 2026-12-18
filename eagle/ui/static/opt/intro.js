@@ -1,4 +1,4 @@
-// Eagle Eye startup intro + the always-on top-bar dust eye. ONE mark everywhere: the gold-dust eye (akhet grains).
+// Eagle Eye startup intro + the always-on top-bar dust eye. ONE mark everywhere: the dust eye (neutral Geist grains).
 // The startup intro assembles THAT eye from its own grains at screen centre, then flies the same grains into the top-bar
 // slot, where the top-bar canvas takes over on the same frame with the same grains and the same clock (seamless hand-off).
 // It is a copy of the iPhone Face ID scan: a spinning ring of dashes that resolves into the shape.
@@ -13,11 +13,11 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = u => Math.max(0, Math.min(1, u));
 const sm = u => { u = clamp(u); return u * u * (3 - 2 * u); };
 const inOutCubic = u => { u = clamp(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
-const hex3 = h => { h = (h || "#000000").replace("#", ""); if (h.length === 3) h = h.split("").map(c => c + c).join(""); const n = parseInt(h.slice(0, 6), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const hex3 = h => { h = (h || "#000").replace("#", ""); if (h.length === 3) h = h.split("").map(c => c + c).join(""); const n = parseInt(h.slice(0, 6), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 const rgb = hx => hex3(hx).map(v => Math.round(v * 255)).join(",");
-// colours from the brand library (/opt/brand-tokens.css, Vercel Geist; no gold outside the utopiamodels.ai sand hero). Canvas needs hex, so read the token values.
-function pal() { const cs = getComputedStyle(document.documentElement), v = (k) => (cs.getPropertyValue(k) || "").trim();
-  return {gold8: v("--uto-color-geist-gray-800"), gold9: v("--uto-color-ink-2"), gold12: v("--uto-color-accent"), black: v("--uto-color-bg-deep")}; }
+// colours from the brand library (opt/brand-tokens.css = brand.utopiamodels.ai/v1/tokens.css): neutral Geist grays, no gold (fleet-zzuz9)
+function pal() { const cs = getComputedStyle(document.documentElement), v = k => (cs.getPropertyValue(k) || "").trim();
+  return {mid: v("--ds-gray-500"), main: v("--ds-gray-900"), spark: v("--ds-gray-1000"), black: v("--ds-background-200")}; }
 
 const Q = new URLSearchParams(location.search);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,7 +45,7 @@ function eyeModel() {
   const almond = () => { c.beginPath(); for (let i = 0; i <= 64; i++) { const x = -1 + 2 * i / 64; c.lineTo(CX + x * LW, CY + lidY(x, true)); }
     for (let i = 64; i >= 0; i--) { const x = -1 + 2 * i / 64; c.lineTo(CX + x * LW, CY + lidY(x, false)); } c.closePath(); };
   const circ = r => { c.beginPath(); c.arc(CX, CY, r, 0, TAU); };
-  c.fillStyle = "#ffffff"; c.strokeStyle = "#ffffff"; c.lineJoin = "round"; c.lineCap = "round";
+  c.fillStyle = "#fff"; c.strokeStyle = "#fff"; c.lineJoin = "round"; c.lineCap = "round";
   c.globalAlpha = .07; almond(); c.fill();                                      // faint white of the eye
   c.globalAlpha = .16; circ(R); c.fill();                                       // iris disc
   c.globalAlpha = 1; c.lineWidth = 6; circ(R); c.stroke();                      // limbal rim (Akhet: sun stroke 6)
@@ -65,7 +65,7 @@ function eyeModel() {
       const x = m[3 * e] + Math.random() - .5, y = m[3 * e + 1] + Math.random() - .5, dx = x - CX, dy = y - CY, r = Math.hypot(dx, dy), sd = Math.random();
       const xn = Math.max(-1, Math.min(1, dx / LW));
       g.push({x, y, r, a: Math.atan2(dy, dx), s: .7 + 1.1 * Math.random(), sun: r < R * .98, seed: sd, extra,
-        c: sd < .6 ? 0 : sd < .94 ? 1 : 2,                                       // 60% gold-9 · 34% gold-8 · 6% gold-12 sparkle
+        c: sd < .6 ? 0 : sd < .94 ? 1 : 2,                                       // 60% gray-900 · 34% gray-500 · 6% gray-1000 sparkle
         q1: Math.random(), q2: Math.random(), q3: Math.random(),
         u: dy < 0 ? (xn + 1) / 4 : .5 + (1 - xn) / 4});                          // where the outline passes it: left corner, upper lid, right corner, lower lid
     }
@@ -89,7 +89,7 @@ function grainAt(e, t, o) {
   if (op < 1) { const lim = Math.abs(lidY((x - CX) / LW, true, op)) + .5; y = CY + Math.max(-lim, Math.min(lim, (y - CY) * (e.sun ? 1 : op))); }
   return [x, y, s * (1 + 1.4 * (o.flare || 0)) * a];
 }
-const COLOURS = () => { const C = pal(); return [rgb(C.gold9), rgb(C.gold8), rgb(C.gold12)]; };
+const COLOURS = () => { const C = pal(); return [rgb(C.main), rgb(C.mid), rgb(C.spark)]; };
 const ALPHA = [.8, .8, .4];
 
 // ---------- top-bar mark: the dust eye, live (orbit, twinkle, blink on refresh) --------------------------------------
@@ -209,7 +209,7 @@ const I = {
   },
 };
 
-const STYLE = "i";                                           // the one startup intro (Tyler 11-21: "Yeah ship I")
+const STYLE = "i";                                           // the one startup intro (the owner 11-21: "Yeah ship I")
 const startup = !reduce && !Q.has("nointro") && (Q.has("intro") || !ss("ee-intro-seen"));
 ss("ee-intro-seen", "1");
 
@@ -232,13 +232,13 @@ function whenMark(cb) { if (mountMark()) return cb();
   const mo = new MutationObserver(() => { if (mountMark()) { mo.disconnect(); cb(); } });
   mo.observe(document.documentElement, {childList: true, subtree: true}); setTimeout(() => mo.disconnect(), 5000); }
 
-// ---------- living background behind the dashboard: drifting gold dust, three depth layers, scroll/pointer parallax --
+// ---------- living background behind the dashboard: drifting gray dust, three depth layers, scroll/pointer parallax --
 function sprite(core, rgbs, size) { const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"), h = size / 2;
   const gr = g.createRadialGradient(h, h, 0, h, h, h); gr.addColorStop(0, `rgba(${core},1)`); gr.addColorStop(.12, `rgba(${rgbs},1)`); gr.addColorStop(.3, `rgba(${rgbs},.42)`); gr.addColorStop(.6, `rgba(${rgbs},.07)`); gr.addColorStop(1, `rgba(${rgbs},0)`);
   g.fillStyle = gr; g.fillRect(0, 0, size, size); return c; }
 function mountBackground() {
   if (document.getElementById("ee-bg")) return;
-  const C = pal(), spGold = sprite(rgb(C.gold9), rgb(C.gold9), 32), spPale = sprite(rgb(C.gold9), rgb(C.gold8), 32);
+  const C = pal(), spGold = sprite(rgb(C.main), rgb(C.main), 32), spPale = sprite(rgb(C.main), rgb(C.mid), 32);
   const cv = document.createElement("canvas"); cv.id = "ee-bg"; cv.setAttribute("aria-hidden", "true");
   document.body.prepend(cv); document.documentElement.classList.add("ee-has-bg");
   const ctx = cv.getContext("2d"); let W, H, D;

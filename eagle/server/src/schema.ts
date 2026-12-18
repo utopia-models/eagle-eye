@@ -2,11 +2,11 @@
 // (RLS, triggers, views and functions are SQL Drizzle cannot express); these mirror its columns.
 import { pgTable, uuid, text, timestamp, smallint, jsonb, bigint, date, numeric, boolean, integer, primaryKey } from "drizzle-orm/pg-core";
 
-export const huntItems = pgTable("hunt_items", {
+export const leads = pgTable("leads", {
   id: uuid("id").primaryKey(),
   workspaceId: uuid("workspace_id").notNull(),
-  huntTypeId: uuid("hunt_type_id").notNull(),
-  huntType: text("hunt_type").notNull(),
+  leadSourceId: uuid("lead_source_id").notNull(),
+  leadSource: text("lead_source").notNull(),
   externalId: text("external_id").notNull(),
   personId: uuid("person_id"),
   companyId: uuid("company_id"),
@@ -20,12 +20,19 @@ export const huntItems = pgTable("hunt_items", {
   replyStatus: text("reply_status"),
   backendAgent: text("backend_agent"),
   frontendAgent: text("frontend_agent"),
-  roostId: uuid("roost_id"),
+  accountId: uuid("account_id"),
   subtype: text("subtype"),
   oneShotSystem: text("one_shot_system"),
   details: jsonb("details"),
   createdBy: jsonb("created_by"),
   deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }),
+  source: text("source").notNull().default('manual'),
+  stop_reason: text("stop_reason"),
+  sends: integer("sends").notNull().default(0),
+  kit_refs: jsonb("kit_refs").notNull().default('[]'),
+  video: text("video"),
+  job_id: text("job_id"),
+  lane: text("lane").notNull().default('founder'),
 });
 
 export const fundingSignals = pgTable("funding_signals", {
@@ -98,7 +105,7 @@ export const oneshotJobs = pgTable("oneshot_jobs", {
   workspaceId: uuid("workspace_id").notNull(),
   kind: text("kind").notNull(),
   jobKey: text("job_key"),
-  huntId: uuid("hunt_id"),
+  leadId: uuid("lead_id"),
   variantId: text("variant_id"),
   mvpType: text("mvp_type"),
   postedAt: tstz("posted_at"),

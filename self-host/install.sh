@@ -1,7 +1,7 @@
 #!/bin/sh
-# Eagle Eye, one command: checks Docker, downloads the repo, makes .env (asks for your email), starts it, prints your sign-in link.
+# Eagle Eye, one command: checks Docker, downloads the repo, makes .env (asks for your email), starts it, prints your sign-in.
 #   curl -fsSL https://raw.githubusercontent.com/utopia-models/eagle-eye/main/self-host/install.sh | sh
-# No account, no secret store, no Google sign-in needed: you sign in with a link for your own email, printed here.
+# No account, no secret store, no Google sign-in needed: you sign in with your email and a password this prints.
 #   EAGLE_EYE_DIR=path      where to install       (default: ./eagle-eye)
 #   EAGLE_EYE_REF=main      branch or tag
 #   OWNER_EMAIL=you@x.com   skip the question (needed when there is no terminal)
@@ -47,7 +47,8 @@ if [ -z "$email" ] && ! grep -q '^OWNER_EMAIL=.' .env 2>/dev/null; then
     die "no terminal to ask your email; run again with OWNER_EMAIL=you@example.com"
   fi
 fi
-case "$email" in ""|*" "*) [ -z "$email" ] && grep -q "^OWNER_EMAIL=." .env 2>/dev/null || die "enter one email address, like you@example.com";; esac
+if [ -z "$email" ]; then grep -q "^OWNER_EMAIL=." .env 2>/dev/null || die "enter one email address, like you@example.com"
+else case "$email" in *" "*|*@*@*|@*|*@|*[!@]) case "$email" in *[!@]*@*.*[!.]) [ "${email#* }" = "$email" ] || die "enter one email address, like you@example.com";; *) die "enter one email address, like you@example.com";; esac;; *) die "enter one email address, like you@example.com";; esac; fi
 ./init.sh "$email"
 [ -n "${EAGLE_EYE_NO_START:-}" ] && { say "Ready. Start it: cd ${dir}/self-host && docker compose up -d"; exit 0; }
 
@@ -55,11 +56,11 @@ say "Starting (first start builds the image: about a minute)"
 docker compose up -d --build
 tries=0
 until [ "$(docker compose ps --format '{{.Health}}' eagle 2>/dev/null)" = "healthy" ]; do
-  case "$(docker compose ps --format '{{.State}} {{.Health}}' eagle 2>/dev/null)" in *unhealthy*|exited*|dead*) docker compose logs --tail 40 eagle; die "the server failed to start; logs above (port 8798 taken? set EAGLE_PUBLISH in .env)";; esac
+  case "$(docker compose ps --format '{{.State}} {{.Health}}' eagle 2>/dev/null)" in *unhealthy*|exited*|dead*) docker compose logs --tail 40 eagle; die "the server failed to start; logs above (port 8798 taken? set EAGLE_PORT in .env)";; esac
   tries=$((tries + 1)); [ "$tries" -lt 120 ] || { docker compose logs --tail 40 eagle; die "did not become healthy in 10 min; logs above"; }
   sleep 5
 done
-url="$(grep '^EAGLE_PUBLIC_URL=' .env | cut -d= -f2-)"; url="${url:-http://localhost:8798}"
+url="$(grep '^EAGLE_URL=' .env | cut -d= -f2-)"; url="${url:-http://localhost:8798}"
 say "Eagle Eye is running on ${url}"
-say "Open it, enter your email and press 'Email me a sign-in link'. With no mail server the link is printed here:"
-say "  docker compose -f $(pwd)/docker-compose.yml logs eagle | grep magic"
+say "Sign in with   email: $(grep '^OWNER_EMAIL=' .env | cut -d= -f2-)   password: $(grep '^OWNER_PASSWORD=' .env | cut -d= -f2-)"
+say "(both are in $(pwd)/.env; keep that file private). Stop: docker compose down (your data stays in a Docker volume)."

@@ -10,23 +10,24 @@
     "typecheck": "tsc -p .",
     "ingest": "tsx src/ingest.ts",
     "key": "tsx src/keys-cli.ts",
+    "billing:setup": "tsx src/billing_setup.ts",
+    "test:remote": "../../bin/remote-test npm eagle/server test",
     "test": "EAGLE_OWNER_WORKSPACE=owner EAGLE_TENANTS_DIR=test/fixtures/tenants tsx --test --test-concurrency=1 test/*.test.ts",
     "seed": "tsx src/seed.ts",
-    "selfhost:init": "tsx src/selfhost.ts"
+    "deals-to-twenty": "tsx src/deals_to_twenty.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.19",
-    "nodemailer": "^7.0.13",
     "pg": "^8.23.1",
     "pg-boss": "^12.39.0",
+    "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
