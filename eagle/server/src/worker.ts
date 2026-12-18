@@ -12,15 +12,15 @@ export async function startWorker() {
   await boss.start();
 
   // Copy of Twenty engine/trash-cleanup: cron '10 0 * * *', hard-delete rows soft-deleted > 30 days ago, batch 1,000.
-  // Rows still referenced (events are append-only and keep their item/roost) stay: history is never orphaned.
+  // Rows still referenced (events are append-only and keep their item/account) stay: history is never orphaned.
   await boss.createQueue("trash-purge");
   await boss.schedule("trash-purge", "10 0 * * *");
   await boss.work("trash-purge", async () => {
     const out: Record<string, number> = {};
     await asOwner(async tx => {
-      for (const t of ["recordings", "one_shots", "hunt_items", "roosts", "people", "companies"]) {
-        const ref = t === "hunt_items" ? "and not exists (select 1 from events e where e.item_id = x.id) and not exists (select 1 from touches t where t.item_id = x.id)"
-          : t === "roosts" ? "and not exists (select 1 from events e where e.roost_id = x.id)" : "";
+      for (const t of ["recordings", "one_shots", "leads", "accounts", "people", "companies"]) {
+        const ref = t === "leads" ? "and not exists (select 1 from events e where e.item_id = x.id) and not exists (select 1 from touches t where t.item_id = x.id)"
+          : t === "accounts" ? "and not exists (select 1 from events e where e.account_id = x.id)" : "";
         const r = await tx.query(`delete from ${t} x where x.id in (select id from ${t} where deleted_at < now() - interval '30 days' limit 1000) ${ref}`).catch(() => ({ rowCount: 0 }));
         out[t] = r.rowCount ?? 0;
       }
@@ -38,7 +38,7 @@ export async function startWorker() {
       console.log("ingest-live", JSON.stringify(r.summary));
     });
   }
-  // The hunt rows' real outcome (the owner 12-04): applications.db + the send logs -> hunt_items stage and details.application, every 5 min and once at start. Off with EAGLE_OUTCOMES=0.
+  // The hunt rows' real outcome (the owner 12-04): applications.db + the send logs -> leads stage and details.application, every 5 min and once at start. Off with EAGLE_OUTCOMES=0.
   if (process.env.EAGLE_OUTCOMES !== "0") {
     const { syncOutcomes } = await import("./outcome.ts");
     const run = async () => { const r = await syncOutcomes(); console.log("outcome-sync", JSON.stringify(r)); };
@@ -46,6 +46,15 @@ export async function startWorker() {
     await boss.schedule("outcome-sync", "*/5 * * * *");
     await boss.work("outcome-sync", run);
     void run().catch(e => console.error("outcome-sync", e.message));
+  }
+  // The shared public feed (fleet#8893): one poll of every public source for all workspaces every 10 min, then each workspace's fit filter writes its own leads. Off with EAGLE_FEEDS=0.
+  if (process.env.EAGLE_FEEDS === "1") {   // on only where customers live (eagle-host sets it); the owner's box never polls the public feeds
+    const { pollFeeds, matchAll } = await import("./feeds.ts");
+    const run = async () => { const p = await pollFeeds(); const m = await matchAll(); console.log("public-feed", JSON.stringify(p), "matched", JSON.stringify(Object.values(m))); };
+    await boss.createQueue("public-feed");
+    await boss.schedule("public-feed", "*/10 * * * *");
+    await boss.work("public-feed", run);
+    void run().catch(e => console.error("public-feed", e.message));
   }
   // Follow-ups days 3/7/14 (card 11-21 ~8:50 PM): scan every 5 min, one delayed job per follow-up. Off with EAGLE_FOLLOWUPS=0.
   if (process.env.EAGLE_FOLLOWUPS !== "0") {

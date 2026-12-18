@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Before/after screenshots for an Eagle Eye PR (change control, Tyler 11-30: every PR carries 412 px and 1400 px shots).
+"""Before/after screenshots for an Eagle Eye PR (change control, the owner 11-30: every PR carries 412 px and 1400 px shots).
   ~/.local/share/fleet-playwright/bin/python tools/shots.py <base_url> <out_prefix> [tabs]
 Writes <out_prefix>-<tab>-<width>.png for the Hunts list, the first hunt's full page and (when asked) the other tabs, and prints
 requests / KB / ms to the first rows at each width as one JSON line per width."""

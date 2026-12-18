@@ -2,12 +2,12 @@
 
 There is ONE Eagle Eye UI, at `https://app.eagleeye.sh/` (behind Cloudflare Access). Who you are decides the tenant: a tenant member (their email is in `workspace_members`, set by `npm run seed`) sees only
 their own workspace; the owner sees theirs and switches tenant with the select in the top bar (`?tenant=<slug>`). There is no per-person page and no second UI:
-rows written here appear in the same Hunts and Roosts views, through the same `/api/feed` and `/api/roosts`.
+rows written here appear in the same Hunts and Accounts views, through the same `/api/feed` and `/api/accounts`.
 Per-tenant settings (roles, boards, locations, clearance/citizenship filters, resume versions, campaign) are `eagle/server/tenants/<slug>.json`; a tenant is
 any workspace whose config lists `roles`. Data: Eagle Eye Postgres, workspace `<slug>` (hunt types `job_post`, `hiring_manager`, `application`).
 
 ## Token (one per agent, minted on Ra)
-    cd eagle/server && node_modules/.bin/tsx src/keys-cli.ts mint milli --workspace <slug> --scopes applicationEvents:write,huntItems:write --ttl 7776000
+    cd eagle/server && node_modules/.bin/tsx src/keys-cli.ts mint milli --workspace <slug> --scopes applicationEvents:write,leads:write --ttl 7776000
 The token prints once on stdout: store it with `infisical-set.sh` (project fleet-infra, key `EAGLE_<SLUG>_TOKEN`).
 
 ## Post an event
@@ -30,13 +30,13 @@ body is one object or an array of at most 200. Same `key` + same `event` replace
 `kind:"job"` and `kind:"manager"` fill the Hunts list (a job's `board` must be one of the tenant's boards: the `boards` list in tenants/<slug>.json; guest: Ashby, Greenhouse, Lever, Workable, LinkedIn, Indeed, Glassdoor, Google Jobs, ZipRecruiter, Workday, SimplifyJobs, Handshake). On a `kind:"job"` row `method` is the apply route: `cursor` = a portal the apply bot cannot do (Workday, iCIMS, Taleo, Oracle, SuccessFactors ...; the cursor fallback must), `bot` = Greenhouse / Lever / Ashby / Workable. Shown as the chip `apply via`. Each application is a one-shot row; its timeline is applied, emailed, replied, screen, technical (offer / rejected join when reached). Response: `{"data":{"applicationEvents":[{"id","key","status","stage"}]}}`.
 
 A job or note matching the tenant filters (clearance, US citizenship) or an on-site location outside the tenant list is refused with 422 and never shown; `track` must be one of the tenant roles.
-Delete a row: `DELETE /rest/huntItems/<id>`. Fields not sent keep their value; only the field names above are stored.
+Delete a row: `DELETE /rest/leads/<id>`. Fields not sent keep their value; only the field names above are stored.
 
-## LinkedIn contacts (the Roosts tab)
+## LinkedIn contacts (the Accounts tab)
 `POST /rest/linkedinContacts` (same token), one object or an array of at most 200:
 
     {"name":"Jane Roe","headline":"Technical Recruiter at Acme","company":"Acme","linkedinUrl":"https://www.linkedin.com/in/janeroe","email":null,
      "relation":"recruiter",            // connection | recruiter | hiring_manager
      "message":{"id":"<LinkedIn message id>","at":"2026-11-29T20:00:00Z","body":"...","direction":"in"}}   // optional; in = they wrote, out = Guest wrote
 
-Same `linkedinUrl` = same person. A contact becomes a network roost; an inbound message is a reply, so the person shows in Roosts with the next step (Reply within 5 min).
+Same `linkedinUrl` = same person. A contact becomes a network account; an inbound message is a reply, so the person shows in Accounts with the next step (Reply within 5 min).

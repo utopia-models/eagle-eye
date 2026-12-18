@@ -4,9 +4,9 @@ import { execFile } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const ROOT = process.env.ONESHOT_PKG_ROOT || "/var/lib/fleet-oneshot/packages";
+const ROOT = process.env.ONESHOT_PKG_ROOT || "/var/lib/eagle-eye/packages";
 
-const RECORD_PY = process.env.GENERATION_RECORD_PY || "/srv/utopia-fleet/oneshot/upwork/generation_record.py";
+const RECORD_PY = process.env.GENERATION_RECORD_PY || "/opt/eagle-eye/oneshot/upwork/generation_record.py";
 const live = new Map<string, { at: number; rec: unknown }>();
 
 /** The package folder for a hunt key: the slug itself, the trailing job tag ("2394" -> up-...-2394), or the Upwork job id (~02...) found in urls.json.
@@ -15,7 +15,8 @@ function packageDir(key: string): string | null {
   if (!/^[~\w-]{3,120}$/.test(key) || !existsSync(ROOT)) return null;
   const has = (n: string) => existsSync(join(ROOT, n, "generation.json")) || existsSync(join(ROOT, n, "action-script.json"));
   if (has(key)) return join(ROOT, key);
-  const names = readdirSync(ROOT);
+  let names: string[];
+  try { names = readdirSync(ROOT); } catch { return null; }   // UTO-12667: an unlistable package root (EACCES, ENOTDIR) is "no package", never a 500 on the lead page's Data panel
   const tag = names.find(n => n.endsWith("-" + key) && has(n));
   if (tag) return join(ROOT, tag);
   if (key.startsWith("~")) for (const n of names) {

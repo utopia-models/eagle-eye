@@ -1,9 +1,9 @@
-// WARM (UTO-8109, the owner warm-funnel cards 12-05, Travis fleetmail 31578; copy DocSend / Loom view alerts): a hunt is warm after
-// 2 separate demo opens OR a reply. A warm hunt is queued for the owner's personal video in Vizier (eagle/recorder/feed.py warm_items);
+// WARM (UTO-8109, the owner warm-funnel cards 12-05, Travis retired fleet mail 31578; copy DocSend / Loom view alerts): a hunt is warm after
+// 2 separate demo opens OR a reply. A warm hunt is queued for the owner's personal video in Eagle Live (eagle/recorder/feed.py warm_items);
 // every other hunt keeps its Auto version only (UTO-7704).
 //
-// The Architect's per-link view tracker (demos.tyleryouk.com and /for/ pages, one token per send, our own checks ignored) writes the
-// agreed shape onto the hunt: hunt_items.details.warm = {at, why: 'opens' | 'reply', opens: N}. This module only READS that field; it is
+// The Architect's per-link view tracker (demos.example.com and /for/ pages, one token per send, our own checks ignored) writes the
+// agreed shape onto the hunt: leads.details.warm = {at, why: 'opens' | 'reply', opens: N}. This module only READS that field; it is
 // never a second tracker. Until his tracker writes a reply, a reply already on record (the replies table) makes the hunt warm too.
 
 export type Warm = { at: string; why: "opens" | "reply"; opens: number };

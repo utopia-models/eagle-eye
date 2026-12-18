@@ -5,7 +5,9 @@
 //   * POST /v/:slug/e      the watch beacon: {e: "view"|"play"|"progress", pct: 0|25|50|75|100, sid, c}. No token: the
 //     slug resolves its workspace (viewers.slug is unique and carries a random suffix). Each new milestone writes the
 //     touch (opened_at, watched_s, watch_pct), moves the item forward (vsl_stage/reply_status 'watched') and appends a
-//     touch.watch event, once per (slug, sid, milestone).
+//     touch.watch event, once per (slug, sid, milestone). Every beacon is also stored per session in video_views (UTO-13607: the
+//     account page's plays / watch % / last viewed, and the LOW/HIGH video.viewed event); a slug with no viewers row is accepted
+//     when a logged video send (video_sends) names it.
 import { Hono } from "hono";
 import { createReadStream, statSync, existsSync } from "node:fs";
 import { join, normalize } from "node:path";
@@ -13,6 +15,7 @@ import { Readable } from "node:stream";
 import { asOwner, withWorkspace, HttpError } from "./db.ts";
 import { emit } from "./rest.ts";
 import type { Actor } from "./keys.ts";
+import { recordView, sendOfSlug } from "./video_log.ts";
 
 export const VIEWER_DIR = process.env.VIEWER_DIR || join(process.env.HOME || "/tmp", ".local/share/eagle-viewer");
 const TYPES: Record<string, string> = { html: "text/html; charset=utf-8", mp4: "video/mp4", jpg: "image/jpeg", gif: "image/gif", png: "image/png", vtt: "text/vtt", json: "application/json", svg: "image/svg+xml", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", ico: "image/x-icon", woff2: "font/woff2", woff: "font/woff", webp: "image/webp" };
@@ -43,7 +46,9 @@ export function serveFile(c: any, path: string) {
 export async function recordWatch(slug: string, b: { e?: string; pct?: number; sid?: string; c?: string; t?: number }) {
   if (!SLUG.test(slug)) throw new HttpError(404, "no viewer");
   const v = (await asOwner(tx => tx.query("select id, workspace_id, item_id from viewers where slug = $1 and deleted_at is null", [slug]))).rows[0];
-  if (!v) throw new HttpError(404, "no viewer");
+  // UTO-13607: a client page with no viewers row (resul-progress-7k3q) is tracked when a logged video send names its slug
+  const sent = v ? null : await asOwner(tx => sendOfSlug(tx, slug));
+  if (!v && !sent) throw new HttpError(404, "no viewer");
   const e = b.e === "view" ? "view" : b.e === "play" ? "play" : b.e === "progress" ? "progress" : null;
   if (!e) throw new HttpError(400, "e must be view|play|progress");
   const pct = e === "view" ? null : PCTS.includes(Number(b.pct)) ? Number(b.pct) : e === "play" ? 0 : null;
@@ -51,6 +56,11 @@ export async function recordWatch(slug: string, b: { e?: string; pct?: number; s
   const sid = String(b.sid || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || "anon";
   const channel = ["email", "linkedin", "upwork", "x", "sms", "call"].includes(String(b.c)) ? String(b.c) : null;
   const watchedS = Number.isFinite(Number(b.t)) ? Math.max(0, Math.min(Number(b.t), 36000)) : null;
+
+  if (!v) return withWorkspace(sent.workspace_id, async tx => {
+    const t = await recordView(tx, sent.workspace_id, ACTOR, slug, { sid, e, pct, watchedS, channel }, { account: sent });
+    return t ? { recorded: true, touch_id: null, pct, tier: t.tier } : { recorded: false, reason: "duplicate" };
+  });
 
   return withWorkspace(v.workspace_id, async tx => {
     const key = `${e}:${pct ?? ""}`;
@@ -72,16 +82,17 @@ export async function recordWatch(slug: string, b: { e?: string; pct?: number; s
     }
     if (pct !== null) {
       await tx.query(
-        `update hunt_items set
+        `update leads set
            vsl_stage = case when vsl_stage in ('none','scripted','recorded','rendered','sent') then 'watched' else vsl_stage end,
            reply_status = case when reply_status in ('none','opened') then 'watched' else reply_status end
          where id = $1`, [v.item_id]);
     } else {
-      await tx.query(`update hunt_items set reply_status = 'opened' where id = $1 and reply_status = 'none'`, [v.item_id]);
+      await tx.query(`update leads set reply_status = 'opened' where id = $1 and reply_status = 'none'`, [v.item_id]);
     }
     await emit(tx, { workspaceId: v.workspace_id, actor: ACTOR, itemId: v.item_id, type: pct === null ? "viewer.view" : "touch.watch",
       data: { slug, sid, key, e, pct, channel: touch?.channel ?? channel, touch_id: touch?.id ?? null, watched_s: watchedS } });
-    return { recorded: true, touch_id: touch?.id ?? null, pct };
+    const t = await recordView(tx, v.workspace_id, ACTOR, slug, { sid, e, pct, watchedS, channel: touch?.channel ?? channel }, { itemId: v.item_id });
+    return { recorded: true, touch_id: touch?.id ?? null, pct, tier: t?.tier ?? null };
   });
 }
 

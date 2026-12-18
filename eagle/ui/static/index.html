@@ -1,259 +1,279 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Eagle Eye</title>
-<link rel="icon" href="/favicon.ico?v=6" sizes="16x16 32x32 48x48"><link rel="icon" href="/favicon.svg?v=6" type="image/svg+xml"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=6">
-<!-- ui-libraries: tailwind, shadcn (Badge/Button/Popover recipes), lucide icons, motion. List styling copied from Linear's issue list (Inter 13px, 1px dividers, quiet hover), rows taller per Tyler 11-21. -->
-<link rel="stylesheet" href="/opt/brand-tokens.css">
+<link rel="icon" href="/favicon.ico?v=7" sizes="16x16 32x32 48x48"><link rel="icon" href="/favicon.svg?v=7" type="image/svg+xml"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=7">
+<!-- ui-libraries: tailwind, shadcn (Badge/Button/Popover recipes), lucide icons, motion. List styling copied from Linear's issue list (Inter 13px, 1px dividers, quiet hover), rows taller per the owner 11-21. -->
+<link rel="stylesheet" href="/opt/tokens.css">
 <link rel="stylesheet" href="/opt/shared.css">
 <link rel="stylesheet" href="/opt/intro.css">
 <link rel="stylesheet" href="/opt/detail.css">
-<script src="/vendor/tailwind.js"></script>
+<link rel="stylesheet" href="/opt/data.css">
 <script src="/vendor/motion.js"></script>
-<style type="text/tailwindcss">
-@theme{
-  /* every Tailwind color is an alias onto /opt/brand-tokens.css; the default palette (green/orange/...) is switched off */
-  --color-*:initial;
-  
-  --font-serif:Cormorant,Georgia,serif;--font-caps:Cinzel,serif;--font-mono:JBM,ui-monospace,monospace;--font-ui:Inter,system-ui,sans-serif;
-}
-.hrow.is-ready{background:linear-gradient(90deg,var(--uto-color-surface),transparent 70%);box-shadow:inset 3px 0 0 var(--uto-color-accent)}
-.hrow.is-stopped{opacity:.55;filter:grayscale(.7)}
-</style>
 <style>
 @font-face{font-family:Inter;src:url(/fonts/Inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
-#bar,#list,.row-ui{font-family:Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+#bar,#list,.row-ui{font-family:Geist,system-ui,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
 /* row: Linear list metrics, two lines */
 .hrow{position:relative;display:grid;grid-template-columns:170px 36px minmax(0,1fr) auto;align-items:center;column-gap:14px;min-height:78px;padding:10px 24px;
-  border-bottom:1px solid var(--uto-color-surface-hover);cursor:pointer;transition:background .14s ease,transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease}
-.hrow:hover{background:var(--uto-color-bg);transform:translateY(-1px);box-shadow:0 6px 18px -10px var(--uto-color-bg-deep),inset 2px 0 0 var(--uto-color-accent)}
+  border-bottom:1px solid var(--ds-gray-300);cursor:pointer;transition:background .14s ease,transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease}
+.hrow:hover{background:var(--ds-background-100);transform:translateY(-1px);box-shadow:0 6px 18px -10px var(--ds-background-200),inset 2px 0 0 var(--uto-color-accent)}
 .hrow:active{transform:translateY(0)}
-.stc{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--uto-color-geist-gray-400);font:600 12px/1 Inter,sans-serif;color:var(--uto-color-ink-2);white-space:nowrap}
-.stc.ok{color:var(--ok,var(--uto-color-success));border-color:currentColor}
-.stc.bad{color:var(--bad,var(--uto-color-error));border-color:currentColor}
-.stc.sent{color:var(--uto-color-accent);background:var(--uto-color-surface);border-color:var(--uto-color-geist-gray-500);box-shadow:var(--glow)}
-.stc.recorded{color:var(--uto-color-accent);background:var(--uto-color-surface);border-color:var(--uto-color-geist-gray-500)}
-.stc.building{color:var(--uto-color-ink);border-color:var(--uto-color-geist-gray-500)}
-.stc.posted{color:var(--uto-color-geist-gray-800);border-style:dashed}
+.hrow:focus-visible{outline:none;background:var(--ds-background-100);box-shadow:inset 2px 0 0 var(--uto-color-accent),inset 0 0 0 1px var(--ds-gray-500)}
+.stc{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--ds-gray-500);font:600 12px/1 Geist,sans-serif;color:var(--ds-gray-900);white-space:nowrap}
+.stc.ok{color:var(--uto-color-success);border-color:currentColor}
+.stc.bad{color:var(--uto-color-error);border-color:currentColor}
+.stc.video{color:var(--ds-gray-900);background:var(--ds-gray-200);border-color:var(--ds-gray-500);box-shadow:0 0 0 1px var(--ds-gray-alpha-500)}.stc.held{color:var(--uto-color-error);border-color:currentColor;max-width:46vw;overflow:hidden;text-overflow:ellipsis;display:inline-block;line-height:22px}
+.stc.sent{color:var(--ds-gray-900);background:var(--ds-gray-200);border-color:var(--ds-gray-500);box-shadow:0 0 0 1px var(--ds-gray-alpha-500)}
+.stc.recorded{color:var(--uto-color-accent-text);background:var(--ds-gray-100);border-color:var(--ds-gray-500)}
+.stc.building{color:var(--ds-gray-1000);border-color:var(--ds-gray-800)}
+.stc.posted{color:var(--ds-gray-600);border-style:dashed}
 /* type badge: the anchor of each row */
-.tb{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 10px 0 8px;border-radius:7px;font:600 13px/1 Inter,sans-serif;letter-spacing:-.005em;white-space:nowrap;border:1px solid}
+.tb{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 10px 0 8px;border-radius:7px;font:600 13px/1 Geist,sans-serif;letter-spacing:-.005em;white-space:nowrap;border:1px solid}
 .tb .i{width:16px;height:16px;stroke-width:1.9}
-/* hunt types: one hue, told apart by icon + shade (Job outline · Upwork tint) */
-.tb.job{color:var(--uto-color-accent);background:transparent;border-color:var(--uto-color-accent)}
-.tb.upwork{color:var(--uto-color-ink);background:var(--uto-color-surface);border-color:var(--uto-color-geist-gray-300)}
-.tb.application{color:var(--uto-color-accent);background:var(--uto-color-surface);border-color:var(--uto-color-geist-gray-500)}
-.tb.client,.tb.prospect,.tb.warm_prospect,.tb.friend,.tb.close_friend,.tb.owner,.tb.network{color:var(--uto-color-ink);background:var(--uto-color-bg);border-color:var(--uto-color-geist-gray-400)}
-.sub{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;font:500 11.5px/1 Inter,sans-serif;color:var(--uto-color-ink-2);background:var(--uto-color-bg);border:1px solid var(--uto-color-geist-gray-300);white-space:nowrap}
-.sub.closed{color:var(--uto-color-ink-2);border:1px dashed var(--uto-color-geist-gray-500);background:transparent}
+/* lead types: one hue, told apart by icon + shade (Job outline · Upwork tint) */
+.tb.job{color:var(--uto-color-accent-text);background:transparent;border-color:var(--uto-color-accent)}
+.tb.upwork{color:var(--ds-gray-1000);background:var(--ds-gray-100);border-color:var(--ds-gray-400)}
+.tb.application{color:var(--ds-gray-900);background:var(--ds-gray-200);border-color:var(--ds-gray-500)}
+.tb.client,.tb.prospect,.tb.warm_prospect,.tb.friend,.tb.close_friend,.tb.owner,.tb.network{color:var(--ds-gray-1000);background:var(--ds-gray-100);border-color:var(--ds-gray-500)}
+.sub{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;font:500 11.5px/1 Geist,sans-serif;color:var(--ds-gray-900);background:var(--ds-gray-100);border:1px solid var(--ds-gray-400);white-space:nowrap}
+.sub.closed{color:var(--ds-gray-900);border:1px dashed var(--ds-gray-800);background:transparent}
+/* fleet#16377: pause a lead source (Settings rows, Filter "Paused" foot, the note by Filter) and Customize leads chips */
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto 36px 52px;align-items:center;gap:10px;min-height:44px;font:500 13px/1.3 Geist,sans-serif;border-bottom:1px solid var(--ds-gray-200)}
+.srow:last-of-type{border-bottom:0}.srow .sname{color:var(--ds-gray-1000);min-width:0;overflow-wrap:anywhere}.srow .scount{color:var(--ds-gray-700);text-align:right}.srow .sact{color:var(--ds-gray-700);font-size:12px}
+.srow.paused .sname,.srow.paused .scount{color:var(--ds-gray-600)}.srow.paused .sname{text-decoration:none;opacity:.75}
+.ee-sw{position:relative;width:36px;height:20px;border-radius:999px;border:1px solid var(--ds-gray-500);background:var(--ds-gray-300);cursor:pointer;padding:0;transition:background .14s}
+.ee-sw i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ds-gray-900);transition:transform .14s}
+.ee-sw[aria-checked=true]{background:var(--ds-gray-1000);border-color:var(--ds-gray-1000)}.ee-sw[aria-checked=true] i{transform:translateX(16px);background:var(--ds-background-100)}
+.ee-sw:focus-visible{outline:2px solid var(--ds-gray-1000);outline-offset:2px}
+.fpaused{margin-top:6px;border-top:1px solid var(--ds-gray-300);padding-top:6px}.fplab{padding:0 8px 2px;font:600 11px/1.4 Geist,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ds-gray-600)}
+.fprow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 8px;font:500 13px/1.3 Geist,sans-serif;color:var(--ds-gray-600)}.fpres{border:1px solid var(--ds-gray-500);border-radius:6px;padding:2px 8px;color:var(--ds-gray-1000);font:600 12px/1.6 Geist,sans-serif;cursor:pointer;min-height:28px}
+.fnote{margin-left:8px;font:500 12px/1 Geist,sans-serif;color:var(--ds-gray-600);white-space:nowrap}
+@media(max-width:640px){.fnote{display:none}.srow{grid-template-columns:minmax(0,1fr) 36px;row-gap:0;padding:6px 0}.srow .scount{grid-column:1;grid-row:2;text-align:left;font-size:12px}.srow .sname{grid-column:1;grid-row:1}.srow .ee-sw{grid-column:2;grid-row:1/3}.srow .sact{display:none}}
+.cust .clab{display:block;margin:0 0 4px;font:600 12px/1.4 Geist,sans-serif;color:var(--ds-gray-700)}.cust .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:6px;border:1px solid var(--ds-gray-400);border-radius:8px}
+.cust .chip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 4px 0 9px;border-radius:999px;border:1px solid var(--ds-gray-500);background:var(--ds-gray-100);font:500 12.5px/1 Geist,sans-serif;color:var(--ds-gray-1000)}
+.cust .chip button{width:22px;height:22px;border-radius:50%;color:var(--ds-gray-700);cursor:pointer;font-size:15px;line-height:1}
+.cust input{flex:1 1 140px;min-width:0;height:26px;border:0;background:transparent;font:500 13px/1 Geist,sans-serif;color:var(--ds-gray-1000);outline:0}
 /* a long source chip wraps inside the left column: it never runs under the row's video line */
 .hrow>:first-child>div{max-width:100%}.hrow>:first-child .sub{max-width:100%;height:auto;min-height:20px;padding-block:3px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
-/* one-shot system (Tyler 11-22: "the one-shot system we're using should be within the row"): the .sub chip, outlined in the
+/* one-shot system (the owner 11-22: "the one-shot system we're using should be within the row"): the .sub chip, outlined in the
    gold-owned bronze like .tb.job (badges are outlined, never solid); not started = the dashed .sub.closed look */
-.oss{display:inline-flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;max-width:100%;align-self:center;height:20px;padding:0 7px;border-radius:5px;font:600 11.5px/1 Inter,sans-serif;color:var(--uto-color-accent);background:transparent;border:1px solid var(--uto-color-geist-gray-500);white-space:nowrap}
+.oss{display:inline-flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;max-width:100%;align-self:center;height:20px;padding:0 7px;border-radius:5px;font:600 11.5px/1 Geist,sans-serif;color:var(--uto-color-accent-text);background:transparent;border:1px solid var(--ds-gray-500);white-space:nowrap}
 .l1{flex-wrap:wrap;row-gap:4px}
+.hrow.plain .l1{flex-wrap:nowrap}.hrow.plain .l1 .tgt{flex:1 1 auto}
+.l1r{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex:none}
+.tchip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:5px;border:1px solid var(--ds-gray-500);font:600 11.5px/1 Geist,sans-serif;color:var(--uto-color-accent-text);white-space:nowrap}
+.vbadge{margin-top:3px;font:500 11px/1.2 ui-monospace,Menlo,Consolas,monospace;color:var(--ds-gray-600);letter-spacing:.02em}
+.jid{font:500 12px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--ds-gray-700);white-space:nowrap;letter-spacing:.02em}
 .oss .i{width:12px;height:12px;stroke-width:1.9;flex:none}
 /* TIMELINE, copied from GitHub Actions job steps (github.com/<repo>/actions/runs/<id>/job/<id>): a status icon per step (filled check =
    done, circle-slash = skipped, hollow circle = pending), the step name, the time in monospace. Horizontal in the row, the same
    vertical list at phone width. Eagle Eye tokens only. */
 .tl{display:flex;align-items:center;gap:0;row-gap:6px;min-width:0;flex-wrap:wrap}
-.tl .st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:500 12px/1 Inter,sans-serif;color:var(--uto-color-ink-2)}
+.tl .st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:500 12px/1 Geist,sans-serif;color:var(--ds-gray-900)}
 .tl .st .ic{width:14px;height:14px;flex:none;border-radius:50%;display:grid;place-items:center}
-.tl .st.done .ic{background:var(--uto-color-accent);color:var(--uto-color-bg-deep)}
+.tl .st.done .ic{background:var(--uto-color-accent);color:var(--ds-background-200)}
 .tl .st.done .ic svg{width:10px;height:10px;stroke-width:3}
-.tl .st.skipped .ic{border:1.5px solid var(--uto-color-geist-gray-500);position:relative}
-.tl .st.skipped .ic::after{content:"";position:absolute;width:9px;height:1.5px;background:var(--uto-color-geist-gray-500);transform:rotate(-45deg)}
-.tl .st.pending .ic{border:1.5px solid var(--uto-color-geist-gray-400)}
-.tl .st.pending,.tl .st.skipped{color:var(--uto-color-geist-gray-800)}
-.tl .st time{font:400 11.5px/1 JBM,ui-monospace,monospace;color:var(--uto-color-ink-3)}
-.tl .st.done time{color:var(--uto-color-accent)}
-.tl .bar{flex:1 1 14px;min-width:10px;max-width:34px;height:1px;background:var(--uto-color-geist-gray-400);margin:0 8px}
-.tl .bar.on{background:var(--uto-color-geist-gray-500)}
-.tl .gap{display:inline-flex;align-items:center;gap:6px;margin:0 8px;font:400 11px/1 JBM,ui-monospace,monospace;color:var(--uto-color-ink-3);white-space:nowrap}
-.tl .gap::before,.tl .gap::after{content:"";width:10px;height:1px;background:var(--uto-color-geist-gray-500)}
-.tl .gap.slow{color:var(--uto-color-accent)}
-.tl .st .dur{display:none;font:400 11px/1 JBM,ui-monospace,monospace;color:var(--uto-color-ink-3);font-style:normal}
+.tl .st.skipped .ic{border:1.5px solid var(--ds-gray-800);position:relative}
+.tl .st.skipped .ic::after{content:"";position:absolute;width:9px;height:1.5px;background:var(--ds-gray-800);transform:rotate(-45deg)}
+.tl .st.pending .ic{border:1.5px solid var(--ds-gray-500)}
+.tl .st.pending,.tl .st.skipped{color:var(--ds-gray-600)}
+.tl .st.queued .ic{border:1.5px dashed var(--ds-gray-800)}.tl .st.queued{color:var(--ds-gray-900)}.tl .st.cancelled{color:var(--ds-gray-600);text-decoration:line-through}.tl .st.cancelled .ic{border:1.5px solid var(--ds-gray-400)}
+.tl .st.failed{color:var(--uto-color-error)}.tl .st.failed .ic{border:1.5px solid var(--uto-color-error);background:var(--uto-color-error)}
+.tl .st time{font:400 11.5px/1 JBM,ui-monospace,monospace;color:var(--ds-gray-700)}
+.tl .st.done time{color:var(--uto-color-accent-text)}
+.tl .st.now{color:var(--ds-gray-1000);font-weight:600}.tl .st.now .ic{box-shadow:0 0 0 3px var(--ds-gray-200)}.tl .st.held{color:var(--uto-color-accent-text)}.tl .st.held .ic{border:1.5px solid var(--uto-color-accent)}.tl .st.running .ic{border:1.5px solid var(--uto-color-accent)}.tl .st.running{color:var(--uto-color-accent-text)}.tl .st .why{font:400 11.5px/1 Geist,sans-serif;color:var(--uto-color-accent-text)}
+.hrow .tl{margin-top:2px}
+/* a row's video extras (the owner 12-09): muted, dashed-left, above the core strip; an extra, never a step of it */
+.vx{display:flex;flex-direction:column;gap:3px;margin-top:2px}.vxl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-left:8px;border-left:1.5px dashed var(--ds-gray-500);font:400 11.5px/1.3 Geist,sans-serif;color:var(--ds-gray-700)}
+.vxl .i{width:12px;height:12px;flex:none}.vxl b{font-weight:500;color:var(--ds-gray-900)}.vxs time{font:400 11px/1 JBM,ui-monospace,monospace;color:var(--ds-gray-700)}
+.tl .bar{flex:1 1 14px;min-width:10px;max-width:34px;height:1px;background:var(--ds-gray-500);margin:0 8px}
+.tl .bar.on{background:var(--ds-gray-500)}
+.tl .gap{display:inline-flex;align-items:center;gap:6px;margin:0 8px;font:400 11px/1 JBM,ui-monospace,monospace;color:var(--ds-gray-700);white-space:nowrap}
+.tl .gap::before,.tl .gap::after{content:"";width:10px;height:1px;background:var(--ds-gray-500)}
+.tl .gap.slow{color:var(--uto-color-accent-text)}
+.tl .st .dur{display:none;font:400 11px/1 JBM,ui-monospace,monospace;color:var(--ds-gray-700);font-style:normal}
 .tl time .tz1{display:none}
 @media (max-width:760px){.tl{flex-direction:column;align-items:flex-start;gap:7px}.tl .bar,.tl .gap{display:none}.tl .st .dur{display:inline}
   /* phone: the stacked timeline carries its ET on the first time, never on a line of its own (fleet RC6). A real text node, not ::after
      content, so innerText, copy and screen readers get "ET" too (UTO-5493: page_ci L-05 read no ET at 412 px) */
-  .tl > .tz{display:none}.tl time .tz1{display:inline}
-  /* UTO-11775: the stacked steps hang on one rail (GitHub Actions' vertical steps), gold up to the last step reached; a step's note wraps under it */
-  .tl{gap:9px}.tl .st{position:relative;align-items:flex-start;flex-wrap:wrap;row-gap:4px;white-space:normal}
-  .tl .st:not(:nth-last-child(2))::before{content:"";position:absolute;left:6.25px;top:17px;bottom:-8px;width:1.5px;background:var(--uto-color-geist-gray-400)}
-  .tl .st:has(+ .bar.on,+ .gap)::before{background:var(--uto-color-geist-gray-500)}}
-.oss .k{font-weight:500;color:var(--uto-color-ink-3);flex:none}
-.oss.niche{color:var(--uto-color-ink);border-color:var(--uto-color-geist-gray-400)}
-.oss.none{font-weight:500;color:var(--uto-color-ink-3);border:1px dashed var(--uto-color-geist-gray-400)}
-.logo{width:32px;height:32px;border-radius:8px;object-fit:contain;background:var(--uto-color-accent-hi);padding:3px;box-shadow:0 0 0 1px var(--uto-color-geist-gray-300)}
-.tgt{font:600 14px/1.25 Inter,sans-serif;color:var(--uto-color-ink);letter-spacing:-.01em}
+  .tl > .tz{display:none}.tl time .tz1{display:inline}}
+.oss .k{font-weight:500;color:var(--ds-gray-700);flex:none}
+.oss.niche{color:var(--ds-gray-1000);border-color:var(--ds-gray-500)}
+.oss.none{font-weight:500;color:var(--ds-gray-700);border:1px dashed var(--ds-gray-500)}
+.logo{width:32px;height:32px;border-radius:8px;object-fit:contain;background:var(--uto-color-accent-hi);padding:3px;box-shadow:0 0 0 1px var(--ds-gray-400)}
+.tgt{font:600 14px/1.25 Geist,sans-serif;color:var(--ds-gray-1000);letter-spacing:-.01em}
 .hrow .tgt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;min-width:0;flex:0 1 auto}
-.sig{font:400 13px/1.3 Inter,sans-serif;color:var(--uto-color-ink-2)}
-.meta{font:400 12px/1 Inter,sans-serif;color:var(--uto-color-ink-3)}
-.num{display:inline-flex;align-items:baseline;gap:4px;height:20px;padding:0 6px;border-radius:5px;background:var(--uto-color-bg);box-shadow:inset 0 0 0 1px var(--uto-color-surface-hover);font:500 11.5px/20px Inter,sans-serif;color:var(--uto-color-ink-3);white-space:nowrap}
-.num b{font:600 12px/20px Inter,sans-serif;color:var(--uto-color-accent);font-variant-numeric:tabular-nums}
-.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--uto-color-geist-gray-400);font:500 12px/1 Inter,sans-serif;color:var(--uto-color-ink-2);white-space:nowrap}
+.sig{font:400 13px/1.3 Geist,sans-serif;color:var(--ds-gray-900)}
+.meta{font:400 12px/1 Geist,sans-serif;color:var(--ds-gray-700)}
+.num{display:inline-flex;align-items:baseline;gap:4px;height:20px;padding:0 6px;border-radius:5px;background:var(--ds-background-100);box-shadow:inset 0 0 0 1px var(--ds-gray-300);font:500 11.5px/20px Geist,sans-serif;color:var(--ds-gray-700);white-space:nowrap}
+.num b{font:600 12px/20px Geist,sans-serif;color:var(--ds-gray-900);font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--ds-gray-500);font:500 12px/1 Geist,sans-serif;color:var(--ds-gray-900);white-space:nowrap}
 .pill .i{width:14px;height:14px}
-.pill.warn{color:var(--uto-color-ink-2);border-style:dashed;border-color:var(--uto-color-geist-gray-500)}
-.pill.ok{color:var(--uto-color-accent);border-color:var(--uto-color-geist-gray-500);background:var(--uto-color-surface)}
-/* VIDEO on every hunt row: its status (Script ready / Record / Recorded / Sent), the player, claim and record */
+.pill.warn{color:var(--ds-gray-900);border-style:dashed;border-color:var(--ds-gray-800)}
+.pill.ok{color:var(--uto-color-accent-text);border-color:var(--ds-gray-500);background:var(--ds-gray-100)}
+/* VIDEO on every lead row: its status (Script ready / Record / Recorded / Sent), the player, claim and record */
 .vslrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .vslrow .pill{height:24px}.vslrow button.pill{cursor:pointer}
-.vslrow .vs-play,.vslrow .vs-go{background:var(--uto-color-accent);border-color:var(--uto-color-accent);color:var(--uto-color-bg-deep);font-weight:600}
-.vslrow .vs-st{font-weight:600}.vslrow .vs-claimed{color:var(--uto-color-accent);border-color:var(--uto-color-geist-gray-500);background:var(--uto-color-surface)}.vslrow .vs-none{color:var(--uto-color-geist-gray-800);border-style:dashed}.vslrow .vs-script{color:var(--uto-color-ink);border-color:var(--uto-color-geist-gray-500)}
-.vslrow .vs-record{color:var(--uto-color-accent);border-color:var(--uto-color-accent)}.vslrow .vs-recorded{color:var(--uto-color-accent);border-color:var(--uto-color-geist-gray-500);background:var(--uto-color-surface)}
-.vslrow .vs-sent{color:var(--uto-color-accent);border-color:var(--uto-color-geist-gray-500);background:var(--uto-color-surface);box-shadow:var(--glow)}
+.vslrow .vs-play,.vslrow .vs-go{background:var(--uto-color-accent);border-color:var(--uto-color-accent);color:var(--ds-background-200);font-weight:600}
+.vslrow .vs-st{font-weight:600}.vslrow .vs-claimed{color:var(--uto-color-accent-text);border-color:var(--ds-gray-500);background:var(--ds-gray-100)}.vslrow .vs-none{color:var(--ds-gray-600);border-style:dashed}.vslrow .vs-script{color:var(--ds-gray-1000);border-color:var(--ds-gray-800)}
+.vslrow .vs-record{color:var(--uto-color-accent-text);border-color:var(--uto-color-accent)}.vslrow .vs-recorded{color:var(--uto-color-accent-text);border-color:var(--ds-gray-500);background:var(--ds-gray-100)}
+.vslrow .vs-sent{color:var(--ds-gray-900);border-color:var(--ds-gray-500);background:var(--ds-gray-200);box-shadow:0 0 0 1px var(--ds-gray-alpha-500)}
 .vslrow .meta{white-space:normal}
-.vslrow video{display:block;flex:0 0 100%;width:100%;max-width:none;height:260px;object-fit:contain;border-radius:8px;margin-top:6px;background:var(--uto-color-bg-deep)}
-/* CLIPS: the reusable intro videos, one small section under the hunts */
-.clips{border-bottom:1px solid var(--uto-color-surface-hover)}.clips summary{cursor:pointer;list-style:none}.clips summary::-webkit-details-marker{display:none}
-.clip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 24px;border-top:1px solid var(--uto-color-surface-hover)}
-.clip .tgt{flex:0 1 340px;min-width:0}.clip .vslrow{flex:1 1 260px}
+[data-fin-slot]:empty{display:none}.fin{display:flex;flex-direction:column;gap:6px;max-width:560px}.fin video{display:block;width:100%;aspect-ratio:16/9;max-height:315px;border-radius:8px;background:var(--ds-background-200);border:1px solid var(--line, var(--ds-gray-300))}
+.fin-facts{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ds-gray-900)}.fin-facts b{font-weight:600;color:var(--uto-color-accent-text)}
+.vslrow video{display:block;flex:0 0 100%;width:100%;max-width:none;height:260px;object-fit:contain;border-radius:8px;margin-top:6px;background:var(--ds-background-200)}
 /* VSL stage: Record -> Recorded -> Sent, segments fill on paint */
-.vsl{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--uto-color-geist-gray-500);font:600 12px/1 Inter,sans-serif;color:var(--uto-color-accent);background:var(--uto-color-surface)}
+.vsl{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--ds-gray-500);font:600 12px/1 Geist,sans-serif;color:var(--uto-color-accent-text);background:var(--ds-gray-100)}
 /* VSL stage = status by lightness/fill: Ready to record solid gold-9 · Recorded gold-11 tint · Sent gold-12 + glow */
-.vsl.record{color:var(--uto-color-bg-deep);background:var(--uto-color-accent);border-color:var(--uto-color-accent)}
-.vsl.record .seg i{background:color-mix(in srgb,var(--uto-color-bg-deep) 25%,transparent)}
-.vsl.recorded{color:var(--uto-color-accent);background:var(--uto-color-surface);border-color:var(--uto-color-geist-gray-500)}
-.vsl.sent{color:var(--uto-color-accent);background:var(--uto-color-surface);border-color:var(--uto-color-geist-gray-500);box-shadow:var(--glow)}
-.vsl .seg{display:flex;gap:3px}.vsl .seg i{position:relative;display:block;width:14px;height:4px;border-radius:2px;background:var(--uto-color-geist-gray-400);overflow:hidden}
+.vsl.record{color:var(--ds-background-200);background:var(--uto-color-accent);border-color:var(--uto-color-accent)}
+.vsl.record .seg i{background:color-mix(in srgb,var(--ds-background-200) 25%,transparent)}
+.vsl.recorded{color:var(--uto-color-accent-text);background:var(--ds-gray-100);border-color:var(--ds-gray-500)}
+.vsl.sent{color:var(--ds-gray-900);background:var(--ds-gray-200);border-color:var(--ds-gray-500);box-shadow:0 0 0 1px var(--ds-gray-alpha-500)}
+.vsl .seg{display:flex;gap:3px}.vsl .seg i{position:relative;display:block;width:14px;height:4px;border-radius:2px;background:var(--ds-gray-500);overflow:hidden}
 .vsl .seg i.on::after{content:"";position:absolute;inset:0;background:currentColor;transform-origin:left;animation:fill .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--n) * 140ms + 250ms)}
 @keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.rep{display:inline-flex;align-items:center;gap:4px;min-width:34px;font:600 12px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.rep{display:inline-flex;align-items:center;gap:4px;min-width:34px;font:600 12px/1 Geist,sans-serif;font-variant-numeric:tabular-nums}
 .rep .i{width:14px;height:14px}
-.rep.has{color:var(--uto-color-accent)}.rep.none{color:var(--uto-color-geist-gray-800)}
-.ag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:5px;font:500 11px/1 Inter,sans-serif;color:var(--uto-color-ink-3);background:var(--uto-color-bg);text-transform:lowercase}
+.rep.has{color:var(--uto-color-accent-text)}.rep.none{color:var(--ds-gray-600)}
+.ag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:5px;font:500 11px/1 Geist,sans-serif;color:var(--ds-gray-700);background:var(--ds-gray-100);text-transform:lowercase}
 .ag .i{width:12px;height:12px}
-.age{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:92px;text-align:right;font:500 12px/1 Inter,sans-serif;color:var(--uto-color-ink-3);font-variant-numeric:tabular-nums}
-.age .when{font:600 12.5px/1.2 Inter,sans-serif;color:var(--uto-color-ink);white-space:nowrap}.age .when i{font-style:normal;font-weight:500;color:var(--uto-color-ink-3)}
-.age b{font:600 12px/1 Inter,sans-serif;color:var(--uto-color-ink-3)!important;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:5px}
+.age{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:92px;text-align:right;font:500 12px/1 Geist,sans-serif;color:var(--ds-gray-700);font-variant-numeric:tabular-nums}
+.age .when{font:600 12.5px/1.2 Geist,sans-serif;color:var(--ds-gray-1000);white-space:nowrap}.age .when i{font-style:normal;font-weight:500;color:var(--ds-gray-700)}
+.age b{font:600 12px/1 Geist,sans-serif;color:var(--ds-gray-700)!important;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:5px}
 .age b::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 /* speed-to-lead by lightness: hot = bright gold + ping, warm = ink-12, cold = ink-10 */
-.spd-hot b{color:var(--uto-color-accent)}.spd-warm b{color:var(--uto-color-ink)}.spd-cold b{color:var(--uto-color-ink-3)}
+.spd-hot b{color:var(--ds-gray-900)}.spd-warm b{color:var(--ds-gray-1000)}.spd-cold b{color:var(--ds-gray-700)}
 .spd-hot b::before{animation:ping 1.6s infinite}
 /* fresh event: one gold sweep + a breathing edge */
-.hrow.fresh::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--uto-color-geist-gray-600);animation:breathe 2.4s ease-in-out infinite}
-.hrow.fresh::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--uto-color-accent) 9%,transparent) 50%,transparent 70%);background-size:250% 100%;animation:sweep 2.6s ease-in-out 1 .6s both}
+.hrow.fresh::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--g);animation:breathe 2.4s ease-in-out infinite}
+.hrow.fresh::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--uto-color-accent-text) 9%,transparent) 50%,transparent 70%);background-size:250% 100%;animation:sweep 2.6s ease-in-out 1 .6s both}
 @keyframes breathe{50%{opacity:.35}}
 /* an untouched tab holds the endless loops still (UTO-7172: html.ee-idle is set by /opt/intro.js after 30 s with no input) */
 .ee-idle .hrow.fresh::before,.ee-idle .spd-hot b::before,.ee-idle .dot-live,.ee-idle .due.over::before{animation-play-state:paused}
 @keyframes sweep{from{background-position:120% 0}to{background-position:-120% 0}}
 .dot-live{width:6px;height:6px;border-radius:50%;background:var(--uto-color-accent);box-shadow:0 0 0 0 color-mix(in srgb,var(--uto-color-accent) 60%,transparent);animation:ping 2s infinite}
 @keyframes ping{70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
-.grp{display:flex;align-items:center;gap:10px;height:34px;padding:0 24px;background:var(--uto-color-bg);border-bottom:1px solid var(--uto-color-surface-hover);font:600 12px/1 Inter,sans-serif;color:var(--uto-color-ink-2)}
-.grp .c{color:var(--uto-color-ink-3);font-weight:500}
+.grp{display:flex;align-items:center;gap:10px;height:34px;padding:0 24px;background:var(--ds-background-100);border-bottom:1px solid var(--ds-gray-300);font:600 12px/1 Geist,sans-serif;color:var(--ds-gray-900)}
+.grp .c{color:var(--ds-gray-700);font-weight:500}
 @media (prefers-reduced-motion:reduce){.hrow,.hrow:hover{transition:none;transform:none}.hrow.fresh::after,.hrow.fresh::before,.dot-live{animation:none}.vsl .seg i.on::after{animation:none}}
 @media (max-width:1100px){.hrow{grid-template-columns:170px 32px minmax(0,1fr) auto;column-gap:10px;padding:10px 16px}.hide-md{display:none!important}}
 @media (max-width:760px){.hrow{grid-template-columns:1fr;row-gap:8px}.hrow .logo{display:none}}
-@media (max-width:760px){.hrow{position:relative}.hrow [data-jid4]{position:absolute;top:10px;right:16px;font:700 .95rem ui-monospace,monospace;border:1px solid var(--uto-color-geist-gray-300,var(--uto-color-geist-gray-500));border-radius:6px;padding:1px 7px}.hrow [data-jobtag]{display:none}}
-[data-jid4]{display:none}@media (max-width:760px){[data-jid4]{display:inline-block}}
-/* Eagle health strip (fleet#2097): one dot per SLO target, green = on target, red = missed; under the search + Filter row, hunts tab only */
-body:not([data-view=hunts]) #autoclaim,body[data-kind=cold_apps] #autoclaim,body[data-kind=playbooks] #autoclaim,body:has(#page:not([hidden])) #autoclaim{display:none}
-html.review #autoclaim,html.review #slo,html.review #speed,html.review #goals,html.review #weekly{display:none!important}   /* /review/: the plain list of Ready hunts; Auto-claim lives only at the top of the hunt list */
-html.selfhost #autoclaim{display:none!important}   /* self-host (UTO-19468): the Auto-claim switch is the fleet's (its endpoint is not in a self-host) */
+/* Eagle health strip (fleet#2097): one dot per SLO target, green = on target, red = missed; under the search + Filter row, leads tab only */
+html.review #goals,html.review #weekly{display:none!important}   /* /review/: the plain list of Ready leads; Auto-claim lives only at the top of the lead list */
 #subviews[hidden]{display:none}
-#subviews{display:flex;flex-wrap:wrap;gap:8px;padding:12px 24px 4px;font-family:Inter,system-ui,sans-serif}
-.svchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--uto-color-geist-gray-400);border-radius:999px;background:none;font:600 13px/1 Inter,sans-serif;color:var(--uto-color-ink-2)}
-.svchip b{font-weight:600;color:var(--uto-color-ink-3);font-variant-numeric:tabular-nums}
-.svchip[aria-pressed=true]{background:var(--uto-color-surface);border-color:var(--uto-color-geist-gray-500);color:var(--uto-color-accent)}
-.svviews{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:4px 2px 6px;font:500 13px/1.4 Inter,sans-serif;color:var(--uto-color-ink-3)}
-.svviews button{background:none;border:0;padding:2px 0;font:inherit;color:var(--uto-color-ink-3)}
-.svviews button[aria-pressed=true]{color:var(--uto-color-ink);font-weight:700}
+#subviews{display:flex;flex-wrap:wrap;gap:8px;padding:12px 24px 4px;font-family:Geist,system-ui,sans-serif}
+.svchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--ds-gray-500);border-radius:999px;background:none;font:600 13px/1 Geist,sans-serif;color:var(--ds-gray-900)}
+.svchip b{font-weight:600;color:var(--ds-gray-700);font-variant-numeric:tabular-nums}
+.svchip[aria-pressed=true]{background:var(--ds-gray-200);border-color:var(--ds-gray-500);color:var(--uto-color-accent-text)}
+.svviews{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:4px 2px 6px;font:500 13px/1.4 Geist,sans-serif;color:var(--ds-gray-700)}
+.svviews button{background:none;border:0;padding:2px 0;font:inherit;color:var(--ds-gray-700)}
+.svviews button[aria-pressed=true]{color:var(--ds-gray-1000);font-weight:700}
 @media (max-width:760px){#subviews{padding:12px 14px 4px}}
-#slo{font-family:Inter,system-ui,sans-serif}
-#slo .strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 24px;border-bottom:1px solid var(--uto-color-surface-hover);font:500 11.5px/1 Inter,sans-serif;color:var(--uto-color-ink-3)}
-#slo .t{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-#slo .t::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--uto-color-geist-gray-800)}
-#slo .t.red{color:var(--uto-color-error)}#slo .t.red::before{background:var(--uto-color-error)}
-#slo .t.paused{color:var(--uto-color-error)}#slo .t.paused::before{background:var(--uto-color-error);border-radius:2px}
-/* phone: one line; the targets that do not fit scroll sideways, none is dropped (fleet RC6) */
-/* speed panel (ADR 0029 item 3): median and p90 per stage over 7 days against the targets; the three gaps show on the closed panel */
-#speed{font-family:Inter,system-ui,sans-serif;border-bottom:1px solid var(--uto-color-surface-hover)}
-#speed summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 24px;cursor:pointer;list-style:none;font:500 11.5px/1.3 Inter,sans-serif;color:var(--uto-color-ink-3)}
-#speed summary::-webkit-details-marker{display:none}
-#speed .cap{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--uto-color-geist-gray-800)}
-#speed .g{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-#speed .g b{font-weight:600}
-#speed .ok{color:var(--uto-color-ink-2)}#speed .over{color:var(--uto-color-error)}#speed .na{color:var(--uto-color-geist-gray-800)}
-#speed table{width:calc(100% - 48px);margin:0 24px 12px;border-collapse:collapse;font:400 12.5px/1.35 Inter,sans-serif;font-variant-numeric:tabular-nums}
-#speed th{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--uto-color-geist-gray-800);text-align:right;padding:6px 8px;border-bottom:1px solid var(--uto-color-surface-hover)}
-#speed td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--uto-color-surface,var(--uto-color-geist-gray-alpha-100));white-space:nowrap}
-#speed th:first-child,#speed td:first-child{text-align:left;white-space:normal}
-#speed td .from{color:var(--uto-color-geist-gray-800);font-size:11px}
-#speed td .vid{font-size:11px;color:var(--uto-color-ink-3)}
-#speed .foot{padding:0 24px 10px;font-size:11px;color:var(--uto-color-geist-gray-800)}
-@media (max-width:760px){#speed summary{padding:8px 14px}#speed table{width:calc(100% - 20px);margin:0 10px 10px;font-size:12px}#speed th,#speed td{padding:5px 4px}#speed .p90{display:none}#speed td .nm{display:none}#speed .foot{padding:0 14px 10px}}
-@media (max-width:760px){#slo .strip{padding:8px 14px;gap:6px 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#slo .strip::-webkit-scrollbar{display:none}#slo .t:not(.red):not(.paused){font-size:0;gap:0}}
 /* phone width: the top row is the search box and the Filter button, one line; the menu opens full width under it */
 @media (max-width:760px){#bar{padding:6px 14px}
 #bar>.relative:has(>[data-popbody]){position:static}
-#bar [data-popbody]{left:14px!important;right:14px!important;width:auto!important;top:100%!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;padding:8px!important;gap:6px!important;max-height:calc(100vh - 140px);overflow-y:auto}
-#bar [data-popbody] button{padding-inline:4px;font-size:12px;line-height:1.25}}
+#bar:has([data-popbody]:not([hidden])){backdrop-filter:none;-webkit-backdrop-filter:none}
+#bar [data-popbody]{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:auto!important;margin:0!important;z-index:60!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:12px 14px calc(16px + env(safe-area-inset-bottom))!important;gap:12px 10px!important;max-height:80vh;overflow-y:auto;border-radius:16px 16px 0 0!important;border-width:1px 0 0!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)!important}
+#bar [data-popbody]>.col-span-3,#bar [data-popbody]>[data-kind-col]{grid-column:1/-1}
+#bar [data-popbody] .fhead{display:flex}
+#bar [data-popbody] button{font-size:14px;line-height:1.25;min-height:40px}
+#bar .fsum{max-width:22vw}}
+/* fleet-wsm5z: the Filter button's kind summary, the multi-select boxes and the sheet header (Geist tokens, no gold) */
+.fsum{margin-left:2px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-gray-1000);font-weight:600}
+.fsum{padding-left:7px;border-left:1px solid var(--ds-gray-500)}
+.fon{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ds-gray-1000);color:var(--ds-background-200);font:600 11px/1 Geist,sans-serif}
+.fbox{width:16px;height:16px;flex:none;display:grid;place-items:center;border:1px solid var(--ds-gray-800);border-radius:4px;color:var(--ds-background-200)}
+.fopt[aria-checked=true] .fbox{background:var(--ds-gray-1000);border-color:var(--ds-gray-1000)}
+.fkc{min-width:28px;text-align:right;font-weight:500;color:var(--ds-gray-700);font-variant-numeric:tabular-nums}
+.fhead{display:none;align-items:center;justify-content:space-between;padding:2px 2px 6px;border-bottom:1px solid var(--ds-gray-300);font:600 15px/1 Geist,sans-serif;color:var(--ds-gray-1000)}
+.fdone{height:32px;padding:0 14px;border-radius:8px;background:var(--ds-gray-1000);color:var(--ds-background-200)!important;font:600 13px/1 Geist,sans-serif!important;min-height:32px!important}
+.gear{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;color:var(--ds-gray-700);background:transparent;border:0;cursor:pointer}.gear:hover,.gear[aria-selected="true"]{color:var(--ds-gray-1000);background:var(--ds-gray-alpha-100)}
+/* Feature #16384: quiet owner-only Universe link beside the account chip; label hides under 520px, icon stays */
+.uvlink{display:inline-flex;align-items:center;gap:4px;font:400 13px/1 Geist,sans-serif;color:var(--ds-gray-700);text-decoration:none;white-space:nowrap;border-radius:4px}
+.uvlink[hidden]{display:none}
+#acct{min-width:0}.acct-btn{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:34px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--ds-gray-900);font:500 13px Geist,sans-serif;cursor:pointer}.acct-btn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acct-btn:hover{background:var(--ds-gray-alpha-100);color:var(--ds-gray-1000)}.acct-btn:focus-visible{outline:2px solid var(--uto-color-accent);outline-offset:2px}
+@media (max-width:520px){#acct{flex:0 1 110px}}
+.uvlink:hover{color:var(--ds-gray-1000);text-decoration:underline;text-underline-offset:2px}
+.uvlink:focus-visible{outline:2px solid var(--uto-color-accent);outline-offset:2px}
+@media (max-width:520px){.uvlink span{display:none}}
+.uvchip{display:inline-flex;align-items:center;justify-content:center;width:22px;height:20px;border-radius:5px;border:1px solid var(--ds-gray-500);color:var(--uto-color-accent-text);text-decoration:none}.uvchip:hover{background:var(--ds-gray-alpha-100)}.uvchip .i{width:13px;height:13px}
 </style>
+<link rel="stylesheet" href="/opt/tailwind.css">
 </head>
 <body>
 <script type="module" src="/opt/intro.js"></script>
 <header class="top">
-  <div class="brand"><img id="mark" src="/eye.png" alt="Eagle Eye"><div class="word"><b>EAGLE EYE</b><span>the networking machine</span></div></div>
-  <nav class="tabs" role="tablist"><button data-tab="money" aria-selected="true">Money</button><button data-tab="hunts" aria-selected="false">Hunts</button><button data-tab="roosts" aria-selected="false">Roosts</button></nav>
-  <div class="ml-auto flex items-center justify-end gap-3 pr-6"><div id="who" hidden></div><div id="acct" hidden></div></div>
+  <div class="brand"><img id="mark" src="/eye.png" alt="Eagle Eye"><div class="word"><b>EAGLE EYE</b><span>Networking machine</span></div></div>
+  <nav class="tabs" role="tablist"><button data-tab="leads" aria-selected="true">Leads</button><button data-tab="accounts" aria-selected="false">Accounts</button></nav>
+  <div class="ml-auto flex items-center justify-end gap-3 pr-6"><a class="uvlink" id="products" href="https://universe.utopiamodels.ai/?from=eagle-eye" data-product="universe" aria-label="Universe" title="Universe" hidden><span>Universe</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><div id="who" hidden></div><div id="acct" hidden></div><button type="button" data-tab="settings" aria-selected="false" aria-label="Settings" title="Settings" class="gear"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 </header>
 <div id="bar" class="sticky top-16 z-10 flex h-11 items-center gap-2 border-b border-line bg-bg/95 px-6 backdrop-blur"></div>
 <div id="subviews" hidden></div>
-<section id="autoclaim" data-autoclaim-host></section>
 <main id="list"></main>
-<div class="pb-24"><section id="slo" hidden></section>
-<section id="speed" hidden></section>
-<section id="goals" hidden></section>
-<section id="weekly" hidden></section></div>
+<div class="pb-24"><section id="goals" hidden></section>
+<section id="weekly" hidden></section>
+</div>
 <section id="page" class="page" hidden></section>
 
 <script src="/opt/shared.js"></script>
+<script src="/opt/record.js"></script>
+<script src="/opt/journey.js"></script>
+<script src="/opt/campaigns.js"></script>
 <script src="/opt/detail.js"></script>
-<script src="/opt/claimswitch.js"></script>
-<script>EEClaim.mount(document.getElementById("autoclaim"));</script>
-<script src="/opt/roosts.js"></script>
+<script src="/opt/data.js"></script>
+<script src="/opt/accounts.js"></script>
 <script src="/opt/plans.js"></script>
 <script src="/opt/jobhunt.js"></script>
-<script src="/opt/money.js"></script>
+<script src="/opt/coldapps.js"></script>
 <script src="/opt/calls.js"></script>
+<script src="/opt/systems.js"></script>
 <script src="/opt/kit.js"></script>
 <script>
-const {esc, ago, day, exact, icon, ICON, TYPE_ALL, VSL, VSL_L, F, HV, STRONG, RV, Q, KINDS, MARKETS, HUNT_L, STATES, POSTED, KIND_L, PAGE} = EE;
+const {esc, ago, day, exact, icon, ICON, TYPE_ALL, VSL, VSL_L, F, HV, RV, Q, KINDS, MARKETS, HUNT_L, STATES, POSTED, KIND_L, PAGE} = EE;
 const cap = "font-caps text-[11px] tracking-[.24em] uppercase text-dim";
 const chip = "inline-flex h-6 items-center gap-1.5 rounded-full border border-line px-2 text-[12px] text-mute whitespace-nowrap";
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------- row atoms ----------
-const badge = r => `<span class="tb ${r.type}">${icon(ICON[r.type])}${esc(HUNT_L[r.huntType] || TYPE_ALL[r.type])}</span>`;
-// every left chip says what it is (Tyler 5:15: "every remaining word must be a plain label")
+// ask 12126: change a lead's type from its row; saved as a rule (company, else job-board host) so later leads of that pattern read the new type (eagle/server/src/lead_type_rules.ts)
+const TYPE_OPTS = [["founder", "Job boards"], ["upwork", "Freelance marketplaces"], ["gov_contract", "Government contracts"], ["investor", "Investor"]];
+const typeSelect = r => `<select class="tchip" data-type-chip data-type-set="${r.id}" aria-label="Change lead type" title="Change this lead's type and save it as a rule">${TYPE_OPTS.map(([k, l]) => `<option value="${k}"${famLabel(r.typeLabel) === l ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+document.addEventListener("change", async e => { const s = e.target.closest && e.target.closest("[data-type-set]"); if (!s) return; e.stopPropagation();
+  try { const r = await fetch("/api/workspace/lead-type", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ lead: s.dataset.typeSet, type: s.value }) }); if (!r.ok) throw new Error(r.status);
+    const d = await r.json(); s.title = "Saved as a rule: " + d.rule.by + " " + d.rule.value + " is now " + famLabel(d.type_label); APP.reload(true); }
+  catch (x) { s.title = "Not saved (" + x.message + ")"; s.style.borderColor = "red"; APP.reload(true); } });
+const famLabel = l => ({Contracts: "Government contracts", Startups: "Job boards", "Cold apps": "Job boards", Upwork: "Freelance marketplaces"})[l] || l;   // D3 (12-16): the row chip names the lead-source family
+const badge = r => `<span class="tb ${r.type}">${icon(ICON[r.type])}${esc(HUNT_L[r.leadSource] || TYPE_ALL[r.type])}</span>`;
+// every left chip says what it is (the owner 5:15: "every remaining word must be a plain label")
 const KNOWN = {Expert: "Level", Intermediate: "Level", Entry: "Level", "Entry level": "Level", Seed: "Round", "Pre-seed": "Round", "Series A": "Round",
   unverified: "Check", LinkedIn: "Board", "Hiring manager": "Contact"};
 const FORMAT = /^(architecture page|terminal run|live demo|video \+ demo)$/i;   // the planned demo format: the Demo pill says what is built
 const subLab = (r, s) => KNOWN[s] || (r.type === "job" ? "Board" : null);
-const subs = r => [...(r.subs || []).filter(s => !FORMAT.test(s)).map(s => `<span class="sub">${subLab(r, s) ? `<span style="color:var(--uto-color-geist-gray-800)">${esc(subLab(r, s))}:&nbsp;</span>` : ""}${esc(s)}</span>`), r.closed ? `<span class="sub closed">Closed</span>` : ""].join("");
+const subs = r => [...(r.subs || []).filter(s => !FORMAT.test(s)).map(s => `<span class="sub">${subLab(r, s) ? `<span style="color:var(--ds-gray-600)">${esc(subLab(r, s))}:&nbsp;</span>` : ""}${esc(s)}</span>`), r.closed ? `<span class="sub closed">Closed</span>` : ""].join("");
 const logo = r => r.logo ? `<img class="logo" src="${esc(r.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span></span>`;
 const vsl = v => v ? `<span class="vsl ${v}" title="VSL stage"><span class="seg">${VSL.map((s, i) => `<i class="${i <= VSL.indexOf(v) ? "on" : ""}" style="--n:${i}"></i>`).join("")}</span>${VSL_L[v]}</span>` : "";
 const one = o => o && o.demoPage && /^https:\/\//.test(o.url || "") ? `<a class="pill max-w-full ok" href="${esc(o.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="${esc(o.about)}">${icon("link")}<span class="truncate">${esc(o.label)}</span></a>`   // Architect 12-05 (31275): the built demo opens from the row
-  : o ? `<span class="pill max-w-full ${o.ok === false ? "warn" : o.ok ? "ok" : ""}" title="${esc(o.about || "One-shot: " + o.label)}">${icon(o.kind === "letter" ? "mail" : o.kind === "demo" ? "link" : "video")}<span class="truncate">${esc(o.label)}</span></span>` : "";
+  : o ? `<span class="pill max-w-full ${o.ok === false ? "warn" : o.ok ? "ok" : ""}" title="${esc(o.about || "Build: " + o.label)}">${icon(o.kind === "letter" ? "mail" : o.kind === "demo" ? "link" : "video")}<span class="truncate">${esc(o.label)}</span></span>` : "";
 const replyN = r => r.repl && r.repl.length ? r.repl.length : r.replyCount;
 const reply = r => { const n = replyN(r); return n == null ? "" : `<span class="rep ${n ? "has" : "none"}" title="Replies">${icon("reply")}${n}</span>`; };
 // the one-shot system inside the channel: Intro VSL / Entire VSL · niche / Founder walkthrough ... ; null = not started
 const OSS_I = {intro: "video", entire: "film", none: "link"};
-// Tyler 11-22 ~4:55/5:00 AM MT: separate labelled parts, never one dotted string: "One-shot system: Upwork Intro VSL", "Niche: ..."
-const ossName = (s=>String(s||'').replace(/\s+(entire|intro)\s+vsl\b.*$/i,'').replace(/\s+one-shot$/i,'').trim()||String(s||''));
+// the owner 11-22 ~4:55/5:00 AM MT: separate labelled parts, never one dotted string: "One-shot system: Upwork Intro VSL", "Niche: ..."
+// Architect 12-07 (the owner: Simplify): the chip names the system by its tab: One-shot system: Upwork | Founder | Cold apps | Sprint | Investor
+const ossName = r => HUNT_L[r.leadSource] || String(r.oss?.system || '').replace(/\s+(entire|intro)\s+vsl\b.*$/i,'').replace(/\s+one-shot$/i,'').trim() || 'Job boards';
 const oss = r => !r.oss ? "" : r.oss.key
-  ? `<a href="#" data-oss-system="${esc(r.oss.system)}" data-oss-row="${esc(JSON.stringify({...r.oss, target: r.target}))}" class="oss" title="Open the one-shot pipeline. "One-shot system: ${esc(r.oss.system)}${r.oss.about ? " (" + esc(r.oss.about) + ")" : ""}${r.oss.status === "placeholder" ? ", template not written yet" : ""}">${icon(OSS_I[r.oss.take] || "video")}<span class="k">One-shot system:</span><span class="truncate">${esc(ossName(r.oss.system))}</span></a>`
+  ? `<span class="oss" title="Build: ${esc(r.oss.system)}${r.oss.about ? " (" + esc(r.oss.about) + ")" : ""}${r.oss.status === "placeholder" ? ", template not written yet" : ""}">${icon(OSS_I[r.oss.take] || "video")}<span class="k">Build:</span><span class="truncate">${esc(ossName(r))}</span></span>`
     + (r.oss.niche ? `<span class="oss niche" title="Niche: what this job is about"><span class="k">Niche:</span><span class="truncate">${esc(r.oss.niche)}</span></span>` : "")
-  : `<a href="#" data-oss-system="Founder 14-Day Build" data-oss-row="${esc(JSON.stringify({...r.oss, target: r.target, system: "Founder 14-Day Build"}))}" class="oss" title="Open the one-shot pipeline"><span class="k">One-shot system:</span><span class="truncate">Founder 14-Day Build</span></a>`;
+  : `<span class="oss" title="Build"><span class="k">Build:</span><span class="truncate">${esc(ossName(r))}</span></span>`;
 const nums = r => (r.nums || []).map(([k, v]) => `<span class="num"><b>${esc(v)}</b>${esc(k)}</span>`).join("");
 let NEWEST = 0;
 // a poll or ticker runs only while the tab is shown (UTO-7172): a hidden Eagle Eye tab costs no CPU; it catches up once when shown again
 const every = (fn, ms) => { let due = false; document.addEventListener("visibilitychange", () => { if (!document.hidden && due) { due = false; fn(); } });
   return setInterval(() => { if (document.hidden) due = true; else fn(); }, ms); };
 // signal time in the browser's zone + live minutes-ago with a speed-to-lead cue (bright gold < 60 min, ink-12 < 24 h, ink-10 after)
-// the viewer's own zone, always labelled (Tyler 11-22 6:47 AM ET: follows him as he travels; never a bare unlabelled date)
+// the viewer's own zone, always labelled (the owner 11-22 6:47 AM ET: follows him as he travels; never a bare unlabelled date)
 const tz = EE.zone();
 const hm = ts => EE.fmt(ts, EE.SHORT_DT);
 const since = ts => { const m = Math.max(0, Math.round((Date.now() - Date.parse(ts)) / 60000)); return (m <= 120 ? m + " min" : m < 2880 ? Math.round(m / 60) + " h" : Math.round(m / 1440) + " d") + " ago"; };
@@ -270,59 +290,29 @@ const tDay = ts => EE.fmt(ts, {year: "numeric", month: "numeric", day: "numeric"
 // elapsed time between two steps: "32 min", "3 h 33 min", "1 d 4 h"
 const dur = (a, b) => { const m = Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60000)); if (m < 60) return m + " min";
   const h = Math.floor(m / 60), r = m % 60; return h < 24 ? h + " h" + (r ? " " + r + " min" : "") : Math.floor(h / 24) + " d" + (h % 24 ? " " + (h % 24) + " h" : ""); };
-const tlHTML = r => {
-  if (!r.tl?.steps && !r.st) return "";
-  const steps = EE.steps(r);   // the one timeline: the same four steps the hunt page draws, from the one state
-  // a step on the same day as the step before it shows the clock only ("5:58 PM"); the date shows when it changes
-  let prevAt = null, firstDay = null;
-  const word = s => { if (s.state !== "done") return s.state === "unknown" ? "<time>unknown</time>" : s.state === "running" ? "<time>building</time>" : s.state === "failed" ? `<time>${esc(s.why || "failed")}</time>` : "<time>pending</time>";
-    const first = !firstDay, t = firstDay && tDay(s.at) === firstDay ? tClock(s.at) : tShort(s.at); firstDay = tDay(s.at); return `<time${first ? ' class="t1"' : ""} title="${esc(tShort(s.at))} ET">${esc(t)}${first ? '<span class="tz1"> ET</span>' : ""}</time>`; };
-  const st = s => s.state === "done_no_time" ? "done" : s.state === "unknown" || s.state === "running" ? "pending" : s.state;
-  const parts = steps.map((s, i) => {
-    // the gap before a step = time since the last step that has a time (a skipped step in between does not reset it)
-    const g = s.state === "done" && prevAt ? dur(prevAt, s.at) : null, slow = g && Date.parse(s.at) - Date.parse(prevAt) > 60 * 60e3;
-    const sep = i ? (g ? `<span class="gap ${slow ? "slow" : ""}" title="time from the previous step">${esc(g)}</span>` : `<span class="bar ${st(s) === "done" ? "on" : ""}"></span>`) : "";
-    const out = `${sep}<span class="st ${st(s)}"><span class="ic">${st(s) === "done" ? ICK : ""}</span>${esc(s.label)}${word(s)}${s.key === "posted" && s.text_at ? `<span class="meta" title="text proposal sent">text sent ${esc(tShort(s.text_at))}</span>` : s.key === "recorded" && s.note ? `<span class="meta" title="${esc(s.note)}">${esc(s.note)}</span>` : s.key === "recorded" && s.auto_intro && s.state === "done" ? `<span class="meta" title="AI-voiced video">AI voice</span>` : ""}${g ? `<em class="dur">+${esc(g)}</em>` : ""}</span>`;
-    if (s.state === "done") prevAt = s.at;
-    return out;
-  });
-  return `<div class="tl" aria-label="Timeline, Eastern time">${parts.join("")}<span class="meta tz" style="margin-left:10px">ET</span></div>`;
-};
-// Tyler 11-23: last 4 digits of the Upwork job id beside the Upwork pill, so he can match what agents call a job ("job 9263").
+// the owner 11-23: last 4 digits of the Upwork job id beside the Upwork pill, so he can match what agents call a job ("job 9263").
 // r.job_tag is set by the API (eagle/server src/feed.ts jobTag) on every Upwork row; null otherwise. Rendered, never derived here.
-// UTO-7813: a gold chip on every hunt row that is in the /record ranking (EE.STRONG = its job tags, filled by shared.js from /api/record/queue); existing .pill.ok = gold on black
-const strongChip = r => r.job_tag && STRONG.has(String(r.job_tag)) ? `<span class="pill ok" data-strong-fit title="In Eagle Eye's /record ranking: budget x fit x recency, top 10">Strong fit</span>` : "";
-// UTO-8109 WARM: 2 separate demo opens OR a reply (the hunt row's warm = {at, why, opens}); a warm hunt is queued for Tyler's personal video in Vizier
-const warmChip = r => r.warm ? `<span class="pill ok" data-warm title="Warm ${r.warm.why === "reply" ? "(replied)" : "(" + esc(r.warm.opens) + " demo opens)"} ${esc(exact(r.warm.at))}: queued for Tyler's personal video">Warm</span>` : "";
-// UTO-11776 (Tyler ask 8451): last 4 of the job id pinned top right of every row on phone width. Sources in order: job_tag, job_id, the posting URL's ~0 id, ident.job_id; else the last 4 of the hunt id so no row is blank.
-const jid4 = r => { const c = [r.job_tag, r.job_id, ((String(r.url || r.posting_url || "").match(/~0?([0-9a-f]{6,})/i) || [])[1]), r.ident && r.ident.job_id, r.id].find(v => v != null && String(v).replace(/[^0-9a-z]/gi, "").length >= 4); return c == null ? "" : `<span data-jid4 title="Job id ends ${esc(String(c).slice(-4))}">${esc(String(c).replace(/[^0-9a-z]/gi, "").slice(-4))}</span>`; };
-const jobTag = r => r.job_tag ? `<span class="meta" data-jobtag title="Upwork job id ends ${esc(r.job_tag)}" style="font:700 .95rem ui-monospace,monospace;border:1px solid var(--uto-color-geist-gray-300,var(--uto-color-geist-gray-500));border-radius:6px;padding:1px 7px">${esc(r.job_tag)}</span>` : "";
-// JOB-5MIN: how long the job took to reach the hunt and to start building, on the row. Only a live-polled row
+// UTO-8109 WARM: 2 separate demo opens OR a reply (the lead row's warm = {at, why, opens}); a warm lead is queued for the owner's personal video in Eagle Live
+const jobTag = r => r.job_tag ? `<span class="meta" data-jobtag title="Upwork job id ends ${esc(r.job_tag)}" style="font:700 .95rem ui-monospace,monospace;border:1px solid var(--line,var(--ds-gray-500));border-radius:6px;padding:1px 7px">${esc(r.job_tag)}</span>` : "";
+// JOB-5MIN: how long the job took to reach the lead and to start building, on the row. Only a live-polled row
 // (details.poller) has both; Upwork's posted time is unknown (alert mail), and the label says so.
 // lookup: type or open ?q=4198; the box asks the server (page 1 of the matches, after a short pause) and the URL carries the query
 document.addEventListener("input", e => { if (e.target.matches("[data-q]")) APP.search(e.target.value); });
 document.addEventListener("click", e => { const c = e.target.closest("[data-qclear]"); if (!c) return; const i = EE.$("[data-q]"); if (i) { i.value = ""; i.focus(); } APP.search(""); });
-// T-005173 (Tyler 11-30, "Video on each hunt"): every Hunts row shows ITS video and one status, Script ready -> Record -> Recorded -> Sent
-// ("No script yet" before that), and is where Tyler claims and records it. One click each: Claim (POST /api/vsl/claim, vsl_mode.py: one lock, one
-// revision; queues the full script in Vizier), Record (POST /api/vsl/record: that script goes on the prompter),
-// Undo until recording starts. Voice claims through the same endpoint (by=voice). Every state comes from a fact: the feed's stage and timeline,
-// the claim, the recorder's mark. Nothing invented.
 // the job id of an Upwork row is the ~0... in the posting url
 const rowJob = r => r.type === "upwork" ? (String(r.url || r.contact?.job || "").match(/~0\d{10,}/) || [])[0] || "" : "";
-// T-003848: every other hunt row (job post) with a built talk-script claims by its script's slug (r.script, else the package's)
+// T-003848: every other lead row (job post) with a built talk-script claims by its script's slug (r.script, else the package's)
 const rowHunt = r => r.type === "upwork" ? "" : r.script || (r.oneshot && r.oneshot.file && r.oneshot.ok !== false ? String(r.oneshot.file) : "");
 const huntKey = s => String(s).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);   // vsl_mode.hunt_slug
-const VSLJOB = {};   // {job id | hunt slug: vsl view} for claimed hunts, from GET /api/vsl/all
-let CLAIMS = true;   // false = this tenant has no recording queue (403): no claim or record buttons
-const claimOf = r => { const k = rowJob(r) || huntKey(rowHunt(r)), c = k && VSLJOB[k]; return c && c.mode === "full" ? c : null; };
+const claimOf = () => null;   // claims are the internal console's (Eagle products step 3)
 // a tenant's own video for an application row: GET /api/videos, linked by usedIn.jobId
 const tenantVideo = r => { const id = (r.nums || []).find(n => n[0] === "job id")?.[1];
   return id ? (EE.data?.videos || []).find(v => (v.usedIn || []).some(u => String(u.jobId) === String(id))) || null : null; };
 const CAM = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4z"/></svg>';
 const VS_L = {claimed: "Claimed", none: "No script yet", script: "Script ready", record: "Record", recorded: "Recorded", sent: "Sent"};
-const vslFmt = t => { try { return EE.fmt(t, EE.SHORT_DT) + " ET"; } catch (e) { return ""; } };
-// UTO-4758 (study fix A, ui-contract rule 5): the pill's state is the row's ONE state (hunt_state.ts, /api/v2/hunts row.state.video), never re-derived here,
-// so it is Sent / Recorded exactly when the chip and the timeline are. /api/vsl/all only supplies the claim's controls (slug, rev, undo, place, time left).
+const vslFmt = t => { try { return EE.fmt(t, EE.SHORT_DT) + " Cairo"; } catch (e) { return ""; } };
+// UTO-4758 (study fix A, ui-contract rule 5): the pill's state is the row's ONE state (hunt_state.ts, /api/v2/leads row.state.video), never re-derived here,
+// so it is Sent / Recorded exactly when the chip and the timeline are. (the claim controls live in the internal console).
 function videoOf(r) {
   const v = r.tl?.vsl, c = claimOf(r), tv = tenantVideo(r), pv = r.st?.video || {}, state = VS_L[pv.key] ? pv.key : "none";
   return {state, claim: c, tenant: tv, url: v?.url ? (/^\/api\//.test(v.url) ? EE_API : "") + v.url : null, file: v?.file ? String(v.file).split("/").pop() : "", linked: !!v?.linked, auto: !!v?.auto_intro,
@@ -330,206 +320,253 @@ function videoOf(r) {
 }
 const NOTE = {};   // {key: {text, until}}: what the last click did, shown on its row for a minute
 const noteOf = k => k && NOTE[k] && NOTE[k].until > Date.now() ? `<span class="meta" data-vs-note>${esc(NOTE[k].text)}</span>` : "";
-const playBtn = (url, label) => `<button type="button" class="pill vs-play" data-vs-play="${esc(url)}" title="Play this video">${CAM}▶ ${esc(label)}</button><a class="pill" href="${esc(url)}" target="_blank" rel="noopener" data-vs-link>Open</a>`;
 const ext = (url, label) => url ? `<a class="pill" href="${esc(url)}" target="_blank" rel="noopener" data-vs-link>${esc(label)}</a>` : "";
-const recBtn = (attr, key) => `<button type="button" class="pill vs-go" ${attr}="${esc(key)}" title="Puts this script on the Vizier prompter. Then press record.">Record now</button>`;
-// who holds a claim: a button, voice or recorder claim is Tyler's own; anyone else (a seat, Travis) is named
-const claimWho = c => "Claimed by " + (!c.by || /^(button|voice|recorder|tyler|policy)$/i.test(c.by) ? "Tyler" : String(c.by).charAt(0).toUpperCase() + String(c.by).slice(1));
-// Tyler 12-01: Claim shows on every row not sent and not already claimed (mode full), at any state: posted, building or recorded
-// Tyler 12-01 "Chip + per version": the row shows the LATEST version's catalogue variant (short id) beside the Video pill; the hunt page lists every version
-const variantChip = r => { const o = r.oneshotJob, v = o?.versions?.length ? o.versions[o.versions.length - 1] : null, id = v?.variant_id || o?.variant_id;
-  return (window.EEClaim ? EEClaim.badge(r) : "") + (id ? `<span class="pill vs-variant" data-variant="${esc(id)}" title="${esc((v?.variant_name || id) + (v ? " · version " + v.n : ""))}">${esc(String(id).replace(/^(AUTO|FULL|FOUNDER|ROOST)-/, ""))}</span>` : ""); };
-const vslRowHTML = r => {
-  const i = videoOf(r), c = i.claim, tv = i.tenant, key = rowJob(r) || rowHunt(r);
-  const meta = [];
-  if (i.at) meta.push(vslFmt(i.at));
-  // UTO-4756: the claim line reads the vsl_mode record (GET /api/vsl/all) and stays after the take is recorded, until it is sent
-  if (c && i.state !== "sent") meta.push(c.phase === "not_ready" ? claimWho(c) + ", script building" : c.phase === "recording" ? "recording now"
-    : [claimWho(c), c.place ? "#" + c.place + " in Vizier" : "", c.by === "voice" ? "by voice" : "", c.remaining_s != null ? "record within " + Math.max(0, Math.round(c.remaining_s / 60)) + " min" : ""].filter(Boolean).join(" · "));
-  return `<span class="vslrow" data-vslrow="${i.state}"><span class="pill vs-st vs-${i.state}" data-video-status="${esc(VS_L[i.state])}">${CAM}${esc(VS_L[i.state])}</span>`
-    + variantChip(r) + (tv ? ext(tv.publishedUrl || tv.driveUrl, "Video") + ext(tv.scriptUrl, "Script") : "")
-    + (meta.length ? `<span class="meta">${esc(meta.join(" · "))}</span>` : "") + noteOf(key) + `</span>`;
-};
-// CLIPS: the reusable intro videos (Tyler's recorded openers from GET /api/vsl/clips; a tenant's own videos from /api/videos)
-let CLIPS = null, CLIPS_OPEN = false;
-function clipItems() {
-  const intro = (CLIPS || []).map(c => ({id: c.id, title: "Intro clip " + c.id + (c.title ? " · " + c.title : ""), state: c.status === "recorded" ? "recorded" : "record",
-    html: c.url ? playBtn(c.url, "Clip") : CLAIMS ? recBtn("data-clip-record", c.id) + noteOf("clip:" + c.id) : ""}));
-  const own = (EE.data?.videos || []).filter(v => v.scriptUrl || v.driveUrl || v.publishedUrl).map(v => ({id: v.key || v.id, title: v.title,
-    state: v.status === "script_ready" ? "script" : "recorded", html: ext(v.publishedUrl || v.driveUrl, "Video") + ext(v.scriptUrl, "Script")}));
-  return intro.concat(own);
+const recBtn = (attr, key) => `<button type="button" class="pill vs-go" ${attr}="${esc(key)}" title="Puts this script on the Eagle Live prompter. Then press record.">Record now</button>`;
+// who holds a claim: a button, voice or recorder claim is the owner's own; anyone else (a seat, Travis) is named
+const claimWho = c => "Claimed by " + (!c.by || /^(button|voice|recorder|owner|policy)$/i.test(c.by) ? "the owner" : String(c.by).charAt(0).toUpperCase() + String(c.by).slice(1));
+// the owner 12-01: Claim shows on every row not sent and not already claimed (mode full), at any state: posted, building or recorded
+// the owner 12-01 "Chip + per version": the row shows the LATEST version's catalogue variant (short id) beside the Video pill; the lead page lists every version
+addEventListener("hashchange", () => { if (location.hash === "#videos") history.replaceState(null, "", "#leads"); });   // the Android app build of 11-29 still sets #videos (its Videos tab is gone)
+// the row's state is ONE plain word (the owner 12-07): Video sent, Sent, Held: why, else where it is (Posted, Building, Recorded). Fit and Budget stay on the row.
+const stChip = r => { let x = EE.sendState(r), s = r.st;   // fleet#10562: no "Ready to send" highlight; a video is never a status
+     // ONE STATE (L-11, rule 5): the chip is the timeline's last done step. A row whose server timeline has no done Sent step is never "Sent"/"Video sent", whatever the letter, tracker or outcome facts say.
+     const core = (r.tlx?.strip || []).filter(t => !t.extra);
+     // UTO-13568 (the owner 12-11: "the state needs to reflect the new set of timelines"): the server's timeline status (tl.status, the furthest core event: a ledger send, an email sent,
+     // an application submitted, a reply) decides; a send is never undone by a build that finished after it (#2085 #9397 #3593 read Building with a sent proposal).
+     const SENT_RUNGS = ["applied", "sent", "viewed", "replied", "interview", "call", "offer", "hired", "paid", "notice_sent"];
+     const sentDone = SENT_RUNGS.includes(r.tlx?.status?.key) || core.some(t => t.state === "done" && /^(sent|e1|e2|e3|resume|applied|submitted)$/.test(t.key)), rec = core.some(t => t.key === "recorded" && t.state === "done");
+     if (core.length && !sentDone) {   // no send in the timeline: the letter, tracker or outcome alone never make the chip Sent
+       if (x && (x.key === "sent" || x.key === "video")) x = null;
+       if (s && s.key === "sent") { const bu = core.find(t => t.key === "built");
+         s = rec ? {key: "recorded", label: "Recorded"} : bu && ["done", "running", "failed"].includes(bu.state) ? {key: "building", label: "Building"} : {key: "posted", label: "Posted"}; } }
+     else if (sentDone && !x && s?.key !== "sent") s = {...(s || {}), key: "sent", label: "Sent", why: null};
+     // UTO-13617 (the owner 12-11: "technically everything is active"): a sent lead keeps moving; past the send the chip is the timeline's own rung (Replied, Interview, Call booked, ...)
+     const PAST = ["viewed", "replied", "interview", "call", "offer", "hired", "paid", "notice_sent"], ts = r.tlx?.status;
+     if (sentDone && ts && PAST.includes(ts.key)) { x = null; s = {...(s || {}), key: "sent", label: ts.label}; }
+     const k = x ? x.key : s?.key, label = EE.stageLabel(x ? x.word : s?.label); return label ? `<span class="stc ${k}" data-state-chip="${k}"${sentDone && ts?.key ? ` data-stage="${esc(ts.key)}"` : ""}${x?.at ? ` title="${esc(cairoAt(x.at))} Cairo"` : s?.why ? ` title="${esc(s.why)}"` : ""}>${esc(label)}</span>` : ""; };
+// The catalogue variant (and its exact version) the video was made with. The checker chips are gone (the owner 12-02): the checks they showed were deleted.
+// the owner 12-04: the lead's real outcome (Submitted / Sent / Replied, from applications.db and the send logs) and the resume that went with it, on the row itself.
+const cairoAt = EE.cairoAt;   // the owner 12-07: posted time in Cairo time (shared.js)
+const detAgo = ts => { const m = Math.max(1, Math.round((Date.now() - Date.parse(ts)) / 60000)); return m < 60 ? m + " min" : m < 2880 ? Math.round(m / 60) + " h" : Math.round(m / 1440) + " d"; };   // the owner 12-07: "2 h ago"
+// the row's timeline (the owner 12-07): EE.leadTimeline(r) steps drawn with the same .tl look as the job page's stepper; each done step shows its Cairo time, the title has the full time
+const cairoFull = ts => new Intl.DateTimeFormat("en-GB", {timeZone: "Africa/Cairo", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false}).format(new Date(ts)) + " Cairo";
+function rowTimeline(r) {
+  const S = EE.huntTimeline(r), said = r.nsReason || r.stopReason;
+  // UTO-13567: the row says its reason once; a step whose why repeats it (or a second hold) stays quiet on the row (the lead page still shows it)
+  const same = w => !!said && (w.toLowerCase() === said.toLowerCase() || said.toLowerCase().includes(w.toLowerCase()) || (/^held\b/i.test(w) && /^held\b/i.test(said)));
+  return `<div class="tl" data-tl>${S.map((x, i) => {
+    const when = x.at || x.due_at, t = when ? `<time datetime="${esc(when)}" title="${esc(EE.exact(when))}">${x.at ? "" : "due "}${esc(cairoAt(when))}</time>` : "", why = x.why && !same(x.why) ? `<span class="why">${esc(x.why)}</span>` : "";
+    const ic = x.state === "done" ? ICK : "", tip = x.at ? `${x.label} ${cairoFull(x.at)}` : x.why ? `${x.label}: ${x.why}` : x.due_at ? `${x.label}, due ${cairoFull(x.due_at)}` : `${x.label} (not yet)`;
+    return (i ? `<span class="bar${S[i - 1].state === "done" && x.state === "done" ? " on" : ""}"></span>` : "") + `<span class="st ${x.state}${x.now ? " now" : ""}" data-step="${x.key}" title="${esc(tip)}"><span class="ic">${ic}</span>${esc(["sent", "submitted", "applied"].includes(x.key) ? "Sent" : x.label)}${t}${why}</span>`;
+  }).join("")}</div>`;
 }
-function clipsInner() {
-  const items = clipItems(), done = items.filter(x => x.state === "recorded").length;
-  const sum = items.length ? `${done} of ${items.length} recorded` : CLIPS == null && EE.data?.videos == null ? "Unknown: clips could not be read" : "No reusable clips yet";
-  return `<summary class="grp">${EE.icon("video", "!w-3.5 !h-3.5")}Clips<span class="c">reusable intros · ${esc(sum)}</span></summary>`
-    + items.map(x => `<div class="clip" data-clip="${esc(x.id)}"><span class="tgt truncate">${esc(x.title)}</span><span class="vslrow" data-vslrow="clip"><span class="pill vs-st vs-${x.state}" data-video-status="${esc(VS_L[x.state])}">${esc(VS_L[x.state])}</span>${x.html}</span></div>`).join("");
-}
-const clipsHTML = () => `<details id="clips" class="clips"${CLIPS_OPEN ? " open" : ""}>${clipsInner()}</details>`;
-function paintClips() { const el = document.getElementById("clips"); if (!el || el.querySelector("video")) return; const h = clipsInner(); if (el._h !== h) { el.innerHTML = h; el._h = h; } }
-document.addEventListener("toggle", e => { if (e.target.id === "clips") CLIPS_OPEN = e.target.open; }, true);
-function paintVideos() {   // each row's video in place: a poll never rebuilds the list or stops a playing video
-  const rows = new Map((EE.data?.rows || []).map(r => [r.id, r]));
-  document.querySelectorAll("[data-row] [data-vsl-slot]").forEach(el => { const r = rows.get(el.closest("[data-row]").dataset.row);
-    if (!r || el.querySelector("video")) return; const h = vslRowHTML(r); if (el._h !== h) { el.innerHTML = h; el._h = h; } });
-  paintClips();
-}
-const vslURL = what => "/api/vsl/" + what + (EE_TENANT ? "?workspace=" + encodeURIComponent(EE_TENANT) : "");
-const vslPost = (what, body) => fetch(vslURL(what), {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(Object.assign({idem: (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())), by: "button"}, body))}).then(async x => ({code: x.status, doc: await x.json()}));
-const vslReload = () => fetch(vslURL("all"), {cache: "no-store"}).then(x => { CLAIMS = x.status !== 403; return x.ok ? x.json() : x.status === 403 ? {} : null; })
-  .then(d => { if (d) { Object.keys(VSLJOB).forEach(k => delete VSLJOB[k]); Object.assign(VSLJOB, d); } paintVideos(); }).catch(() => {});
-const clipsReload = () => fetch(vslURL("clips"), {cache: "no-store"}).then(x => x.ok ? x.json().then(d => d.clips || []) : x.status === 403 ? [] : null)
-  .then(c => { if (c) CLIPS = c; paintClips(); }).catch(() => {});
-every(vslReload, 15000); setTimeout(vslReload, 1500); every(clipsReload, 60000); setTimeout(clipsReload, 1500);
-// Tyler 12-01 ~19:50 ET (fleet#2022 step 27): Claim opens the picker of the MY-VOICE variants, the recommended first; his tap claims with that variant. Cancel = nothing claimed.
-const claimPick = (btn, id) => new Promise(res => {
-  const label = btn.closest("[data-row]")?.querySelector(".tgt")?.textContent || document.querySelector(".ed-title h1")?.textContent || "";
-  let done = false; const fin = v => { if (!done) { done = true; res(v); } };
-  EEClaim.pick(id, label, async variant => { const r = await vslPost("claim", Object.assign({variant}, id)); if (r.code !== 200) return {error: VSL_WHY[r.doc.error] || r.doc.error || "Not saved: retry"}; fin(r); return r; });
-  const w = setInterval(() => { if (!document.querySelector("[data-claim-picker]")) { clearInterval(w); fin({code: 0, doc: {cancelled: true}}); } }, 250);
-});
-const VSL_WHY = {intro_sent: "Intro already sent", full_in_progress: "A Full VSL is already recording or built for this job", intro_sending: "Intro sending, too late", recording_in_progress: "Recording started", queue_full: "Queue full (5)", stale: "Changed elsewhere, refreshed",
-  not_claimed: "Claim it first", not_in_queue: "Script not on the prompter yet: retry in 30 s", no_script: "No script to claim yet"};
-document.addEventListener("click", e => {
-  const u = e.target.closest("[data-row-undo]"), b = e.target.closest("[data-row-full]"), rec = e.target.closest("[data-row-record], [data-clip-record]");
-    if (!u && !b && !rec) return;
-  e.stopPropagation(); e.preventDefault();
-  const el = u || b || rec; if (el.disabled) return; el.disabled = true;
-  const idOf = k => /^~0\d+$/.test(k) ? {job: k} : {hunt: k};
-  const clip = rec?.dataset.clipRecord, k = clip ? "clip:" + clip : u ? (u.dataset.rowUndo.startsWith("hunt-") ? u.dataset.rowUndo.slice(5) : u.dataset.rowUndo) : (b ? b.dataset.rowFull : rec.dataset.rowRecord);
-  const say = text => { NOTE[k] = {text, until: Date.now() + 60000}; };
-  (u ? vslPost("unclaim", Object.assign(u.dataset.rowUndo.startsWith("hunt-") ? {hunt: u.dataset.rowUndo.slice(5)} : {job: u.dataset.rowUndo}, {expect_rev: +u.dataset.rev}))
-    : rec ? vslPost("record", clip ? {clip} : idOf(rec.dataset.rowRecord)) : claimPick(b, idOf(b.dataset.rowFull)))
-    .then(({code, doc}) => { if (doc?.cancelled) delete NOTE[k]; else if (code !== 200) say(VSL_WHY[doc.error] || doc.error || "Not saved: retry"); else if (rec) say("On the prompter: press record"); else delete NOTE[k]; })
-    .catch(() => say("Failed: retry"))
-    .then(() => { el.disabled = false; window.__eeLive?.refresh?.(); window.EEDetail?.rowChanged?.(); return vslReload().then(clipsReload); });
-}, true);
-// the Android app build of 11-29 still has a Videos tab: it sets #videos, and the videos now live on the hunt rows and under Clips (fleet#8512), so open Clips
-addEventListener("hashchange", () => { if (location.hash === "#videos") { history.replaceState(null, "", "#hunts"); const el = document.getElementById("clips"), pb = document.querySelector("[data-popbody=filter]"); if (el) { if (pb) pb.hidden = false; el.open = CLIPS_OPEN = true; } } });
-document.addEventListener("click", e => {
-  const l = e.target.closest("[data-vs-link]"); if (l) { e.stopPropagation(); return; }
-  const b = e.target.closest("[data-vs-play]"); if (!b) return;
-  e.stopPropagation(); e.preventDefault();
-  const w = b.closest("[data-vslrow]"); let v = w.querySelector("video");
-  if (v) { v.pause(); v.remove(); return; }
-  v = document.createElement("video"); v.controls = true; v.autoplay = true; v.playsInline = true; v.src = b.dataset.vsPlay; w.appendChild(v);
-}, true);
-const stChip = r => { const s = r.review?.status === "ready" && r.st?.key === "recorded" ? {...r.st, label: "Ready to send"} : r.st; return s ? `<span class="stc ${s.key}" data-state-chip="${s.key}"${s.why ? ` title="${esc(s.why)}"` : ""}>${esc(s.label)}</span>` : ""; };
-// The catalogue variant (and its exact version) the video was made with. The checker chips are gone (Tyler 12-02): the checks they showed were deleted.
-function resultsHTML(r) {
-  const id = r.ident, o = r.oneshotJob; if (!id && !o) return "";
-  const vid = id?.variant_id || o?.variant_id, vname = id?.variant_name || o?.variant_name;
-  const lv = (o?.versions || []).filter(v => v.variant_version != null).pop(), vv = lv?.variant_version;
-  return `<div class="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-dim" data-results><span data-variant>Variant <b>${vid ? esc(vid) : "not recorded"}</b>${vv != null ? " v" + esc(vv) : ""}${vname ? " · " + esc(vname) : ""}</span></div>`;
-}
-// Tyler 12-04: the hunt's real outcome (Submitted / Sent / Replied, from applications.db and the send logs) and the resume that went with it, on the row itself.
-function outcomeHTML(r) {
-  const o = r.outcome; if (!o || (o.key === "new" && !o.resume)) return "";
-  const rs = o.resume;
-  return `<div class="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-dim" data-outcome="${esc(o.key)}"><span class="pill" data-outcome-label>${esc(o.label)}</span>${o.at ? `<span>${esc(EE.exact(o.at))}</span>` : ""}`
-    + (rs ? `<span data-resume>Resume <b>${esc(rs.variant || "variant not recorded")}</b>${rs.pdf ? ` · <a href="${esc(rs.pdf)}" target="_blank" rel="noopener" data-vs-link data-resume-pdf class="text-pale underline underline-offset-2">PDF</a>` : ""}</span>` : "") + `</div>`;
+// VIDEOS ARE EXTRA STEPS ON TOP OF THE LEAD (the owner 12-09, "So it's just extra steps on top of each hunt"): the server's supplemental video events (r.tlx.supp,
+// timeline.ts) drawn ABOVE the row's core strip, one muted line per video version, newest first. Never a strip step, never a status, no hollow or pending step:
+// a lead without a video shows nothing here, and its timeline and send never wait on one.
+function rowExtras(r) {
+  const by = new Map();
+  for (const l of r.tlx?.supp || []) { const k = String(l.version ?? ""), m = by.get(k) || {version: l.version ?? null, events: []}; m.events.push(...(l.events || [])); by.set(k, m); }
+  const t = s => Date.parse(s) || 0, L = [...by.values()].sort((a, b) => (b.version ?? -1) - (a.version ?? -1));
+  return L.length ? `<div class="vx" data-video-extras>${L.map(l => `<span class="vxl" data-video-extra="${esc(l.version ?? "")}">${icon("video")}<b>Video${l.version != null ? " v" + esc(l.version) : ""}</b>${
+    l.events.slice().sort((a, b) => t(a.at) - t(b.at)).map(e => `<span class="vxs" title="${esc(e.what)} ${esc(cairoFull(e.at))}">${esc(e.what)} <time datetime="${esc(e.at)}">${esc(cairoAt(e.at))}</time></span>`).join("")}</span>`).join("")}</div>` : "";
 }
 function rowHTML(r, view) {
-  const line1Meta = [r.location, r.roleClass, r.kind, r.type === "client" || r.type === "warm_prospect" || r.type === "network" ? r.stage : null].filter(Boolean).map(esc).join(" · ");
-  return `<div data-row="${r.id}" class="hrow ${isFresh(r) ? "fresh" : ""}${r.review?.status === "ready" ? " is-ready" : r.review?.status === "stopped" ? " is-stopped" : ""}">${jid4(r)}
-    <div class="flex min-w-0 flex-col items-start gap-1.5"><div class="flex flex-wrap items-center gap-1.5">${badge(r)}${jobTag(r)}${strongChip(r)}${warmChip(r)}${stChip(r)}</div>${(r.subs && r.subs.length) || r.closed ? `<div class="flex flex-wrap gap-1">${subs(r)}</div>` : ""}</div>
-    ${logo(r)}
+  // the owner 12-07 (via Travis): a plain row: title, system chip, posted ("3 h ago"), fit, budget, status. No player or screenshot here; they open on the lead page.
+  // the owner 12-09: the video's own events sit on top of the timeline as extra steps (rowExtras), never inside it.
+  // the owner 12-10/12-11: the record line (opt/record.js): last touch, next step (due), who viewed, video, last reply, on the row itself (HubSpot record view).
+  const fact = (...ks) => { const f = (r.nums || []).find(([k]) => ks.includes(k)); return f ? f[1] : null; };
+  const fit = fact("fit"), budget = fact("budget", "comp");
+  // fleet-wsm5z (the owner 12-14, "the desktop view and the mobile view rows are different"): ONE row anatomy on the web and in the app (eagle/mobile Row):
+  // 1 title | type chip #id4, 2 company · Posted <Cairo> · <ago> ago · Fit · Budget, 3 the stage, 4 the record line. The company moved from the title to line 2.
+  const title = r.title || r.target, co = r.client && String(r.client).trim() && !String(title || "").toLowerCase().includes(String(r.client).toLowerCase()) ? r.client : null;
+  const bits = [co ? `<span class="meta" data-company>${esc(co)}</span>` : "", r.ts ? `<span class="meta" data-posted title="Posted ${esc(exact(r.ts))}">Posted ${esc(cairoAt(r.ts))} · ${esc(detAgo(r.ts))} ago</span>` : "", fit != null && typeof fit !== "object" ? `<span class="meta">Fit <b>${esc(fit)}</b></span>` : "", budget ? `<span class="meta">Budget <b>${esc(budget)}</b></span>` : ""].filter(Boolean).join(`<span class="meta">·</span>`);
+  return `<div data-row="${r.id}" role="link" tabindex="0" class="hrow plain ${isFresh(r) ? "fresh" : ""}${r.review?.status === "stopped" ? " is-stopped" : ""}">
     <div class="flex min-w-0 flex-col gap-1.5">
-      <div class="l1 flex min-w-0 items-baseline gap-2"><span class="tgt">${esc(r.target)}</span>${oss(r)}${line1Meta ? `<span class="meta truncate">${line1Meta}</span>` : ""}</div>
-      ${window.EECalls ? EECalls.slot("item:" + r.id) : ""}
-      <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1"><span class="sig truncate max-w-full">${esc(r.signal || "")}</span>${nums(r) ? `<span class="hide-md flex flex-wrap gap-1">${nums(r)}</span>` : ""}</div>
-      ${r.oneshot ? `<div class="flex min-w-0">${one(r.oneshot)}</div>` : ""}
-      <div class="flex min-w-0 flex-wrap" data-vsl-slot>${vslRowHTML(r)}</div>
-      ${resultsHTML(r)}
-      ${outcomeHTML(r)}
-      ${tlHTML(r)}
-      ${r.review?.status === "stopped" ? `<div class="meta" data-stopped>Stopped${r.review.reason ? ": " + esc(r.review.reason) : ""}</div>` : ""}
+      <div class="l1 flex min-w-0 items-start gap-2"><span class="tgt">${esc(title)}</span>${r.typeLabel || r.jid4 || EE_UV.chip(r) ? `<span class="l1r">${EE_UV.chip(r)}${r.typeLabel ? `${typeSelect(r)}` : ""}${r.jid4 ? `<span class="jid" data-jid title="Last 4 of the job id">#${esc(r.jid4)}</span>` : ""}</span>` : ""}</div>
+      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">${bits}</div>
+      <div class="flex items-center gap-1.5" data-status-line>${stChip(r)}</div>
+      ${r.salesblaster?.enrolled ? `<div class="meta" data-sb-enrolled style="white-space:normal">${esc(r.salesblaster.enrolled.line)}</div>` : ""}
+      ${r.nsReason ? `<div class="meta" data-not-sending-reason style="white-space:normal">${esc(r.nsReason)}</div>` : ""}
+      ${window.EECampaigns ? EECampaigns.row(r) : ""}
+      ${window.EEJourney ? EEJourney.row(r) : ""}
+      ${window.EERecord ? EERecord.slot(r) : ""}
     </div>
-    ${r.paid || replyN(r) ? `<div class="flex items-center gap-2.5">${r.paid ? `<span class="pill">${esc(String(r.paid).split(" ·")[0])}</span>` : ""}${replyN(r) ? reply(r) : ""}</div>` : ""}
   </div>`;
 }
 
-// THE TOP ROW (Tyler 11-30: "That row really only needs the filter and the search, nothing else"): the search box and the Filter menu. Kind, state and
-// posted are applied by the server; the menu also holds the match count, Clear and the reusable Clips.
-const countText = () => { const n = PAGE.total, on = Object.values(F).some(Boolean); return n == null ? "" : EE.REVIEW ? n + " ready to send" : n + " hunt" + (n === 1 ? "" : "s") + (on || Q.q ? " match" : ""); };
-function onTotal() { const c = EE.$("[data-count]"); if (c) c.textContent = countText(); }
+// THE TOP ROW (the owner 11-30: "That row really only needs the filter and the search, nothing else"): the search box and the Filter menu. Kind, state and
+// posted are applied by the server; the menu also holds the match count, Clear.
+const countText = () => { if (F.kind === "cold_apps" && EE_OWNER && EE.data?.coldapps && !EE.REVIEW) { const n = EE.data.coldapps.total; return n + " application" + (n === 1 ? "" : "s"); } const n = PAGE.total, on = Object.values(F).some(Boolean); return n == null ? "" : EE.REVIEW ? n + " ready to send" : n + " lead" + (n === 1 ? "" : "s") + (on || Q.q ? " match" : ""); };
+function onTotal() { const c = EE.$("[data-count]"); if (c) c.textContent = countText(); if (KC_KEY !== EE.countQS("", "", "")) kindCounts(); }   // UTO-13567: a filter change recounts the chips
 function renderBar(view) {
-  if (EE.REVIEW && view === "hunts") return `<span class="${cap}">Review</span><span class="text-[13px] text-dim" data-count>${countText()}</span>`;
+  if (view === "settings") return `<span class="text-[13px] font-semibold text-pale">Data</span><span class="text-[13px] text-dim">rules, resume and the files behind Eagle Eye</span>`;
+  if (EE.REVIEW && view === "leads") return `<span class="${cap}">Review</span><span class="text-[13px] text-dim" data-count>${countText()}</span>`;
   paintSubviews(view);
-  if (view === "money") return "";
-  if (view === "roosts") return window.EERoosts ? EERoosts.bar(EE.data?.roosts || []) : "";
-  if (F.kind === "cold_apps") return window.EEJobHunt ? EEJobHunt.bar(EE.data?.jobhunt) : "";
+  if (view === "accounts") return window.EEAccounts ? EEAccounts.bar(EE.data?.accounts || []) : "";
   if (F.kind === "playbooks") return window.EEKit ? EEKit.bar() : "";   // UTO-6611: the resource kit, grouped by ADR-0049 domain
-  const on = Object.values(F).filter(Boolean).length;
-  const sel = (k, v) => k === "kind" ? EE.kindOn(v) : F[k] === v || (k === "posted" && v === "week" && !F.posted);
-  const opt = (k, v, l) => `<button data-f="${k}" data-v="${v}" aria-pressed="${sel(k, v)}" class="flex w-full items-center gap-1.5 rounded px-2 py-2 text-left text-[13px] hover:bg-gold/10 ${sel(k, v) ? "bg-gold/15 font-semibold text-pale" : "text-mute"}">${sel(k, v) ? icon("check", "!w-3.5 !h-3.5 shrink-0 text-gold") : ""}${l}</button>`;
+  // fleet-wsm5z (the owner 12-14): ONE Filter button on desktop and phone, no chip row; Kind is multi-select (Startups + Cold apps), the button names the kinds picked
+  // and counts the filters on. Prior art: Linear's Filter button and menu (https://linear.app/docs/filters); on a phone the menu is a bottom sheet (Material 3 bottom sheets, https://m3.material.io/components/bottom-sheets).
+  const ks = EE.kindSet(), on = Object.entries(F).reduce((n, [k, v]) => n + (!v || (k === "posted" && v === "week") ? 0 : k === "kind" ? ks.length : 1), 0);
+  const kindSum = SRC.filter(([v]) => v.split(",").every(k => ks.includes(k))).map(x => x[1]).join(" + ");
+  const isOn = (k, v) => (k === "kind" ? v.split(",").every(x => ks.includes(x)) : k === "posted" ? (F.posted || "week") === v : F[k] === v) || (k === "posted" && v === "week" && !F.posted) || (k === "bucket" && v === "" && !F.bucket);   // Last 7 days and Working are the defaults (null)
+  const opt = (k, v, l) => `<button data-f="${k}" data-v="${v}" aria-pressed="${isOn(k, v)}" class="flex w-full items-center gap-1.5 rounded px-2 py-2 text-left text-[13px] hover:bg-accent/10 ${isOn(k, v) ? "bg-accent/15 font-semibold text-pale" : "text-mute"}">${isOn(k, v) ? icon("check", "!w-3.5 !h-3.5 shrink-0 text-accent") : ""}${l}</button>`;
+  const box = (k, v, l) => `<button data-f="${k}" data-v="${v}" role="menuitemcheckbox" aria-checked="${isOn(k, v)}" aria-pressed="${isOn(k, v)}" class="fopt flex w-full items-center gap-2 rounded px-2 py-2 text-left text-[13px] hover:bg-accent/10 ${isOn(k, v) ? "font-semibold text-pale" : "text-mute"}"><span class="fbox" aria-hidden="true">${isOn(k, v) ? icon("check", "!w-3 !h-3") : ""}</span><b class="fkc" data-kc="${v}">${KC[v] ?? ""}</b><span class="flex-1">${l}</span></button>`;
+  const kindCol = `<div data-kind-col><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">Source</div>${liveSrc().map(([v, l]) => box("kind", v, l)).join("")}${FAMS.some(famPaused) ? `<div class="fpaused"><div class="fplab">Paused</div>${FAMS.filter(famPaused).map(f => `<div class="fprow"><span>${f[2]}</span><button type="button" data-src-toggle="${f[0]}" class="fpres">Resume</button></div>`).join("")}</div>` : ""}${ks.includes("cold_apps") ? opt("market", "egypt", "Regional only") : ""}</div>`;
   const col = (t, k, list) => `<div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">${t}</div>${list.map(([v, l]) => opt(k, v, l)).join("")}</div>`;
   return `<div class="relative min-w-0 flex-1"><span class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-dim">${icon("search", "!w-3.5 !h-3.5")}</span>
-    <input data-q type="search" inputmode="search" enterkeyhint="search" autocomplete="off" value="${esc(Q.q)}" placeholder="Search a job: 4198" aria-label="Search hunts by job number, slug, title or company"
-    class="h-8 w-full rounded-md border border-line bg-transparent pl-7 pr-2 text-[14px] text-ink placeholder:text-dim"></div>
-  <div class="relative">
-    <button data-pop="filter" class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] ${on ? "text-pale" : "text-mute"} hover:bg-gold/10">${icon("filter", "!w-3.5 !h-3.5")}Filter${on ? `<b class="ml-0.5 rounded-full bg-gold px-1.5 text-[11px] text-bg" data-filter-count="${on}">${on}</b>` : ""}</button>
-    <div data-popbody="filter" hidden class="absolute right-0 top-10 z-30 grid w-[440px] grid-cols-3 gap-3 rounded-lg border border-line2 bg-panel2 p-3 shadow-2xl">
-      <div>${col("Kind", "kind", KINDS)}${col("Market", "market", MARKETS)}</div>${col("State", "state", STATES)}${col("Posted", "posted", POSTED)}
-      <div class="col-span-3 flex items-center gap-3 border-t border-line px-2 pt-2 text-[12.5px] text-dim"><span data-count>${countText()}</span>
-        ${on ? `<button data-clear-filters class="ml-auto rounded px-1 text-pale underline underline-offset-2 hover:text-ink">Clear filters</button>` : ""}</div>
-      <div class="col-span-3">${clipsHTML()}</div>
-    </div>
-  </div>`;
+    <input data-q type="search" inputmode="search" enterkeyhint="search" autocomplete="off" value="${esc(Q.q)}" placeholder="Search leads" aria-label="Search leads by title, company or job number"
+    class="h-8 w-full rounded-md border border-line bg-transparent pl-7 pr-2 text-[14px] text-ink placeholder:text-dim"></div>`
+    // UTO-13097 (L-03): the Filter menu beside the search: kind, state, posted (This week by default), show, video (UTO-17238: Recorded), the match count and Clear
+    + `<button type="button" data-open-data class="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-mute hover:bg-accent/10" title="Job rules, your resume and the files behind Eagle Eye">Data</button>`
+    + `<div class="relative flex shrink-0 items-center"><button type="button" data-pop="filter" aria-haspopup="true" class="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] ${on ? "font-semibold text-pale" : "text-mute"} hover:bg-accent/10">${icon("filter", "!w-3.5 !h-3.5")}Filter<span class="fsum" data-filter-window>${esc((POSTED.find(x => x[0] === (F.posted || "week")) || [])[1] || "Last 7 days")}</span>${kindSum ? `<span class="fsum" data-filter-kinds>${esc(kindSum)}</span>` : ""}${on ? ` <b data-filter-on class="fon">${on}</b>` : ""}</button>${nPaused() ? `<span class="fnote" data-paused-note>${nPaused()} source${nPaused() > 1 ? "s" : ""} paused</span>` : ""}
+    <div data-popbody="filter" hidden role="menu" aria-label="Filters" class="absolute right-0 top-full z-30 mt-1 grid w-[460px] grid-cols-3 gap-2 rounded-lg border border-line bg-ink-2 p-2 shadow-xl" style="background:var(--ds-background-100);width:560px;max-width:calc(100vw - 24px)">
+    <div class="fhead col-span-3"><b>Filters</b><button type="button" data-pop="filter" class="fdone">Done</button></div>
+    ${kindCol}${col("State", "state", STATES)}${col("Posted", "posted", POSTED)}${col("Show", "bucket", EE.SHOW)}<div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">View</div><button type="button" data-toggle-campaigns role="menuitemcheckbox" aria-checked="${campOn()}" class="fopt flex w-full items-center gap-2 rounded px-2 py-2 text-left text-[13px] hover:bg-accent/10 ${campOn() ? "font-semibold text-pale" : "text-mute"}"><span class="fbox" aria-hidden="true">${campOn() ? icon("check", "!w-3 !h-3") : ""}</span><span class="flex-1">Campaign stats</span></button></div>
+    <div class="col-span-3 flex items-center justify-between border-t border-line px-2 pt-2 text-[12.5px] text-dim"><span data-count>${countText()}</span>${on ? `<button type="button" data-clear-filters class="rounded px-1 text-pale underline underline-offset-2">Clear</button>` : ""}</div></div></div>`;
 }
-document.addEventListener("click", e => { if (!e.target.closest("[data-clear-filters]")) return; e.stopPropagation(); Object.keys(F).forEach(k => F[k] = null); EE.$("#bar").innerHTML = renderBar("hunts"); document.querySelectorAll("[data-popbody]").forEach(b => { b.hidden = false; }); APP.reload(true); }, true);
+document.addEventListener("click", e => { if (!e.target.closest("[data-clear-filters]")) return; e.stopPropagation(); Object.keys(F).forEach(k => F[k] = null); EE.$("#bar").innerHTML = renderBar("leads"); document.querySelectorAll("[data-popbody]").forEach(b => { b.hidden = false; }); APP.reload(true); }, true);
 
 // the end of the list: the sentinel the scroll watches (asks for the next 10), or the quiet last line
-const sentinel = () => PAGE.legacy || !PAGE.total ? "" : PAGE.more ? `<div data-sentinel class="px-6 py-6 text-center text-[12.5px] text-dim">Loading more…</div>` : `<div data-end class="px-6 py-6 text-center text-[12.5px] text-dim">${PAGE.total} hunt${PAGE.total === 1 ? "" : "s"}${Q.q ? " match" : ""}, that is all</div>`;
+const sentinel = () => PAGE.legacy || !PAGE.total ? "" : PAGE.more ? `<div data-sentinel class="px-6 py-6 text-center text-[12.5px] text-dim">Loading more…</div>` : `<div data-end class="px-6 py-6 text-center text-[12.5px] text-dim">${PAGE.total} lead${PAGE.total === 1 ? "" : "s"}${Q.q ? " match" : ""}, that is all</div>`;
+// PEOPLE (fleet-4gen, fleet-htkd): leads and accounts in one list, one row per person or lead with its label, newest activity first (the plan's task 1, inventory step 4).
+// An account row is the Accounts row; a lead row has the same columns: who, latest (when it was posted), its state, its next step.
+const PEOPLE = {
+  all: () => (EE.data?.rows || []).filter(EE.HV.ok).concat(EE.data?.accounts || []),
+  count: () => PEOPLE.all().length,
+  leadRow(r) {
+    const next = r.closed ? "" : ({Lead: "Send", Contacted: "Follow up if no reply", Replied: "Reply and book a call", Meeting: "Prepare for the call", Interview: "Prepare for the interview"}[EE.stageLabel(r.tlx?.status?.label || r.st?.label)] || "");
+    return `<div data-row="${r.id}" class="rcrow"><div class="c who"><div><span class="nm">${esc(r.target)}</span><span class="lab">Lead${r.typeLabel ? " · " + esc(r.typeLabel) : ""}</span></div></div>
+      <div class="c chc"><span class="k">Latest</span><span class="m">${r.ts ? "Posted " + esc(cairoAt(r.ts)) + " Cairo · " + esc(detAgo(r.ts)) + " ago" : ""}</span></div>
+      <div class="c cardc"><span class="k">State</span>${stChip(r)}</div>
+      <div class="c nxc"><span class="k">Next step</span><span class="t">${esc(next) || "—"}</span></div></div>`;
+  },
+  list(rows) {
+    if (!rows.length) return `<div class="empty">${icon("client")}${EE.data ? "Nobody in this group" : "Loading people"}</div>`;
+    return `<div class="rchead"><span>Person</span><span>Latest</span><span>State / threads</span><span>Next step</span></div>` + rows.map(x => x.account ? EEAccounts.crmRow(x) : PEOPLE.leadRow(x)).join("");
+  },
+};
+EE.PEOPLE = PEOPLE;
+
+// SETTINGS (D3, D7 12-16): the fourth screen after Leads, Accounts and the Lead/Account page; three sections, each wired to what exists
+function settingsHTML() {
+  const sec = (t, body) => `<section style="padding:20px 24px 16px;border-bottom:1px solid var(--ds-gray-300);max-width:720px"><h3 style="font:600 11px/1 Geist,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ds-gray-700);margin:0 0 12px">${t}</h3>${body}</section>`;
+  const row = (k, v) => `<div class="flex min-h-9 items-center justify-between gap-3 text-[13px]"><span class="text-dim">${k}</span><span class="text-ink">${v}</span></div>`;
+  const em = document.querySelector("[data-acct-email]")?.textContent;
+  const sw = f => { const p = famPaused(f); return `<div class="srow${p ? " paused" : ""}" data-src="${f[0]}"><span class="sname">${f[2]}</span><span class="scount">${p ? "Paused" + (KC[f[1]] != null ? `, ${KC[f[1]]} hidden` : "") : `${KC[f[1]] ?? "-"} today`}</span><button type="button" role="switch" aria-checked="${!p}" data-src-toggle="${f[0]}" aria-label="${p ? "Resume" : "Pause"} ${f[2]}" class="ee-sw"><i></i></button><span class="sact">${p ? "Resume" : "Pause"}</span></div>`; };
+  const src = FAMS.map(sw).join("");
+  const ht = (HUNTTYPES?.types || []).filter(t => HT_NAME[t.key]).map(t => { const b = t.build?.live; const st = t.parked ? "Parked" : b != null ? "Live, build v" + b : "Build in draft, legacy v" + (t.build?.current ?? 0);
+    return `<div class="srow" data-onesh="${esc(t.key)}"><span class="sname">${HT_NAME[t.key]}</span><span class="scount">${st}, ${t.hunts} leads</span></div>`; }).join("") || `<p style="margin:0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">One-shot systems are not readable right now.</p>`;
+  const chips = k => (PROF?.[k] || []).map(v => `<span class="chip">${esc(v)}<button type="button" data-chip-del="${k}" data-chip-val="${esc(v)}" aria-label="Remove ${esc(v)}">&times;</button></span>`).join("");
+  const cust = `<div class="cust"><label class="clab" for="cust-roles">Roles</label><div class="chips">${chips("roles")}<input id="cust-roles" data-chip-add="roles" placeholder="${PROF?.roles?.length ? "Add a role" : "Add a role, press Enter"}" autocomplete="off"></div>
+    <label class="clab" for="cust-locs">Locations</label><div class="chips">${chips("locations")}<input id="cust-locs" data-chip-add="locations" placeholder="${PROF?.locations?.length ? "Add a location" : "Add a location, press Enter"}" autocomplete="off"></div>
+    <p style="margin:10px 0 0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">Job boards and startups are scored against these. Changes save as you go.</p></div>`;
+  return (em ? sec("Account", row("Signed in as", esc(em)) + `<div style="margin-top:10px"><button type="button" data-signout class="pill" style="cursor:pointer;height:30px;padding:0 14px">Sign out</button></div>`) : "")
+    + (window.EEData ? `<div style="width:100%">${EEData.page()}</div>` : "")
+    + sec("Connect Google", row("Account", em ? esc(em) : "Not signed in") + row("Gmail, Calendar, Contacts", "Connect from your account") + `<p style="margin:10px 0 0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">Connecting full Google lets Eagle Eye read replies and book calls for you.</p>`)
+    + sec("Job boards and filters", src + `<p style="margin:10px 0 0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">A paused source leaves Leads and every count, and stops bringing in new leads. Nothing is deleted; Resume brings it back.</p>`)
+    + sec("One-shot systems", ht)
+    + sec("Customize leads", cust)
+    + sec("Plan and billing", row("Free", "Self-host from the public repo") + row("Hosted", "$23 per month, no setup") + row("Full Service", "Book a call, from $500 per month"));
+}
+// Sign out (Settings > Account): ends the Better Auth session, same path as before
+document.addEventListener("click", async e => { if (!e.target.closest("[data-signout]")) return; await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}", credentials: "same-origin" }).catch(() => {}); location.href = "/"; });
+// the owner 12-13: no Universe tab in Eagle Eye; Universe videos go to a YouTube review playlist instead.
 function renderList(view, rows, all = rows) {
-  if (view === "money" && window.EEMoney) return EEMoney.list(EE.data?.money, EE.data?.roosts, EE.data?.jobhunt);
-  if (view === "roosts" && window.EERoosts) return EERoosts.list(rows);
-  if (F.kind === "deals" && window.EERoosts) { const p = EE.prospectRows(EE.data?.roosts); return `<div data-pursuit>${EERoosts.pursuit(EE.data?.roosts, EE.data?.pipelines) || ""}</div>` + (p.length ? "" : `<div class="empty">${icon("inbox")}No open deals</div>`); }   // Deals = people with an open deal (Hunts kind)
-  if (F.kind === "cold_apps" && window.EEJobHunt) return EEJobHunt.compact(EE.data?.jobhunt);   // Job hunt = the Cold apps chip (Tyler 12-03): the pipeline strip + its rows
-  if (F.kind === "playbooks" && window.EEKit) return EEKit.list();   // Playbooks = the resource kit (UTO-6611): entries by ADR-0049 domain, each with the hunts and roosts that used it
+  if (view === "settings") return settingsHTML();
+  if (view === "accounts" && window.EEAccounts) return EEAccounts.list(rows);
+  if (F.kind === "playbooks" && window.EEKit) return EEKit.list();   // Playbooks = the resource kit (UTO-6611): entries by ADR-0049 domain, each with the leads and accounts that used it
   NEWEST = all.reduce((m, r) => Math.max(m, r.ts ? Date.parse(r.ts) : 0), 0);   // the whole list, not the window on screen (UTO-7172)
+  if (F.kind === "cold_apps" && EE_OWNER && window.EEColdApps && !EE.REVIEW) return EEColdApps.list(EE.data?.coldapps);   // 12-13: one row per application, not the hunts feed
   if (!rows.length && PAGE.more) return sentinel();
-  if (!rows.length) return `<div class="empty">${icon("inbox")}${EE.REVIEW ? "Nothing is ready to send" : Q.q ? `No hunt matches "${esc(Q.q)}" <button data-qclear class="ml-2 rounded px-1 text-pale underline underline-offset-2">Clear</button>` : EE.filtered() ? "No hunts match these filters" : "No hunts"}</div>`;
-  // Tyler 12-01 (vsl_review_flow_1201): the list opens on hunts in status order; the people and pipelines block sits below them
-  return (EE.REVIEW || !window.EECalls ? "" : EECalls.strip("hunts")) + rows.map(r => rowHTML(r, view)).join("") + sentinel() + (EE.REVIEW || F.kind ? "" : `<div data-pursuit>${window.EERoosts ? EERoosts.pursuit(EE.data?.roosts, EE.data?.pipelines) : ""}</div>`);
+  if (!rows.length) return `<div class="empty">${icon("inbox")}${EE.REVIEW ? "Nothing is ready to send" : Q.q ? `No lead matches "${esc(Q.q)}" <button data-qclear class="ml-2 rounded px-1 text-pale underline underline-offset-2">Clear</button>` : EE.filtered() ? "No leads match these filters" : "No leads"}</div>`;
+  // the owner 12-01 (vsl_review_flow_1201): the list opens on leads in status order; the people and pipelines block sits below them
+  // fleet-u79fj: the campaigns overview (Utopia email, SalesBlaster email, LinkedIn over 7 days) heads the Leads list
+  return (campOn() && window.EECampaigns && !EE.REVIEW ? EECampaigns.overview() : "") + rows.map(r => rowHTML(r, view)).join("") + sentinel();   // Deals moved to Accounts (the owner 12-07): no pursuit block under the leads
 }
-// the Deals block (people with an open deal + the four pipelines, shown under the hunts in All and alone under the Deals chip): filled again once /api/roosts has answered
-// Hunts is ONE list (Tyler 12-03): a chip per kind (counts = the list's own window), then the saved views; Roosts gets its group chips. Job hunt is the Cold apps chip.
-const KCH = [["upwork", "Upwork"], ["founder", "Founder"], ["cold_apps", "Cold apps"], ["sprint", "Sprint"], ["investor", "Investor"], ["deals", "Deals"], ["playbooks", "Playbooks"]];   // the five hunt types + Deals (+ Playbooks); Egypt is the market chip beside them   // Playbooks: UTO-6611, the resource kit
-const KC = {};   // kind -> hunts in the list's window, read once per minute
+// the Deals block (people with an open deal + the four pipelines, shown under the leads in All and alone under the Deals chip): filled again once /api/accounts has answered
+// Leads is ONE list (the owner 12-03): a chip per kind (counts = the list's own window), then the saved views; Accounts gets its group chips. Job hunt is the Cold apps chip.
+const campOn = () => { try { return localStorage.getItem("ee.campaigns") === "1"; } catch (e) { return false; } };   // the owner 12-16: campaign stats are an option in Filter > View, off by default
+document.addEventListener("click", e => { const b = e.target.closest("[data-toggle-campaigns]"); if (!b) return; e.stopPropagation(); try { localStorage.setItem("ee.campaigns", campOn() ? "0" : "1"); } catch (x) {} EE.$("#bar").innerHTML = renderBar("leads"); document.querySelectorAll("[data-popbody]").forEach(p => { p.hidden = false; }); APP.reload(true); }, true);
+const SRC = [["founder,cold_apps", "Job boards"], ["upwork", "Freelance marketplaces"], ["gov_contract", "Government contracts"]];   // D3 (12-16): three lead-source families; Job boards = startups + cold apps merged
+// fleet#16377 (the owner 12-16: pause a lead source; "we want to focus on job boards"): the server holds the pause per workspace (GET/PUT /api/workspace/sources);
+// a paused family leaves the list and every count (the server does it), the Source column lists only enabled families, and Settings and the Filter foot resume it.
+const FAMS = [["job_boards", "founder,cold_apps", "Job boards"], ["freelance_marketplaces", "upwork", "Freelance marketplaces"], ["government_contracts", "gov_contract", "Government contracts"]];
+let SRCSTATE = {};   // family key -> {enabled, paused_at, reason}; empty until the first read (then nothing is shown as paused)
+const famPaused = f => SRCSTATE[f[0]]?.enabled === false;
+const liveSrc = () => FAMS.filter(f => !famPaused(f)).map(f => [f[1], f[2]]);
+const nPaused = () => FAMS.filter(famPaused).length;
+let HUNTTYPES = null;   // fleet-y7wraz.20: the one-shot systems and their live build (GET /api/hunt-types)
+const HT_NAME = {founder: "Job boards: startups", cold_apps: "Job boards: cold applications", upwork: "Freelance marketplaces", gov_contract: "Government contracts", investor: "Investor"};
+async function loadHuntTypes() { try { HUNTTYPES = await fetch(EE_URL("/api/hunt-types")).then(r => r.ok ? r.json() : null); } catch (x) { HUNTTYPES = null; } repaintSources(); }
+async function loadSources() {
+  try { const d = await fetch(EE_URL("/api/workspace/sources")).then(r => r.ok ? r.json() : null); if (d) { SRCSTATE = Object.fromEntries(d.families.map(f => [f.key, f])); } } catch (x) {}
+  repaintSources();
+}
+function repaintSources() {
+  if (document.body.dataset.view === "settings") { const l = EE.$("#list"); if (l && !l.contains(document.activeElement)) l.innerHTML = settingsHTML(); }
+  else if (document.body.dataset.view !== "accounts" && !EE.$("[data-popbody=filter]:not([hidden])")) EE.$("#bar").innerHTML = renderBar("leads");
+}
+async function setSource(key, enabled) {
+  const f = FAMS.find(x => x[0] === key); if (!f) return;
+  const prev = SRCSTATE[key], prevKind = F.kind; SRCSTATE[key] = {...(prev || {}), enabled, paused_at: enabled ? null : new Date().toISOString()};   // optimistic; the server's answer replaces it
+  if (!enabled) { const drop = new Set(f[1].split(",")); F.kind = EE.kindSet().filter(k => !drop.has(k)).join(",") || null; }   // a paused family is not left selected in the Filter
+  repaintSources(); if (document.body.dataset.view !== "settings") { EE.$("#bar").innerHTML = renderBar("leads"); }
+  try {
+    const r = await fetch(EE_URL("/api/workspace/sources"), {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({sources: {[key]: {enabled}}})});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json(); SRCSTATE = Object.fromEntries(d.families.map(x => [x.key, x]));
+  } catch (x) { SRCSTATE[key] = prev; F.kind = prevKind; }
+  repaintSources(); kindCounts(); APP.reload(true);   // the lists were built with the old setting, also the ones behind Settings
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-src-toggle]"); if (!b) return; e.stopPropagation(); e.preventDefault(); const k = b.dataset.srcToggle; setSource(k, famPaused(FAMS.find(f => f[0] === k))); }, true);
+// Customize leads: the roles and locations the fit score reads (GET/PUT /api/workspace/profile), chips; Enter or a comma adds, x removes, each change saves.
+let PROF = null;
+async function loadProfile() { try { PROF = await fetch(EE_URL("/api/workspace/profile")).then(r => r.ok ? r.json() : null); } catch (x) { PROF = null; } repaintSources(); }
+async function saveProfile(patch) {
+  const prev = PROF; PROF = {...(PROF || {roles: [], locations: []}), ...patch}; const l = EE.$("#list"); if (l) l.innerHTML = settingsHTML();
+  try { const r = await fetch(EE_URL("/api/workspace/profile"), {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(patch)}); if (!r.ok) throw new Error("HTTP " + r.status); PROF = await r.json(); } catch (x) { PROF = prev; }
+  if (l) l.innerHTML = settingsHTML();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-chip-del]"); if (!b || !PROF) return; e.stopPropagation(); const [k, v] = [b.dataset.chipDel, b.dataset.chipVal]; saveProfile({[k]: (PROF[k] || []).filter(x => x !== v)}); }, true);
+document.addEventListener("keydown", e => { const i = e.target.closest?.("[data-chip-add]"); if (!i || !["Enter", ","].includes(e.key)) return; e.preventDefault(); const v = i.value.trim().replace(/,$/, "").toLowerCase(); if (!v) return; const k = i.dataset.chipAdd; if ((PROF?.[k] || []).includes(v)) { i.value = ""; return; } saveProfile({[k]: [...(PROF?.[k] || []), v]}); });
+const KCH = SRC;   // UTO-19730: Contracts = SAM.gov notices (fleet-fi623)
+//   // S2: no Investor chip;   // the four labels (sprint rows read Founder, fleet#10562); Regional is a filter chip inside Cold apps, Deals lives on Accounts, Playbooks is a deep link only (?kind=playbooks)   // Playbooks: UTO-6611, the resource kit
+const KC = {};   // kind -> leads in the list's window, read once per minute
+let KC_KEY = null;
 async function kindCounts() {
-  await Promise.all([["", "all"], ["", "egypt", "egypt"], ...KCH.filter(k => k[0] !== "cold_apps" && k[0] !== "prospect" && k[0] !== "playbooks" && k[0] !== "deals").map(k => [k[0], k[0]])].map(([k, n, mk]) =>
-    fetch(EE_URL("/api/v2/hunts", "limit=1" + (k ? "&kind=" + k : "") + (mk ? "&market=" + mk : "") + "&_=" + Date.now())).then(r => r.json()).then(d => { KC[n] = d.total ?? null; }).catch(() => {})));
-  paintSubviews(document.body.dataset.view || "money");
+  // step 2b: no job-search week banner, no email-sent counter (the fleet's own numbers)
+  // UTO-13567 (the owner 12-11): each chip counts what the list shows under it (EE.countQS: the list's posted window, state and bucket), so the chip you
+  // are on and the "N leads" counter are the same number. Was: open rows over 7 days, against a list of today's posts.
+  KC_KEY = EE.countQS("", "", "");
+  await Promise.all([["", "all"], ["cold_apps", "egypt", "egypt"], ...KCH.map(k => [k[0], k[0]])].map(([k, n, mk, b]) =>
+    fetch(EE_URL("/api/v2/leads", EE.countQS(k, mk, b) + "&_=" + Date.now())).then(r => r.json()).then(d => { KC[n] = d.total ?? null; }).catch(() => {})));
+  paintSubviews(document.body.dataset.view || "leads");
 }
-const VIEWS = [["active", "Active"], ["strong", "Strong fit"], ["warm", "Warm"], ["needs", "Needs me"], ["waiting", "Waiting on reply"], ["sent", "Sent"], ["week", "Posted this week"]];
+const VIEWS = [["active", "Active"], ["warm", "Warm"], ["needs", "Needs me"], ["waiting", "Waiting on reply"], ["sent", "Sent"], ["week", "Posted this week"]];
 const JVIEWS = [["replied", "Replied"], ["applied", "Applied"], ["all", "All"]];
 function paintSubviews(view) {
   const el = EE.$("#subviews"); if (!el) return;
   document.body.dataset.kind = F.kind || "";
   let h = "";
-  if (view === "hunts") {
-    const jh = EE.data?.jobhunt?.summary, open = jh ? jh.total - (jh.stages.find(x => x.stage === "closed")?.count || 0) : null;
-    const cnt = k => k === "playbooks" ? (window.EEKit ? EEKit.total() : null) : k === "cold_apps" ? open : k === "deals" ? (EE.data?.roosts ? EE.prospectRows(EE.data.roosts).length : null) : KC[k];
-    const chip = (k, l, n) => `<button type="button" data-f="kind" data-v="${k}" aria-pressed="${k ? EE.kindOn(k) : !F.kind}" class="svchip">${l}${n != null ? ` <b>${n}</b>` : ""}</button>`;
-    h = chip("", "All", KC.all) + KCH.map(([k, l]) => chip(k, l, cnt(k))).join("")
-      + `<button type="button" data-f="market" data-v="egypt" aria-pressed="${F.market === "egypt"}" class="svchip" title="Market filter: rows tagged Egypt (founder and cold apps)">Egypt${KC.egypt != null ? ` <b>${KC.egypt}</b>` : ""}</button>`;
-    const cold = F.kind === "cold_apps", vs = cold ? JVIEWS : VIEWS, cur = cold ? EEJobHunt.view : HV.view;
-    if (F.kind !== "playbooks") h += `<div class="svviews">Views: ${vs.map(([k, l]) => `<button type="button" data-${cold ? "jv" : "hv"}="${k}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>`;
-  } else if (view === "roosts") {
-    const rows = EE.data?.roosts || [], g = c => rows.filter(x => x.roost?.view === "roosts" && (c === "all" || ({client: "client", owner: "owner", friend: "close_friend", close_friend: "close_friend"})[x.roost?.type] === c)).length;
-    h = [["all", "All"], ["client", "Clients"], ["owner", "Owners"], ["close_friend", "Close friends"]].map(([k, l]) => `<button type="button" data-rc="${k}" aria-pressed="${EE.RV.chip === k}" class="svchip">${l} <b>${g(k)}</b></button>`).join("");
+  if (view === "leads") {
+    const cnt = k => k === "cold_apps" && EE.data?.coldapps ? EE.data.coldapps.total : KC[k];   // 12-13: the chip counts the rows its list draws   // open rows, the same rule on every tab
+    // fleet-wsm5z (the owner 12-14): no kind chip row; the counts sit beside each kind inside the Filter menu
+    document.querySelectorAll("[data-kc]").forEach(b => { const n = cnt(b.dataset.kc); b.textContent = n ?? ""; });
+    h = "";
+  } else if (view === "accounts") {
+    const rows = EE.data?.accounts || [], g = c => c === "owed" ? rows.filter(EE.RV.owed).length : rows.filter(x => x.account?.view === "accounts" && (c === "all" || x.account?.type === c)).length;
+    h = [["all", "All"], ["client", "Clients"], ["owed", "Replies owed"], ["deals", "Opportunities"]].map(([k, l]) => `<button type="button" data-rc="${k}" aria-pressed="${EE.RV.chip === k}" class="svchip"${k === "owed" ? ' title="People waiting on a reply, oldest first"' : k === "deals" ? ' title="People with an open Opportunity"' : ""}>${l} <b>${k === "deals" ? EE.prospectRows(rows).length : g(k)}</b></button>`).join("");
   }
   el.hidden = !h;
   if (el._h !== h) { el.innerHTML = h; el._h = h; }
 }
 document.addEventListener("click", e => {
   const hv = e.target.closest("[data-hv]"), jv = e.target.closest("[data-jv]"), rc = e.target.closest("[data-rc]");
-  if (hv) { EE.HV.set(hv.dataset.hv); EE.PAGE.size = ["needs", "waiting", "active", "strong", "warm"].includes(hv.dataset.hv) ? 30 : 10; EE.$("#bar").innerHTML = renderBar("hunts"); APP.reload(true); }
-  else if (jv) { EEJobHunt.view = jv.dataset.jv; EE.$("#bar").innerHTML = renderBar("hunts"); APP.paint(false, true); }
-  else if (rc) { EE.RV.chip = rc.dataset.rc; EE.$("#bar").innerHTML = renderBar("roosts"); APP.paint(false, true); }
+  if (hv) { EE.HV.set(hv.dataset.hv); EE.PAGE.size = ["needs", "waiting", "active", "warm"].includes(hv.dataset.hv) ? 30 : 10; EE.$("#bar").innerHTML = renderBar("leads"); APP.reload(true); }
+  else if (jv) { EEJobHunt.view = jv.dataset.jv; EE.$("#bar").innerHTML = renderBar("leads"); APP.paint(false, true); }
+  else if (rc) { EE.RV.chip = rc.dataset.rc; EE.$("#bar").innerHTML = renderBar("accounts"); APP.paint(false, true); }
 });
-window.paintPursuit = () => { paintSubviews(document.body.dataset.view || "money"); const el = EE.$("[data-pursuit]"); if (!el || !window.EERoosts) return; const h = EERoosts.pursuit(EE.data?.roosts, EE.data?.pipelines); if (el._h !== h) { el.innerHTML = h; el._h = h; } };   // an unchanged block is never touched (no flicker on a live refresh)
+window.paintPursuit = () => { paintSubviews(document.body.dataset.view || "leads"); const el = EE.$("[data-pursuit]"); if (!el || !window.EEAccounts) return; const h = EEAccounts.pursuit(EE.data?.accounts, EE.data?.pipelines); if (el._h !== h) { el.innerHTML = h; el._h = h; } };   // an unchanged block is never touched (no flicker on a live refresh)
 
 // new rows from the live push: animate in at the top, never re-render the list
 function addRows(view, rows) {
@@ -545,11 +582,10 @@ function addRows(view, rows) {
 // the next page (infinite scroll): its rows go in above the sentinel, which then becomes the next sentinel or the last line
 function appendRows(rows) {
   const list = EE.$("#list"), s = list.querySelector("[data-sentinel]"), pu = list.querySelector("[data-pursuit]"), t = document.createElement("template");
-  t.innerHTML = rows.filter(EE.HV.ok).map(r => rowHTML(r, "hunts")).join("") + sentinel();
+  t.innerHTML = rows.filter(EE.HV.ok).map(r => rowHTML(r, "leads")).join("") + sentinel();
   const nodes = [...t.content.childNodes], last = nodes.pop();
   nodes.forEach(n => list.insertBefore(n, s || pu || null));
   if (s) s.replaceWith(last); else list.insertBefore(last, pu || null);
-  paintVideos();
 }
 
 // ---------- detail: hands off to /opt/detail.js when present ----------
@@ -558,7 +594,7 @@ const prop = (k, v) => `<div class="flex min-h-9 items-center justify-between ga
 function renderDetail(r, nav) {
   if (window.EEDetail && typeof window.EEDetail.render === "function") return window.EEDetail.render(r, {nav, EE});
   const hunt = !!r.oneshot && r.type !== "job";
-  const timeline = items => `<ol class="relative ml-2 border-l border-line">${items.map(s => `<li class="relative py-2 pl-6"><span class="absolute -left-[5px] top-[14px] h-[9px] w-[9px] rounded-full border border-gold bg-bg"></span>
+  const timeline = items => `<ol class="relative ml-2 border-l border-line">${items.map(s => `<li class="relative py-2 pl-6"><span class="absolute -left-[5px] top-[14px] h-[9px] w-[9px] rounded-full border border-accent bg-bg"></span>
       <div class="flex items-center gap-3 text-[14px]"><span class="text-ink">${esc(s.what)}</span>${s.ch ? `<span class="sub">${esc(s.ch)}</span>` : ""}<span class="ml-auto text-[12px] text-dim">${esc(exact(s.ts))}</span></div></li>`).join("")}</ol>`;
   return `<div class="row-ui flex h-12 items-center gap-3 border-b border-line px-6 text-[13px]">
       <button data-close class="flex items-center gap-1 text-mute hover:text-ink">${icon("left")}<span class="font-medium capitalize">${nav.view}</span></button>
@@ -580,35 +616,35 @@ function renderDetail(r, nav) {
       <aside class="border-l border-line px-6 py-8">
         <div data-in>${prop("Status", `<span class="sub">${esc(r.status || "")}</span>`)}${prop("Type", badge(r))}
           ${hunt && r.vsl ? prop("VSL", vsl(r.vsl)) : ""}${r.fit != null ? prop("Fit", `<b class="text-pale">${esc(r.fit)}</b>`) : ""}${replyN(r) != null ? prop("Replies", reply(r)) : ""}
-          ${r.location ? prop("Location", esc(r.location)) : ""}${prop("Signal", r.ts ? hm(r.ts) + " " + esc(EE.zone(r.ts)) : "")}${r.found ? prop("Found", hm(r.found) + " " + esc(EE.zone(r.found))) : ""}${prop("Sent", r.sends && r.sends.length ? hm(r.sends[0].ts) + " " + esc(EE.zone(r.sends[0].ts)) : "—")}${r.ts ? prop("Since signal", `<span class="${spd(r.ts)} age !min-w-0"><b>${since(r.ts)}</b></span>`) : ""}
-          ${r.url ? prop("Posting", `<a class="text-gold" target="_blank" href="${esc(r.url)}">${esc(new URL(r.url).host)}</a>`) : ""}</div>
+          ${r.location ? prop("Location", esc(r.location)) : ""}${prop("Signal", r.ts ? hm(r.ts) + " " + esc(EE.zone(r.ts)) : "")}${r.found ? prop("Lead added", hm(r.found) + " " + esc(EE.zone(r.found))) : ""}${prop("Sent", r.sends && r.sends.length ? hm(r.sends[0].ts) + " " + esc(EE.zone(r.sends[0].ts)) : "—")}${r.ts ? prop("Since signal", `<span class="${spd(r.ts)} age !min-w-0"><b>${since(r.ts)}</b></span>`) : ""}
+          ${r.url ? prop("Posting", `<a class="text-accent" target="_blank" href="${esc(r.url)}">${esc(new URL(r.url).host)}</a>`) : ""}</div>
       </aside>
     </div>`;
 }
 
-// WHO: Cloudflare Access names the signed-in person; /api/me lists the tenants they may see. One tenant = nothing to switch;
-// several (Tyler) = a select, which reloads this same page with ?tenant=<slug>.
+// WHO: the Better Auth sign-in on app.eagleeye.sh names the person (the owner gateway passes the verified email on); /api/me lists the tenants they may see. EE.switcher (opt/shared.js, the owner 12-13) decides:
+// never a demo workspace, and nothing at all on the person's own workspace; only while on another real tenant a select reloads with ?tenant=<slug>.
+/* the Universe link is the hosted owner's, not part of a self-host */   // Feature #16384: Universe link on the owner's own workspace only
 fetch(EE_URL("/api/me")).then(r => r.json()).then(m => {
-  const w = m.workspaces || [], el = EE.$("#who"); if (!el || w.length < 2) return;
-  const cur = EE_TENANT && w.some(x => x.slug === EE_TENANT) ? EE_TENANT : m.current;
+  const sw = EE.switcher(m.workspaces, EE_TENANT, m.current);
+  if (m.email && EE_TENANT && !sw.options.some(x => x.slug === EE_TENANT)) {   // a remembered ?tenant= that is demo or not his (old localStorage): back to his own
+    try { localStorage.removeItem("ee-tenant"); } catch (e) {}
+    const u = new URL(location.href); u.searchParams.delete("tenant"); location.replace(u.toString()); return;
+  }
+  const el = EE.$("#who"); if (!el || !sw.show) return;
+  const w = sw.options, cur = sw.cur;
   el.hidden = false;
   el.innerHTML = `<select aria-label="Person" class="h-7 rounded-md border border-line bg-panel px-2 text-[13px] text-mute">${w.map(x => `<option value="${esc(x.slug)}"${x.slug === cur ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
-  el.firstChild.onchange = e => { const u = new URL(location.href); u.searchParams.set("tenant", e.target.value); u.hash = "#hunts"; location.href = u.toString(); };
+  el.firstChild.onchange = e => { const u = new URL(location.href); u.searchParams.set("tenant", e.target.value); u.hash = "#leads"; location.href = u.toString(); };
 }).catch(() => {});
 
-// ACCOUNT chip (fleet#6125): the signed-in email Cloudflare Access names (/api/me reads Cf-Access-Authenticated-User-Email) and a Sign out link.
-// Self-host (UTO-19441): a server with EAGLE_REQUIRE_SIGNIN=1 names its sign-in page; a signed-out visitor goes there, and Sign out ends the Better Auth session.
+// ACCOUNT chip (fleet#6125): the signed-in email (/api/me) opens Settings; Sign out lives at the top of Settings. Sign out ends the Better Auth session (POST /api/auth/sign-out, as the
+// customer app in eagle/server/web/app.js does); the old Cloudflare Access logout (/cdn-cgi/access/logout) is 404 since the Access host was deleted (ask 11385).
 fetch(EE_URL("/api/me")).then(r => r.json()).then(m => {
-  if (m.signIn && !m.email) { location.replace(m.signIn); return; }
-  if (m.signIn) {   // Self-host (UTO-19468): Money is Utopia's own brand hub and fleet panels (tyleryouk.com, Auto-claim); a self-hoster gets Hunts and Roosts, and Hunts first.
-    document.documentElement.classList.add("selfhost");
-    const mt = document.querySelector('.tabs [data-tab="money"]'); if (mt) mt.hidden = true;
-    if (document.body.dataset.view === "money" || !location.hash || location.hash === "#money") { history.replaceState(null, "", "#hunts"); document.querySelector('.tabs [data-tab="hunts"]')?.click(); }
-  }
   const el = EE.$("#acct"); if (!el || !m.email) return;
   el.hidden = false;
-  el.innerHTML = `<span class="inline-flex items-center gap-2 text-[13px] text-mute">${icon("user", "!w-3.5 !h-3.5")}<span data-acct-email>${esc(m.email)}</span><a href="${m.signIn ? "#" : "/cdn-cgi/access/logout"}" data-sign-out class="text-dim underline-offset-2 hover:text-ink hover:underline">Sign out</a></span>`;
-  if (m.signIn) el.querySelector("[data-sign-out]").onclick = e => { e.preventDefault(); fetch("/api/auth/sign-out", {method: "POST", headers: {"content-type": "application/json"}, body: "{}"}).finally(() => location.replace(m.signIn)); };
+  el.innerHTML = `<button type="button" class="acct-btn" data-acct-open aria-label="Settings, signed in as ${esc(m.email)}" title="${esc(m.email)}: open Settings">${icon("user", "!w-3.5 !h-3.5 shrink-0")}<span data-acct-email>${esc(m.email)}</span></button>`;
+  el.querySelector("[data-acct-open]").onclick = () => EE.$('.gear[data-tab="settings"]')?.click();
 }).catch(() => {});
 
 // Goals strip (fleet#6125): the tenant's goals-status.json through /api/goals. Hidden when the tenant has none; unknown when unreadable, never green.
@@ -630,46 +666,8 @@ async function goalsLoad() {
 goalsLoad(); every(goalsLoad, 300000);
 
 
-// Eagle health strip (fleet#2097): /api/slo = the probe's last pass. Same origin (server.py), hunts tab only. Unreadable = no strip, never a green one.
-async function sloLoad() {
-  const el = EE.$("#slo"); if (!el) return;
-  try {
-    const d = await fetch("/api/slo", {cache: "no-store"}).then(r => r.json());
-    const onHunts = !(EE.$("#page") && !EE.$("#page").hidden) && (document.querySelector(".tabs [aria-selected=true]")?.dataset.tab || "hunts") === "hunts";
-    const stale = d.epoch && Date.now() / 1000 - d.epoch > 300;
-    if (!d.targets.length || !onHunts) { el.hidden = true; return; }
-    el.innerHTML = `<div class="strip" role="list" aria-label="Eagle health">${d.sends_paused ? `<span class="t paused" role="listitem" title="outbound sending is paused">sends paused</span>` : ""}${stale ? `<span class="t red" role="listitem" title="the probe has not run for 5 minutes">probe stale</span>` : ""}${d.targets.map(t => `<span class="t${t.ok ? "" : t.red ? " red" : ""}" role="listitem" data-slo="${esc(t.id)}" data-ok="${t.ok}" title="${esc(t.desc + ": " + t.detail)}">${esc(t.label)}</span>`).join("")}</div>`;
-    el.hidden = false;
-  } catch (e) { el.hidden = true; }
-}
-sloLoad(); every(sloLoad, 30000); addEventListener("hashchange", () => setTimeout(sloLoad, 50));
-
-// Speed panel (ADR 0029 item 3, fleet#2097): /api/v2/speed = median and p90 per stage over the last 7 days of Upwork + founder hunts, against the targets
-// (resume 5 min, AI VSL 30 min, take to finished 10 min), with the gap. Hunts tab only; unreadable = no panel, never a made-up number.
-let SPEED_OPEN = false;
-const fmtMin = m => m == null ? "–" : m >= 120 ? (m / 60).toFixed(1) + " h" : (Math.round(m * 10) / 10) + " min";
-const gapHTML = (g, n) => g == null ? `<span class="na">${n ? "–" : "no data"}</span>` : g > 0 ? `<span class="over">+${esc(fmtMin(g))} over</span>` : `<span class="ok">${esc(fmtMin(-g))} under</span>`;
-function speedHTML(d) {
-  const S = d.stages || [];
-  const head = [["Resume", S.find(s => s.key === "resume")], ["AI VSL", S.find(s => s.key === "ai_vsl")], ["Take to finished", S.find(s => s.key === "finished")]].filter(([, s]) => s);
-  const lab = s => s.variant_id ? `VSL ready: <span class="nm">${esc(s.variant_name || "")}</span> <span class="mono vid">${esc(s.variant_id)}</span>` : esc(s.label);
-  const row = s => `<tr data-speed="${esc(s.key)}"><td>${lab(s)} <span class="from">from ${s.from === "take" ? "take" : "post"} · ${s.n}</span></td><td>${esc(fmtMin(s.median_min))}</td><td class="p90">${esc(fmtMin(s.p90_min))}</td><td>${s.target_min == null ? "–" : esc(s.target_min + " min")}</td><td>${s.target_min == null ? "" : gapHTML(s.gap_min, s.n)}</td></tr>`;
-  return `<details${SPEED_OPEN ? " open" : ""}><summary><span class="cap">Speed · 7 days</span>${head.map(([k, s]) => `<span class="g" data-speed-gap="${esc(s.key)}">${esc(k)} <b>${esc(fmtMin(s.median_min))}</b> / ${esc(s.target_min)} · ${gapHTML(s.gap_min, s.n)}</span>`).join("")}<span class="g na">${d.hunts} hunts</span></summary>
-    <table><thead><tr><th>Stage</th><th>Median</th><th class="p90">p90</th><th>Target</th><th>Gap</th></tr></thead><tbody>${S.map(row).join("")}</tbody></table>
-    <div class="foot">Upwork ${d.by_kind?.upwork || 0} · founder ${d.by_kind?.founder || 0} · posted ${esc(exact(d.since))} to ${esc(exact(d.until))}. Gap = median minus target.</div></details>`;
-}
-async function speedLoad() {
-  const el = EE.$("#speed"); if (!el) return;
-  const onHunts = !(EE.$("#page") && !EE.$("#page").hidden) && (document.querySelector(".tabs [aria-selected=true]")?.dataset.tab || "hunts") === "hunts";
-  if (!onHunts) { el.hidden = true; return; }
-  try {
-    const d = await fetch(EE_URL("/api/v2/speed"), {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-    if (!d.stages) throw new Error("no stages");
-    el.innerHTML = speedHTML(d); el.hidden = false;
-    el.querySelector("details").addEventListener("toggle", e => { SPEED_OPEN = e.target.open; });
-  } catch (e) { el.hidden = true; }
-}
-speedLoad(); every(speedLoad, 60000); addEventListener("hashchange", () => setTimeout(speedLoad, 50));
+// UTO-13567 (the owner 12-11): fleet internals (the Eagle health strip: deploy tree, take API, laptop probe; and the SPEED panel) are off the Leads page.
+// They are the fleet's own checks (eagle/slo/probe.py, /api/slo, /api/v2/speed stay as they are), not something a lead list shows.
 
 // Weekly update (tenants with a `weekly` block in /api/feed): this week's date, what got built, the numbers, next steps.
 function weeklyHTML(w) {
@@ -683,7 +681,8 @@ let WEEKLY_AT = null;
 function weeklyLoad() { const w = EE.data?.weekly, el = EE.$("#weekly"); if (!el) return; const k = w ? JSON.stringify(w) : null; if (k === WEEKLY_AT) return; WEEKLY_AT = k; if (w) { el.innerHTML = weeklyHTML(w); el.hidden = false; } else el.hidden = true; }
 every(weeklyLoad, 2000);
 
-kindCounts(); every(kindCounts, 60000);
+
+loadSources(); loadHuntTypes(); loadProfile(); kindCounts(); every(kindCounts, 60000);
 const APP = EE.app({list: EE.$("#list"), bar: EE.$("#bar"), page: EE.$("#page"), renderList, renderBar, renderDetail, addRows, appendRows, rowHTML, sentinel, onTotal, noIntro: true});
 </script>
 </body>

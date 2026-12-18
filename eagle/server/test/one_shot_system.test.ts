@@ -11,9 +11,9 @@ after(() => pool.end());
 
 const one = async (sql: string, p: unknown[] = []) => asOwner(async tx => (await tx.query(sql, p)).rows[0]);
 const create = async (o: Record<string, unknown>) => {
-  const r = await api(tok, "POST", "/rest/huntItems?upsert=true", item(o));
+  const r = await api(tok, "POST", "/rest/leads?upsert=true", item(o));
   assert.ok(r.status < 300, JSON.stringify(r.body));
-  return r.body.data.createHuntItem;
+  return r.body.data.createLead;
 };
 const feedRow = async (lane: string, id: string) => {
   const f = await api(null, "GET", "/api/feed?workspace=owner");
@@ -24,7 +24,7 @@ const feedRow = async (lane: string, id: string) => {
 test("the catalog is seeded per workspace and readable over REST", async () => {
   const r = await api(tok, "GET", "/rest/oneShotSystems");
   assert.equal(r.status, 200);
-  const got = r.body.data.oneShotSystems.map((s: any) => [s.key, s.label, s.huntType, s.take, s.isDefault]);
+  const got = r.body.data.oneShotSystems.map((s: any) => [s.key, s.label, s.leadSource, s.take, s.isDefault]);
   assert.deepEqual(got, [
     ["upwork-intro-vsl", "Upwork Intro VSL", "upwork", "intro", false],
     ["upwork-entire-vsl", "Upwork Entire VSL", "upwork", "entire", true],   // 0013: the Upwork default is Entire VSL
@@ -42,19 +42,19 @@ test("a new Upwork hunt is Upwork Entire VSL from creation (0013); other lanes g
   // a one-shots row (the builder's package) keeps the system the row already has
   const os = await api(tok, "POST", "/rest/oneShots", { itemId: card.id, kind: "demo", status: "ready", demoUrl: "https://example.test/d" });
   assert.equal(os.status, 201, JSON.stringify(os.body));
-  assert.equal((await one("select one_shot_system from hunt_items where id = $1", [card.id])).one_shot_system, "upwork-entire-vsl");
+  assert.equal((await one("select one_shot_system from leads where id = $1", [card.id])).one_shot_system, "upwork-entire-vsl");
 
   // a writer that names a system at creation wins over the default
   const named = await create({ externalId: "~022100000000000000104", oneShotSystem: "upwork-intro-vsl" });
   assert.equal(named.oneShotSystem, "upwork-intro-vsl");
 
   // a found funding row (not Upwork) still has no system until a one-shot exists
-  const found = await create({ huntType: "sprint", externalId: "https://launch.example/found-only", target: "Found Only",
+  const found = await create({ leadSource: "sprint", externalId: "https://launch.example/found-only", target: "Found Only",
     upwork: undefined, funding: { kind: "launch", round: "Seed", announcedOn: "2026-11-21", sourceUrl: "https://launch.example/found-only" } });
   assert.equal(found.oneShotSystem, null);
 
   // a funding offer (stage one_shot) -> the funding walkthrough
-  const fund = await create({ huntType: "sprint", externalId: "https://launch.example/river", target: "River", stage: "one_shot", vslStage: "scripted",
+  const fund = await create({ leadSource: "sprint", externalId: "https://launch.example/river", target: "River", stage: "one_shot", vslStage: "scripted",
     upwork: undefined, funding: { kind: "launch", round: "Seed", announcedOn: "2026-11-21", sourceUrl: "https://launch.example/river" } });
   assert.equal(fund.oneShotSystem, "funding-walkthrough");
   assert.deepEqual(
@@ -73,16 +73,16 @@ test("a new Upwork hunt is Upwork Entire VSL from creation (0013); other lanes g
 test("0013's backfill gives every live Upwork item with no system the default, and leaves a set one alone", async () => {
   const { readFileSync } = await import("node:fs");
   const a = await create({ externalId: "~022100000000000000111" }), b = await create({ externalId: "~022100000000000000112", oneShotSystem: "upwork-intro-vsl" });
-  await asOwner(tx => tx.query("update hunt_items set one_shot_system = null where id = $1", [a.id]));   // a row from before 0013
-  assert.equal((await one("select one_shot_system from hunt_items where id = $1", [a.id])).one_shot_system, null);
+  await asOwner(tx => tx.query("update leads set one_shot_system = null where id = $1", [a.id]));   // a row from before 0013
+  assert.equal((await one("select one_shot_system from leads where id = $1", [a.id])).one_shot_system, null);
   await asOwner(tx => tx.query(readFileSync(new URL("../migrations/0013_upwork_entire_vsl_default.sql", import.meta.url), "utf8")));
-  assert.equal((await one("select one_shot_system from hunt_items where id = $1", [a.id])).one_shot_system, "upwork-entire-vsl");
-  assert.equal((await one("select one_shot_system from hunt_items where id = $1", [b.id])).one_shot_system, "upwork-intro-vsl");
+  assert.equal((await one("select one_shot_system from leads where id = $1", [a.id])).one_shot_system, "upwork-entire-vsl");
+  assert.equal((await one("select one_shot_system from leads where id = $1", [b.id])).one_shot_system, "upwork-intro-vsl");
 });
 
 test("the take's maker names the system on POST /rest/events (vsl-make --take entire --niche) and the row shows it", async () => {
   const card = await create({ externalId: "~022100000000000000201" });
-  await one("update hunt_items set one_shot_system = null where id = $1 returning id", [card.id]);   // a row with no system yet
+  await one("update leads set one_shot_system = null where id = $1 returning id", [card.id]);   // a row with no system yet
   const r = await api(tok, "POST", "/rest/events", { kind: "render_done", at: "2026-11-22T09:00:00Z", key: "render_done:t-entire:vsl:1",
     itemRef: { job: "~022100000000000000201" }, proof: { render: ["vsl.mp4"] }, source: "takeflow vsl-make",
     oneShotSystem: "upwork-entire-vsl", niche: "dental clinics" });
@@ -97,7 +97,7 @@ test("the take's maker names the system on POST /rest/events (vsl-make --take en
 
   // a hunter re-finding the row (no system in its body) never clears it
   await create({ externalId: "~022100000000000000201", signal: "re-found" });
-  assert.equal((await one("select one_shot_system from hunt_items where id = $1", [card.id])).one_shot_system, "upwork-entire-vsl");
+  assert.equal((await one("select one_shot_system from leads where id = $1", [card.id])).one_shot_system, "upwork-entire-vsl");
 
   // the maker's word wins over a derived default: an intro take on a defaulted row moves it
   const c2 = await create({ externalId: "~022100000000000000202", vslStage: "scripted" });
@@ -108,7 +108,7 @@ test("the take's maker names the system on POST /rest/events (vsl-make --take en
 });
 
 test("an unknown system is a 400 that lists the known ones (upsert, fact, PATCH); a new one is a catalog row, not code", async () => {
-  const bad = await api(tok, "POST", "/rest/huntItems?upsert=true", item({ externalId: "~022100000000000000301", oneShotSystem: "upwork-nope" }));
+  const bad = await api(tok, "POST", "/rest/leads?upsert=true", item({ externalId: "~022100000000000000301", oneShotSystem: "upwork-nope" }));
   assert.equal(bad.status, 400); assert.match(bad.body.error, /unknown oneShotSystem upwork-nope/);
   assert.ok(bad.body.known.includes("upwork-intro-vsl"));
 
@@ -116,14 +116,14 @@ test("an unknown system is a 400 that lists the known ones (upsert, fact, PATCH)
   const f = await api(tok, "POST", "/rest/events", { kind: "render_done", at: "2026-11-22T09:10:00Z", key: "render_done:bad:1",
     itemRef: { itemId: card.id }, proof: {}, oneShotSystem: "upwork-nope" });
   assert.equal(f.status, 400);
-  const p = await api(tok, "PATCH", `/rest/huntItems/${card.id}`, { oneShotSystem: "upwork-nope" });
+  const p = await api(tok, "PATCH", `/rest/leads/${card.id}`, { oneShotSystem: "upwork-nope" });
   assert.equal(p.status, 400);
 
   // forward-compatible: register a new Upwork one-shot, then use it
-  const n = await api(tok, "POST", "/rest/oneShotSystems?upsert=true", { key: "upwork-mvp-only", label: "MVP only", huntType: "upwork", take: "none",
+  const n = await api(tok, "POST", "/rest/oneShotSystems?upsert=true", { key: "upwork-mvp-only", label: "MVP only", leadSource: "upwork", take: "none",
     template: null, description: "the MVP link in the proposal, no video", sort: 25 });
   assert.ok(n.status < 300, JSON.stringify(n.body));
-  const ok = await api(tok, "PATCH", `/rest/huntItems/${card.id}`, { oneShotSystem: "upwork-mvp-only" });
+  const ok = await api(tok, "PATCH", `/rest/leads/${card.id}`, { oneShotSystem: "upwork-mvp-only" });
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
   assert.equal((await feedRow("upwork", card.id)).one_shot_system.label, "MVP only");
 });

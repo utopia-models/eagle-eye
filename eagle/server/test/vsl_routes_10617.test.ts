@@ -1,4 +1,4 @@
-import { resetDb, pool, token, app } from "./helpers.ts";
+import { resetDb, pool, token, app, consoleApp } from "./helpers.ts";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
@@ -23,22 +23,18 @@ const get = async (path: string) => {
   return { status: r.status, body: await r.json().catch(() => null) as any };
 };
 
-test("/api/vsl/review reaches the take API review view (not the send-file route)", async () => {
-  const r = await get("/api/vsl/review");
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.equal(r.body.path, "/vsl/review");
+// Eagle products step 3 (Part of #1970): the control routes moved to the internal console (the Python console page server carries review/videos/record queue;
+// the console's Hono carries clips). The product's eagle-server answers 404 for all of them, and keeps only the finished-video player.
+test("the product server answers 404 for every moved /api/vsl control route and /api/record/queue", async () => {
+  for (const p of ["/api/vsl/review", "/api/vsl/videos", "/api/vsl/all", "/api/vsl/clips", "/api/vsl/claim-options", "/api/record/queue", "/api/take", "/api/eagle-live/queue", "/api/ab", "/api/v2/speed", "/api/v2/teardowns", "/api/v2/oneshot-changes", "/api/changelog", "/api/tmux"]) {
+    assert.equal((await get(p)).status, 404, p);
+  }
 });
 
-test("/api/vsl/videos reaches the take API video map", async () => {
-  const r = await get("/api/vsl/videos");
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.equal(r.body.path, "/vsl/videos");
-});
-
-test("/api/record/queue reaches the UI server's record queue", async () => {
-  const r = await get("/api/record/queue");
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.equal(r.body.path, "/api/record/queue");
+test("the console's Hono reaches the take API clips list", async () => {
+  const r = await consoleApp.request("/api/vsl/clips", { headers: { authorization: `Bearer ${owner}` } });
+  assert.equal(r.status, 200);
+  assert.equal(((await r.json()) as any).path, "/vsl/clips");
 });
 
 test("a send-file name that is not on disk is still 404; a non-mp4 name never reaches it", async () => {

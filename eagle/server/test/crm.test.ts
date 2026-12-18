@@ -74,10 +74,10 @@ test("import -> classify -> close friend -> plan -> send rules -> inbound -> int
   // the application, with its direct link
   const ev = await api(tok, "POST", "/rest/applicationEvents", { company: "Acme", role: "Solutions Architect", track: "solutions architect", event: "applied", jobUrl: "https://boards.greenhouse.io/acme/jobs/1" });
   assert.equal(ev.status, 200, JSON.stringify(ev.body));
-  const hunt = (await api(tok, "GET", "/rest/huntItems?limit=5")).body.data.huntItems[0];
+  const hunt = (await api(tok, "GET", "/rest/leads?limit=5")).body.data.leads[0];
   const jobId = hunt.jobId; assert.match(jobId, /^J-\d+$/);
   await api(tok, "POST", "/rest/applicationEvents", { company: "Acme", role: "Solutions Architect", event: "emailed" });
-  assert.equal((await api(tok, "GET", "/rest/huntItems?limit=5")).body.data.huntItems[0].jobId, jobId, "the job id is stable");
+  assert.equal((await api(tok, "GET", "/rest/leads?limit=5")).body.data.leads[0].jobId, jobId, "the job id is stable");
 
   // plan: friend -> referral ask; recruiter and manager -> connect + DM + cold email (skipped: unverified) + two follow-ups; every message carries the link
   const plan = (await api(tok, "POST", `/rest/jobs/${jobId}/plan`, { jobDetail: "pipeline reliability" })).body.data;
@@ -114,12 +114,12 @@ test("import -> classify -> close friend -> plan -> send rules -> inbound -> int
   const open = (await api(tok, "GET", "/rest/inbound?handled=false")).body.data.inbound;
   assert.equal(open.length, 1); assert.equal(open[0].person.fullName, "Jane Roe"); assert.equal(open[0].job.company, "Acme");
 
-  // the UI data: job id chip and the outreach timeline on the application row; people in Roosts
+  // the UI data: job id chip and the outreach timeline on the application row; people in Accounts
   const feed = JSON.stringify((await api(tok, "GET", "/api/feed")).body);
-  assert.ok(feed.includes(`"job id","${jobId}"`) && feed.includes("Outreach and replies") && feed.includes("Referral ask · LinkedIn") && feed.includes("Reply · Email"));
-  const roosts = (await api(tok, "GET", "/api/roosts")).body.rows;
-  assert.ok(roosts.find((r: any) => r.name === "Bob Kim")?.person.closeFriend === true);
-  assert.equal(roosts.find((r: any) => r.name === "Cara Diaz")?.person.classification, "classmate");
+  assert.ok(feed.includes(`"job id","${jobId}"`) && feed.includes("Activity and replies") && feed.includes("Referral ask · LinkedIn") && feed.includes("Reply · Email"));
+  const accounts = (await api(tok, "GET", "/api/accounts")).body.rows;
+  assert.ok(accounts.find((r: any) => r.name === "Bob Kim")?.person.closeFriend === true);
+  assert.equal(accounts.find((r: any) => r.name === "Cara Diaz")?.person.classification, "classmate");
 
   // the interview hook: dry run texts nobody
   stub = [];

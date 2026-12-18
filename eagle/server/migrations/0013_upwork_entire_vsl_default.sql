@@ -1,4 +1,4 @@
--- Every new Upwork hunt is an Entire VSL hunt from the moment it is found (Eagle 11-23, fleetmail 18021: job 2046 arrived at
+-- Every new Upwork hunt is an Entire VSL hunt from the moment it is found (Eagle 11-23, retired fleet mail 18021: job 2046 arrived at
 -- 8:47 AM ET reading "No one-shot yet"; the owner records the whole VSL himself, one per job). Three moves, Upwork only (funding,
 -- job posts and investors keep "no system until a one-shot exists"):
 --   1. the Upwork lane's default system is Entire VSL (was Intro VSL), in every workspace;
