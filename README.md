@@ -19,12 +19,18 @@ curl -fsSL eagleeye.sh/install | sh      # downloads into ./eagle-eye and serves
 ### Self-host the full app (server, sign-in, database)
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/utopia-models/eagle-eye/main/self-host/install.sh | sh   # one command: checks Docker, asks your email, starts it on http://localhost:8798
+```
+
+Or by hand:
+
+```bash
 git clone https://github.com/utopia-models/eagle-eye && cd eagle-eye/self-host
 ./init.sh you@example.com && docker compose up -d      # http://localhost:8798, sign in with that email
 ```
 
 Postgres 18, the server and the UI on one port: see [self-host/README.md](self-host/README.md) and [eagleeye.sh/self-host](https://eagleeye.sh/self-host).
-Rather not run it? [Have us run it: $200/mo](https://utopiamodels.ai/eagle).
+Rather not run it? [Pro: we host it, $23/mo](https://app.eagleeye.sh/) · [Full Service: we run it for you, from $500/mo](https://utopiamodels.ai/eagle).
 
 ### The whole suite
 
