@@ -16,7 +16,7 @@ export const VideoIn = z.object({
   family: z.enum(FAMILIES), roleFamily: z.string().max(120).nullable().optional(),
   status: z.enum(VIDEO_STATUS).optional(),
   scriptUrl: url, driveUrl: url, publishedUrl: url,
-  usedIn: z.array(z.object({ kind: z.enum(["application", "outreach", "other"]), jobId: z.string().max(100).optional(), roostId: z.string().uuid().optional(), label: z.string().max(300).optional(), url: url })).max(500).optional(),
+  usedIn: z.array(z.object({ kind: z.enum(["application", "outreach", "other"]), jobId: z.string().max(100).optional(), accountId: z.string().uuid().optional(), label: z.string().max(300).optional(), url: url })).max(500).optional(),
   views: z.number().int().min(0).optional(),
 });
 

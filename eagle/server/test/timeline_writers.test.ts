@@ -1,6 +1,6 @@
 // Every timeline step has a FACT WRITER (UTO-4753, Eagle Eye study RC3 / fix A; L-11 in docs/features/eagle-upgrades/README.md).
 // The timeline (feed.ts timelines + LIGHT_SQL, folded by hunt_state.ts) reads fact kinds out of `events`. A kind it reads that nothing writes is a
-// step that can never get a time (vizier_queued, one_shot_scored and the text proposal read empty on the live hunts, so steps sat on "time not recorded"
+// step that can never get a time (eagle_live_queued, one_shot_scored and the text proposal read empty on the live hunts, so steps sat on "time not recorded"
 // and tickets kept re-adding and removing them). This test fails when the timeline reads a kind that
 //   1. is not an accepted kind of POST /rest/events (events.ts KINDS), or
 //   2. has no writer in the repo: a non-test file outside eagle/server/src that names the kind and posts facts (/rest/events, eagle_emit, eagle_stage, ledger), or
@@ -39,9 +39,9 @@ function writers(kind: string): string[] {
     && POSTS.test(readFileSync(join(REPO, f), "utf8")));
 }
 
-test("the timeline reads the text proposal, Vizier queue and score facts (the RC3 steps)", () => {
+test("the timeline reads the text proposal, Eagle Live queue and score facts (the RC3 steps)", () => {
   const read = kindsRead(timelineCode());
-  for (const k of ["text_proposal_sent", "vizier_queued", "one_shot_scored", "proposal_sent", "video_attached", "vsl_recorded", "one_shot_built"])
+  for (const k of ["text_proposal_sent", "eagle_live_queued", "one_shot_scored", "proposal_sent", "video_attached", "vsl_recorded", "one_shot_built"])
     assert.ok(read.includes(k), `${k} is no longer read by the timeline: ${read.join(", ")}`);
 });
 

@@ -10,9 +10,9 @@ before(async () => { await resetDb(); tok = await token(); });
 after(() => pool.end());
 
 const create = async (o: Record<string, unknown>) => {
-  const r = await api(tok, "POST", "/rest/huntItems?upsert=true", item(o));
+  const r = await api(tok, "POST", "/rest/leads?upsert=true", item(o));
   assert.ok(r.status < 300, JSON.stringify(r.body));
-  return r.body.data.createHuntItem;
+  return r.body.data.createLead;
 };
 const feed = async () => (await api(null, "GET", "/api/feed?workspace=owner")).body;
 const rowsFor = (f: any, lane: string, id: string) => {
@@ -22,11 +22,11 @@ const rowsFor = (f: any, lane: string, id: string) => {
 
 test("jobTag: last 6 digits of the Upwork job id; null for non-Upwork and for an Upwork row with no job id", async () => {
   const { jobTag } = await import("../src/feed.ts");
-  assert.equal(jobTag({ hunt_type: "upwork", external_id: "~022124848662075810005" }), "810005");
-  assert.equal(jobTag({ hunt_type: "upwork", external_id: "alert:ea328997ae3f8e1dfb79", job_url: "https://www.upwork.com/jobs/~021999000000000009263?ref=x" }), "009263");
-  assert.equal(jobTag({ hunt_type: "upwork", external_id: "alert:ea328997ae3f8e1dfb79", job_url: null }), null);
-  assert.equal(jobTag({ hunt_type: "cold_apps", external_id: "https://www.linkedin.com/jobs/view/4239984019/" }), null);
-  assert.equal(jobTag({ hunt_type: "investor", external_id: "investor:1517-fund" }), null);
+  assert.equal(jobTag({ lead_source: "upwork", external_id: "~022124848662075810005" }), "810005");
+  assert.equal(jobTag({ lead_source: "upwork", external_id: "alert:ea328997ae3f8e1dfb79", job_url: "https://www.upwork.com/jobs/~021999000000000009263?ref=x" }), "009263");
+  assert.equal(jobTag({ lead_source: "upwork", external_id: "alert:ea328997ae3f8e1dfb79", job_url: null }), null);
+  assert.equal(jobTag({ lead_source: "cold_apps", external_id: "https://www.linkedin.com/jobs/view/4239984019/" }), null);
+  assert.equal(jobTag({ lead_source: "investor", external_id: "investor:1517-fund" }), null);
 });
 
 test("a found Upwork row (no one-shot) and a row with a one-shot both carry a 6-digit job_tag", async () => {
@@ -54,14 +54,14 @@ test("two jobs with the same 4-digit suffix get different 6-digit tags", async (
   // ~0221282528428303120 -> last 6: 03120
   // ~022128252842830620   -> last 6: 30620
   assert.notEqual(
-    jobTag({ hunt_type: "upwork", external_id: "~0221282528428303120" }),
-    jobTag({ hunt_type: "upwork", external_id: "~022128252842830620" }),
+    jobTag({ lead_source: "upwork", external_id: "~0221282528428303120" }),
+    jobTag({ lead_source: "upwork", external_id: "~022128252842830620" }),
     "two jobs with the same 4-digit suffix (3120) must get different 6-digit tags"
   );
 });
 
 test("non-Upwork rows carry job_tag null", async () => {
-  const fund = await create({ huntType: "sprint", externalId: "https://launch.example/river", target: "River", upwork: undefined,
+  const fund = await create({ leadSource: "sprint", externalId: "https://launch.example/river", target: "River", upwork: undefined,
     funding: { kind: "launch", round: "Seed", announcedOn: "2026-11-21", sourceUrl: "https://launch.example/river" } });
   const f = await feed();
   const r = rowsFor(f, "sprint", fund.id);

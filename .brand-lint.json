@@ -1,4 +1,16 @@
 {
-  "allow": ["eagle/ui/static/opt/brand-tokens.css"],
-  "ignore": ["design/**", "docs/**", "demo/**/*.png"]
+  "allow": [
+    "eagle/ui/design-sheet/index.html",
+    "eagle/ui/static/opt/brand-tokens.css",
+    "eagle/mobile/src/theme/index.ts",
+    "eagle/mobile/app.config.ts",
+    "eagle/video/graphics/remotion/src/tokens.ts"
+  ],
+  "ignore": [
+    "design/**",
+    "docs/**",
+    "demo/**/*.png",
+    "eagle/mobile/update-server/**",
+    "eagle/ui/static/account/a/**"
+  ]
 }

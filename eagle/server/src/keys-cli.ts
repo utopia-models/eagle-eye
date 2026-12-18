@@ -1,4 +1,4 @@
-// eagle key mint <name> --scopes huntItems:write,people:write [--ttl 3600] [--workspace owner] [--kind agent_backend]
+// eagle key mint <name> --scopes leads:write,people:write [--ttl 3600] [--workspace owner] [--kind agent_backend]
 // eagle key revoke <id>
 // The token is printed once, to stdout, for the caller to put in Infisical (infisical-set.sh reads STDIN).
 import { mintKey, revokeKey } from "./keys.ts";

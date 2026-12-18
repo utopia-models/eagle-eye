@@ -1,12 +1,12 @@
 -- FIVE HUNT TYPES (the owner cards 12-03 ~09:10 ET; research note oneshots_all_1203): upwork, founder, cold_apps, sprint, investor.
 --   * The one-shot is the shared build ENGINE under upwork, founder and sprint, never a type. Variants live INSIDE a type (letter arms, VSL versions, master vs tailored resume).
---   * Egypt is a MARKET tag (details.market = 'egypt') on cold_apps and founder rows, never a type. Its category stays in subtype and details.category.
+--   * Regional is a MARKET tag (details.market = 'egypt') on cold_apps and founder rows, never a type. Its category stays in subtype and details.category.
 --   * job_post (a bag of founder BUILDS and cold-app APPLICATIONS) is split by what each row actually is (rule below); egypt_jobs -> cold_apps (founder when a
 --     one-shot was built) + market egypt; funding becomes a SOURCE feeding sprint (details.source = 'funding', its funding_signals extension row stays).
 --   * Retired as hunt types: job_post, egypt_jobs, funding, cold_email, subscription, videos (soft-deleted, never hard-deleted). `calls` is not a hunt: it is the
 --     Meet/Vexa call-transcript store eagle/calls/vexa_capture.py still writes, so its hunt_types row stays and no Hunts surface lists it.
 -- Row rule for job_post (the same function lives in eagle/server/src/hunt_types.ts for a stale writer; keep both in step):
---   built   = one_shot_system, vsl_stage <> none, details.oneshot | script_slug | ready_at | build_started | vizier_slot, details.lane in ('founder one-shot','jobs'), or a touch -> founder
+--   built   = one_shot_system, vsl_stage <> none, details.oneshot | script_slug | ready_at | build_started | eagle_live_slot, details.lane in ('founder one-shot','jobs'), or a touch -> founder
 --   else an application record (details.application) or the ATS-board sweep (details.poller = 'ats-boards', the apply engine's feed) -> cold_apps
 --   else (Himalayas / WWR / HN / Jobicy / YC posts the founder queue reads, rejected or not) -> founder
 -- Backup first: hunt_items_bak_0038 (every row touched), hunt_types_bak_0038, one_shot_systems_bak_0038. The old key rides on every moved row as details.legacy_hunt_type.
@@ -44,7 +44,7 @@ update one_shot_systems set hunt_type = 'sprint' where hunt_type = 'funding';
 -- move the rows (one statement: the unique keys are checked once at its end; the dry run found 0 collisions)
 with c as (
   select i.id, i.hunt_type as old_type,
-    (i.one_shot_system is not null or i.vsl_stage <> 'none' or i.details ?| array['oneshot','script_slug','ready_at','build_started','vizier_slot']
+    (i.one_shot_system is not null or i.vsl_stage <> 'none' or i.details ?| array['oneshot','script_slug','ready_at','build_started','eagle_live_slot']
       or i.details->>'lane' in ('founder one-shot','jobs') or exists (select 1 from touches t where t.item_id = i.id)) as built,
     (i.details ? 'application' or i.details->>'poller' = 'ats-boards') as applying
   from hunt_items i where i.hunt_type in ('job_post','egypt_jobs','funding')

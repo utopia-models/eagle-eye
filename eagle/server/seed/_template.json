@@ -8,7 +8,7 @@
       "role": "owner"
     }
   ],
-  "huntTypes": [
+  "leadSources": [
     {
       "key": "upwork",
       "label": "Upwork",
@@ -16,9 +16,9 @@
       "version": "0.2.0",
       "extensionTable": "upwork_jobs",
       "fieldsSchema": {},
-      "roostRules": {
+      "accountRules": {
         "kind": "client",
-        "roost_when": {
+        "account_when": {
           "reply_status": "won"
         }
       }
@@ -28,7 +28,7 @@
     {
       "key": "upwork-intro-vsl",
       "label": "Upwork Intro VSL",
-      "huntType": "upwork",
+      "leadSource": "upwork",
       "take": "intro",
       "template": "upwork",
       "status": "active",

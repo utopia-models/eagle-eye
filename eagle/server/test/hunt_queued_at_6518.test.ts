@@ -1,4 +1,4 @@
-// UTO-6518 (fleet#9118): the Recorded step keeps "queued in Vizier" time after the take is recorded and sent.
+// UTO-6518 (fleet#9118): the Recorded step keeps "queued in Eagle Live" time after the take is recorded and sent.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { huntState } from "../src/hunt_state.ts";
@@ -15,7 +15,7 @@ test("a sent row keeps queued_at on its Recorded step", () => {
 test("a row still queued shows the queue note and falls back to built time", () => {
   const s = huntState({ postedAt: base.postedAt, builtAt: base.builtAt, claim: { place: 2 } } as any);
   const rec = s.steps.find(x => x.key === "recorded")!;
-  assert.equal(rec.note, "queued in Vizier #2");
+  assert.equal(rec.note, "queued in Eagle Live #2");
   assert.equal(rec.queued_at, base.builtAt);
 });
 

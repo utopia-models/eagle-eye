@@ -14,6 +14,7 @@ import { selectHunts } from "./feed.ts";
 import { v2Rows } from "./v2.ts";
 import { OWNER } from "./owner.ts";
 import { tenantConfig } from "./tenant.ts";
+import { isStartup } from "./lane_names.ts";   // fleet-brdqs: the startup lane under either name
 
 export const WINDOW_DAYS = 7;
 /** the owner's targets in minutes (ADR 0029 item 3). */
@@ -30,7 +31,11 @@ export type SpeedStage = {
   over: number;                           // hunts over the target
   variant_id?: string; variant_name?: string | null;   // on a per-variant VSL row
 };
-export type SpeedOut = { since: string; until: string; days: number; hunts: number; by_kind: Record<string, number>; targets: typeof TARGETS; stages: SpeedStage[]; at: string; ms?: number };
+/** UTO-20558 (the owner 11-30 "within the first 5 minutes", 12-12 "apply RIGHT AWAY"; L-04 / L-05): the Leads page line. Per lane, the median minutes from the post to the text proposal and to the first finished video,
+ *  over the same 7 days, against 5 (text) and 30 (video). `ok` is true only when a median exists and sits under its target; a lane with no hunt reads null, never a made-up pass. */
+export type LatencyCell = { n: number; median_min: number | null; target_min: number; ok: boolean | null };
+export type ApplyLatency = { days: number; lanes: { upwork: { text: LatencyCell; video: LatencyCell }; startups: { text: LatencyCell; video: LatencyCell } }; ok: boolean | null };
+export type SpeedOut = { since: string; until: string; days: number; hunts: number; by_kind: Record<string, number>; targets: typeof TARGETS; stages: SpeedStage[]; apply_latency_minutes: ApplyLatency; at: string; ms?: number };
 
 const ms = (t?: string | null) => (t ? Date.parse(t) : NaN);
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -50,7 +55,7 @@ function mins(a: string | null | undefined, b: string | null | undefined): numbe
 
 /** The kind a hunt counts under: upwork or founder; anything else (a plain job post) is not on the panel. */
 export function kindOf(h: any): "upwork" | "founder" | null {
-  if (h?.oneshot?.kind === "founder" || h?.kind === "founder") return "founder";
+  if (isStartup(h?.oneshot?.kind) || isStartup(h?.kind)) return "founder";
   if (h?.kind === "upwork" || h?.oneshot?.kind === "upwork") return "upwork";
   return null;
 }
@@ -96,6 +101,33 @@ export function stagesOf(h: any): One[] {
   return out;
 }
 
+/** Minutes from the post to the hunt's first finished video (the earliest rendered version of any variant), or null. */
+export function firstVideoMin(h: any): number | null {
+  let best: number | null = null;
+  for (const v of h.oneshot?.versions ?? []) { const m = mins(h.posted_at ?? null, v?.rendered_at ?? null); if (m != null && (best == null || m < best)) best = m; }
+  return best;
+}
+
+function cell(xs: number[], target: number): LatencyCell {
+  const sorted = xs.slice().sort((a, b) => a - b), med = quantile(sorted, 0.5);
+  return { n: sorted.length, median_min: med == null ? null : r1(med), target_min: target, ok: med == null ? null : med < target };
+}
+
+/** apply_latency_minutes: median post -> text and post -> video per lane over the hunts posted in the window. */
+export function applyLatencyOf(inWin: any[], days: number): ApplyLatency {
+  const t: Record<string, number[]> = { upwork: [], founder: [] }, v: Record<string, number[]> = { upwork: [], founder: [] };
+  for (const h of inWin) {
+    const k = kindOf(h)!;
+    const text = mins(h.posted_at ?? null, ((h.timeline ?? []).find((s: any) => s.key === "posted") ?? {}).text_at ?? null), vid = firstVideoMin(h);
+    if (text != null) t[k].push(text);
+    if (vid != null) v[k].push(vid);
+  }
+  const lane = (k: string) => ({ text: cell(t[k], TARGETS.resume), video: cell(v[k], TARGETS.ai_vsl) });
+  const lanes = { upwork: lane("upwork"), startups: lane("founder") };
+  const oks = [lanes.upwork.text.ok, lanes.upwork.video.ok, lanes.startups.text.ok, lanes.startups.video.ok];
+  return { days, lanes, ok: oks.some(x => x == null) ? null : oks.every(Boolean) };
+}
+
 /** The fixed order of the panel; the per-variant VSL rows sit between Build ready and the owner take, AI looks first. */
 const ORDER = ["resume", "build", "ai_vsl", "vsl:", "take", "finished", "finished_post"];
 const rank = (k: string) => { const i = ORDER.findIndex(o => o.endsWith(":") ? k.startsWith(o) : k === o); return i < 0 ? ORDER.length : i; };
@@ -125,7 +157,7 @@ export function speedOf(rows: any[], now: number, days = WINDOW_DAYS): SpeedOut 
       over: a.target != null ? xs.filter(x => x > a.target!).length : 0, ...(a.variant_id ? { variant_id: a.variant_id, variant_name: a.variant_name ?? null } : {}) };
   }).sort((x, y) => rank(x.key) - rank(y.key) || (/^vsl:AUTO-/.test(y.key) ? 1 : 0) - (/^vsl:AUTO-/.test(x.key) ? 1 : 0) || x.key.localeCompare(y.key));
   const iso = (t: number) => new Date(t).toISOString().replace(/\.\d{3}Z$/, "Z");
-  return { since: iso(since), until: iso(now), days, hunts: inWin.length, by_kind, targets: TARGETS, stages, at: iso(now) };
+  return { since: iso(since), until: iso(now), days, hunts: inWin.length, by_kind, targets: TARGETS, stages, apply_latency_minutes: applyLatencyOf(inWin, days), at: iso(now) };
 }
 
 let cache: { ws: string; done: number; out: SpeedOut } | null = null;
@@ -133,7 +165,7 @@ let cache: { ws: string; done: number; out: SpeedOut } | null = null;
 export async function speed(ws: string, now = Date.now()): Promise<SpeedOut> {
   if (cache && cache.ws === ws && now - cache.done < 60_000) return cache.out;
   const t0 = Date.now();
-  const lights = (await selectHunts(ws, { posted: "week" })).filter(r => r.type === "upwork" || r.type === "founder");
+  const lights = (await selectHunts(ws, { posted: "week" })).filter(r => r.type === "upwork" || isStartup(r.type));
   const rows: any[] = [];
   for (let i = 0; i < lights.length; i += 25) rows.push(...await v2Rows(ws, lights.slice(i, i + 25)));
   const out = { ...speedOf(rows, now), ms: Date.now() - t0 };

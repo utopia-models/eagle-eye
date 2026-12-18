@@ -1,0 +1,40 @@
+{
+ "yes": [
+  "AI Engineer",
+  "Applied AI Engineer",
+  "Senior Machine Learning Engineer",
+  "ML Engineer",
+  "Staff Machine Learning Infrastructure Engineer - Online",
+  "LLM Engineer",
+  "GenAI Engineer",
+  "Generative AI Engineer",
+  "Agentic Engineer",
+  "AI Agents Engineer",
+  "AI Platform Engineer",
+  "AI Infrastructure Engineer",
+  "AI Research Engineer",
+  "Prompt Engineer",
+  "Engineer, AI",
+  "Software Engineer, AI",
+  "Software Engineer - Machine Learning",
+  "Software Engineer (ML)",
+  "AI Security Engineer"
+ ],
+ "no": [
+  "Software Engineer",
+  "Security Engineer",
+  "Site Reliability Engineer",
+  "DevOps Engineer",
+  "QA Engineer",
+  "Data Analyst",
+  "Backend Engineer, Payments",
+  "Sales Engineer, AI",
+  "AI Trainer",
+  "Product Manager, AI",
+  "Frontend Engineer",
+  "Platform Engineer",
+  "Senior Mail Systems Engineer",
+  "Detail-Oriented Frontend Engineer",
+  ""
+ ]
+}

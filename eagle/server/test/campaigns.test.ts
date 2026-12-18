@@ -27,10 +27,10 @@ test("the five hunt types exist and start at zero (the retired campaign hunts ar
 test("sends, replies and calls are counted per hunt since the copy started", async () => {
   const tok = await token();
   for (const externalId of ["~0221000000000000000001", "~0221000000000000000002", "~0221000000000000000003"]) {
-    assert.equal((await api(tok, "POST", "/rest/batch/huntItems?upsert=true", [item({ externalId })])).status < 300, true, externalId);
+    assert.equal((await api(tok, "POST", "/rest/batch/leads?upsert=true", [item({ externalId })])).status < 300, true, externalId);
   }
   await asOwner(async tx => {
-    const ids = (await tx.query("select id, workspace_id from hunt_items where hunt_type = 'upwork' order by external_id")).rows;
+    const ids = (await tx.query("select id, workspace_id from leads where lead_source = 'upwork' order by external_id")).rows;
     const [a, b, c] = ids, ws = a.workspace_id;
     const touch = (i: string, at: string, status = "sent") => tx.query("insert into touches (workspace_id, item_id, channel, sent_at, status) values ($1,$2,'upwork',$3,$4)", [ws, i, at, status]);
     await touch(a.id, "2026-11-26T12:00:00Z");
@@ -42,8 +42,8 @@ test("sends, replies and calls are counted per hunt since the copy started", asy
     await tx.query("insert into replies (body, workspace_id, item_id, channel, received_at, outcome, provider_id) values ('x',$1,$2,'upwork','2026-11-26T15:00:00Z','booked','r1')", [ws, a.id]);
     await tx.query("insert into replies (body, workspace_id, item_id, channel, received_at, outcome, provider_id) values ('x',$1,$2,'upwork','2026-11-26T15:00:00Z','bounce','r2')", [ws, a.id]);
     const co = (await tx.query("insert into companies (workspace_id, name) values ($1,'New client') returning id", [ws])).rows[0].id;
-    const fresh = (await tx.query("insert into roosts (workspace_id, company_id, kind, created_at) values ($1,$2,'client','2026-11-26T09:00:00Z') returning id", [ws, co])).rows[0].id;
-    await tx.query("insert into replies (body, workspace_id, roost_id, channel, received_at, provider_id) values ('x',$1,$2,'upwork','2026-11-26T16:00:00Z','r3')", [ws, fresh]);
+    const fresh = (await tx.query("insert into accounts (workspace_id, company_id, kind, created_at) values ($1,$2,'client','2026-11-26T09:00:00Z') returning id", [ws, co])).rows[0].id;
+    await tx.query("insert into replies (body, workspace_id, account_id, channel, received_at, provider_id) values ('x',$1,$2,'upwork','2026-11-26T16:00:00Z','r3')", [ws, fresh]);
   });
   const r = (await counts("upwork", "&replyChannel=upwork")).body;
   assert.deepEqual([r.sends, r.everSent, r.replies, r.calls], [2, 3, 2, 1]);
@@ -53,8 +53,8 @@ test("sends, replies and calls are counted per hunt since the copy started", asy
 
 test("a web publish is a send", async () => {
   await asOwner(async tx => {
-    const t = (await tx.query("select id, workspace_id from hunt_types where key = 'founder' and workspace_id = (select id from workspaces where slug = 'owner')")).rows[0];
-    const i = (await tx.query(`insert into hunt_items (workspace_id, hunt_type_id, hunt_type, external_id, target, signal, signal_at, created_by)
+    const t = (await tx.query("select id, workspace_id from lead_sources where key = 'founder' and workspace_id = (select id from workspaces where slug = 'owner')")).rows[0];
+    const i = (await tx.query(`insert into leads (workspace_id, lead_source_id, lead_source, external_id, target, signal, signal_at, created_by)
       values ($1,$2,'founder','https://youtu.be/x','x','video',now(),'{}') returning id`, [t.workspace_id, t.id])).rows[0];
     await tx.query("insert into touches (workspace_id, item_id, channel, sent_at, status) values ($1,$2,'web',now(),'sent')", [t.workspace_id, i.id]);
   });
@@ -62,12 +62,12 @@ test("a web publish is a send", async () => {
 });
 
 test("log-send's two writes (scoreboard.py) record one send, idempotent on the url", async () => {
-  const tok = await token(["huntItems:write", "touches:write"]);
+  const tok = await token(["leads:write", "touches:write"]);
   const url = "https://youtu.be/second";
   for (let n = 0; n < 2; n++) {
     const now = new Date().toISOString();
-    const card = await api(tok, "POST", "/rest/huntItems?upsert=true", { huntType: "sprint", externalId: url, target: "t", signal: url, signalAt: now, stage: "sent" });
-    const id = card.body.data.createHuntItem.id;
+    const card = await api(tok, "POST", "/rest/leads?upsert=true", { leadSource: "sprint", externalId: url, target: "t", signal: url, signalAt: now, stage: "sent" });
+    const id = card.body.data.createLead.id;
     const t = await api(tok, "POST", "/rest/touches?upsert=true", { itemId: id, channel: "web", status: "sent", sentAt: now, providerId: url });
     assert.ok(t.status < 300, JSON.stringify(t.body));
   }

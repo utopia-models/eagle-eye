@@ -1,0 +1,11 @@
+# The image takes only what a self-host needs (eagle/server src, migrations, web and the UI); private config, the fleet's senders and
+# machine settings never enter the build context. The build context is the eagle/ folder (self-host/docker-compose.yml).
+*
+!server/package.json
+!server/package-lock.json
+!server/tsconfig.json
+!server/src
+!server/migrations
+!server/web
+!ui/static
+**/node_modules

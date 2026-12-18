@@ -6,6 +6,9 @@ import { fileURLToPath } from "node:url";
 
 export const TENANTS_DIR = process.env.EAGLE_TENANTS_DIR || fileURLToPath(new URL("../tenants", import.meta.url));
 
+/** Private tenant config that is not in this repo (Osman's): a checkout of the private osman-config repo on Ra, `fleet-ra/tenants`. EAGLE_PRIVATE_CONFIG moves it. */
+export const PRIVATE_TENANTS_DIR = (process.env.EAGLE_PRIVATE_CONFIG || "/opt/eagle-eye/private-config") + "/fleet-ra/tenants";
+
 function resolveOwner(): string {
   if (process.env.EAGLE_OWNER_WORKSPACE) return process.env.EAGLE_OWNER_WORKSPACE;
   try {
