@@ -1,4 +1,4 @@
-// FLEET v2 CAMPAIGNS (utopia-models/knowledge#19850): one hunt per copied-model campaign. This is the read the daily
+// FLEET v2 CAMPAIGNS (knowledge#19850): one hunt per copied-model campaign. This is the read the daily
 // scoreboard (outbound/campaigns/scoreboard.py) takes its send, reply and call counts from. Counts only, no names.
 //   sends   = outbound touches with status `sent` on the hunt's cards, plus cards whose send is recorded only as a fact
 //             (a proposal_sent / email_sent / video_attached fact and no sent touch), plus, for `upwork`, one-shot job

@@ -77,6 +77,8 @@ export type AccountRow = {
   videos?: { key: string; title: string; status: string | null; url: string; at: string | null }[];
   // the owner 12-03: the account system's own record for this person (profile, hold, intake, ledger touches, reply cards); null = no account profile
   crm?: AccountCrm | null;
+  // the owner 12-18 brand tag: the Twenty person's brand (owner | utopia | both), read through crm; null = not classified. The Brand chips filter on it.
+  brand?: string | null;
   // UTO-17145 (the owner ask 10099, 12-09: "the job ID, just the last 4 digits, on every row ... top right"): the last 4 of the job this row came from, the same number the
   // Leads row shows (hunt_bucket.ts jobId4); an account carries its newest converted lead's; null = the person never came from a job (a contact or friend)
   job_id4?: string | null;
@@ -245,7 +247,7 @@ export function attachCrm(rows: AccountRow[], crm: { rows: AccountCrm[]; names: 
     const k = key(r.name), c = r.twentyId ? byId.get(r.twentyId) ?? null : byName.get(k) ?? (/\s/.test(k) ? null : byFirst.get(k) ?? null) ?? null;
     r.crm = c && !used.has(c.contact) ? c : null;
     if (r.crm) {
-      used.add(r.crm.contact); r.mode = r.crm.mode ?? r.mode ?? null; fillSaid(r);
+      used.add(r.crm.contact); r.mode = r.crm.mode ?? r.mode ?? null; r.brand = r.crm.brand ?? null; fillSaid(r);
       // plan Task 16: the kind is Twenty's (relationship, else accountType), not the accounts.kind cache; accounts.kind stays as it is until the contract task
       if (r.crm.kind) { r.type = r.crm.kind; r.relationship = r.crm.kind; r.view = viewOf(r.crm.kind, !!r.connected); r.status = accountstatus(r.crm.kind, r.status, !!r.connected); }
     }
@@ -254,7 +256,7 @@ export function attachCrm(rows: AccountRow[], crm: { rows: AccountCrm[]; names: 
     // the kind is Twenty's: a prospect is a hunt, never a close friend (UTO-6876)
     const rel = c.kind ?? "close_friend";
     rows.push({ id: "contact:" + c.contact, kind: "account", name: c.name || c.contact, company: null, type: rel, origin: c.channel, status: c.status || "live", twentyId: c.contact,
-      next: null, last: c.lastSaid ? { said: quote(c.lastSaid), at: c.lastSaid.at, channel: c.channel } : c.lastIn ? { said: null, at: c.lastIn, channel: c.channel } : null, itemId: null, accountId: null, mode: c.mode, crm: c,
+      next: null, last: c.lastSaid ? { said: quote(c.lastSaid), at: c.lastSaid.at, channel: c.channel } : c.lastIn ? { said: null, at: c.lastIn, channel: c.channel } : null, itemId: null, accountId: null, mode: c.mode, crm: c, brand: c.brand ?? null,
       relationship: rel, view: viewOf(rel), deals: [] });
   }
   return sortRows(rows);

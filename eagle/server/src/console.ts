@@ -55,8 +55,12 @@ export function buildConsoleApp(m: typeof defaultApp = defaultApp) {
     if (!r) return c.json({ error: "eagle_live unreachable" }, 502);
     return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
   };
-  for (const p of ["/api/eagle-live/calls/state", "/api/eagle-live/calls/wait", "/api/eagle-live/calls/listen/check", "/api/eagle-live/prep", "/api/eagle-live/prep/:venue{[a-z0-9_-]+}"]) app.get(p, eagle_liveGet);
-  for (const p of ["/api/eagle-live/calls/listen", "/api/eagle-live/calls/mode", "/api/eagle-live/calls/used", "/api/eagle-live/state/front"]) app.post(p, eagle_livePost);
+  // 12-18: the app's Calendar tab (GET /calendar, POST /calendar/join), Past calls (/calls/recordings, /calls/practice) and Session tab (/session, /session/rundown)
+  // were 404 here while Eagle Live serves them under the same prefix; every path the app calls must be on this list (test/eagle_live_proxy.test.ts reads the app source).
+  for (const p of ["/api/eagle-live/calls/state", "/api/eagle-live/calls/wait", "/api/eagle-live/calls/listen/check", "/api/eagle-live/prep", "/api/eagle-live/prep/:venue{[a-z0-9_-]+}",
+    "/api/eagle-live/calendar", "/api/eagle-live/calls/recordings", "/api/eagle-live/calls/recordings/:id", "/api/eagle-live/calls/practice", "/api/eagle-live/calls/practice/:id",
+    "/api/eagle-live/session", "/api/eagle-live/session/rundown"]) app.get(p, eagle_liveGet);
+  for (const p of ["/api/eagle-live/calls/listen", "/api/eagle-live/calls/mode", "/api/eagle-live/calls/used", "/api/eagle-live/state/front", "/api/eagle-live/calendar/join"]) app.post(p, eagle_livePost);
   // UTO-16504: the mobile Eagle Live app reads /calls/briefs, /calls/media and /calls/policy. The legacy Eagle Live on Ra 404s them (docs/features/eagle/architecture.md),
   // so each answers 200 JSON here with a valid session: the upstream body when it has one, else an empty default. POST /calls/briefs keeps the list in memory per workspace.
   const callBriefs = new Map<string, any[]>();

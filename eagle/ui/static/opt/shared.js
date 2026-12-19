@@ -317,7 +317,7 @@ const EE = (() => {
   }
 
   // FILTERS (the owner 11-30): kind, state and posted are applied by the SERVER (/api/feed?kind=&state=&posted=&q=); only a tenant's whole-list feed is filtered here.
-  const F = {kind: null, market: null, state: null, posted: null, bucket: null, video: null, hasVideo: null, hasDemo: null};   // video: "recorded" = Filter > Video > Recorded (UTO-17238, the owner ask 10931)   // bucket: "not_sending" = Filter > Show > Not working (UTO-10736); null = planned to send + sent
+  const F = {kind: null, market: null, state: null, posted: null, bucket: null, video: null, hasVideo: null, hasDemo: null, brand: null};   // brand: owner | utopia (the owner 12-18 brand tag; the Accounts Brand chips)   // video: "recorded" = Filter > Video > Recorded (UTO-17238, the owner ask 10931)   // bucket: "not_sending" = Filter > Show > Not working (UTO-10736); null = planned to send + sent
   // UTO-16560 (the owner ask 10416, 12-11: "by default ... I don't want to see any lead that we're not working"): EVERY Leads view (All, Active, Warm, a search, a State
   // filter) asks the server for bucket=sending, so a lead the fleet filtered out, skipped, refused, held or stopped is never on the list he opens; the leads the fleet
   // is not working are one tap away (Filter > Show > Not working), each with its reason. Only /review (the Ready queue) and Playbooks read no bucket.

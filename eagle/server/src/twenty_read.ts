@@ -19,7 +19,12 @@ export type AccountRow = {
   /** UTO-16810: who wrote the latest touch (stage.py: the author of our outbound, the person's name for theirs), the next step and its date,
    *  and the account group (IGNORED = hands-off). null when not written. */
   lastInteractionBy?: string | null; nextInteractionAt?: string | null; nextStep?: string | null; accountGroup?: string | null;
+  /** the owner 12-18 brand tag (inbound/crm/brand_tag.py): Twenty person.brand, owner | utopia | both; null = not classified yet */
+  brand?: BrandTag | null;
 };
+export type BrandTag = "owner" | "utopia" | "both";
+/** Twenty `brand` (OWNER / UTOPIA / BOTH) -> the brand word; anything else -> null (never a guess). */
+export const brandOf = (v: unknown): BrandTag | null => { const b = String(v ?? "").trim().toLowerCase(); return b === "owner" || b === "utopia" || b === "both" ? b : null; };
 /** One Event row (chatMessage) of a person's timeline. */
 export type EventRow = {
   id: string; at: string | null; kind: string; channel: string | null; direction: string | null; text: string | null; author: string | null;
@@ -111,6 +116,7 @@ export function toAccountRow(p: any, paidCents = 0): AccountRow {
     emails: emailOf(p), phones: phoneOf(p), playbook: s(p.playbook), relationship: lower(p.relationship),
     lastInteractionBy: s(p.lastInteractionBy), nextInteractionAt: s(p.nextInteractionAt),
     nextStep: s(p.decisionNextStep && typeof p.decisionNextStep === "object" ? p.decisionNextStep.value : p.decisionNextStep), accountGroup: lower(p.accountGroup),
+    brand: brandOf(p.brand),
   };
 }
 
