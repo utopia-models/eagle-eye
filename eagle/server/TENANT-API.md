@@ -11,7 +11,8 @@ any workspace whose config lists `roles`. Data: Eagle Eye Postgres, workspace `<
 The token prints once on stdout: store it with `infisical-set.sh` (project fleet-infra, key `EAGLE_<SLUG>_TOKEN`).
 
 Scopes are `<object>:read` / `<object>:write` (write includes read; `*` = all). `leads:write` is what `POST /api/v2/leads/import` needs, and it also reads
-`GET /rest/leads` and `GET /api/v2/leads`; `applicationEvents:write` is only for `POST /rest/applicationEvents` below. Revoke: `tsx src/keys-cli.ts revoke <key id>`
+`GET /rest/leads` and `GET /api/v2/leads`; `applicationEvents:write` is only for `POST /rest/applicationEvents` below. Every `/rest/<object>` takes `<object>:read|write`:
+`people`, `accounts`, `replies`, `touches`, `nextSteps`, `deals`, `accountInterviews` (an interview and its prep on an account; the account page shows it as Prep). Revoke: `tsx src/keys-cli.ts revoke <key id>`
 (the id is printed by mint as `minted key <id>`). On a self-host run both inside the container (`docker compose exec eagle node_modules/.bin/tsx src/keys-cli.ts ...`);
 there `--workspace` defaults to your own workspace.
 

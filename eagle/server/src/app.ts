@@ -14,6 +14,7 @@ import { legacyRest } from "./legacy_names.ts";
 import { applyFact } from "./events.ts";
 import { buildFeed, buildFeedPage, feedBody, parseHas, dropLight } from "./feed.ts";
 import { clearLeadCache } from "./job_rules.ts";
+import { accountData } from "./account_data.ts";
 import { v2Hunts, v2Hunt } from "./v2.ts";
 import { leadSources } from "./lead_sources_api.ts";
 import { isPaused } from "./sources.ts";
@@ -245,6 +246,16 @@ export function buildApp() {
   for (const p of UI_ONLY) app.get(p, async c => { await recorderWs(c); return passOn(c, uiLocal() + p + new URL(c.req.url).search); });
   // fleet-dsw3z (the owner 12-14: "I also want to monitor Max's messages"): the account's live thread, every channel (eagle/ui account_page.build), for the
   // app's account screen. The owner's own data: his workspace only.
+  // fleet#17290: the account page's data on a self-host (EAGLE_SELFHOST_UI=1), from this server's own tables (account_data.ts). The hosted app's Python
+  // UI server answers /account-data with the owner's live threads, so off a self-host this stays a 404 here.
+  const selfHostUi = () => process.env.EAGLE_SELFHOST_UI === "1";
+  app.get("/account-data/_list", async c => { if (!selfHostUi()) return c.json({ error: "not found" }, 404); await readWorkspace(c); return c.json({ rows: [] }); });
+  app.get("/account-data/:ref", async c => {
+    if (!selfHostUi()) return c.json({ error: "not found" }, 404);
+    const { ws } = await readWorkspace(c);
+    const d = await accountData(ws, c.req.param("ref"));
+    return d ? c.json(d) : c.json({ error: "no account " + c.req.param("ref") }, 404);
+  });
   app.get("/api/account-thread/:ref", async c => { await recorderWs(c); return passOn(c, uiLocal() + "/account-data/" + encodeURIComponent(c.req.param("ref"))); });
   app.use("/api/*", cors({ origin: "*", allowMethods: ["GET"], exposeHeaders: ["Content-Type"] }));
 
@@ -538,7 +549,7 @@ export function buildApp() {
     const { k, ws, actor } = ctx(c); need(k, res, mode);
     const pending: Pending[] = [];
     const out = await withWorkspace(ws, tx => fn(tx, ws, actor, pending));
-    const texts = []; for (const p of pending) texts.push(await fireInterview(ws, actor, p, dry(c)));
+    const texts = []; for (const p of pending) { const t = await fireInterview(ws, actor, p, dry(c)); if (t) texts.push(t); }
     return c.json(texts.length ? { ...out, interviewText: texts[0] } : out, status as any);
   };
   const many = (b: any) => { const a = Array.isArray(b) ? b : [b]; if (a.length > 200) throw new HttpError(400, "at most 200 per call"); return a; };

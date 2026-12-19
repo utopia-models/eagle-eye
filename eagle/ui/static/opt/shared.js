@@ -165,7 +165,7 @@ const EE = (() => {
       tracker: h.tracker, resume: h.resume || null, st: h.state, claim: h.claim || null, timeline: h.timeline, activity: h.activity, raw: h.lag, fit: null, founder: h.founder || null, resumeSent: h.resume_sent || null,
       oneshotJob: h.oneshot || null, warm: h.warm || null, ident: h.ident || null, review: h.review || null, outcome: h.outcome || null,
       tlx: h.tl || null, people: Array.isArray(h.people) ? h.people : [],   // ask 10776: every person reached at the company, each with their own timeline
-      campaigns: h.campaigns || null, campaign_why: h.campaign_why || null,   // fleet-u79fj: one aggregate per campaign type (Utopia email, SalesBlaster email, LinkedIn), server/src/campaign_data.ts
+      campaigns: h.campaigns || null, campaign_why: h.campaign_why || null, lanes: h.lanes || null,   // fleet-u79fj: one aggregate per campaign type (Utopia email, SalesBlaster email, LinkedIn), server/src/campaign_data.ts
       application: h.application === undefined ? undefined : h.application || null, campaignPlan: h.campaign_plan || null, companyProfile: h.company_profile || null,   // Feature #16384: the lead tabs (opt/detail.js) read these from the same payload
       journey: h.journey || null,   // fleet-y9ndz: stage, channel lanes (Utopia vs SalesBlaster email, LinkedIn, Application, Upwork) and dated events (server/src/journey.ts)
       salesblaster: h.salesblaster || null,   // 12-13: SalesBlaster campaigns, each person's sends from SalesBlaster mailboxes, its replies (server/src/salesblaster.ts)

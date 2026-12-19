@@ -266,6 +266,9 @@ export async function listInbound(tx: Tx, q: Record<string, string | undefined>)
 // ---------- the interview text (after commit) ----------
 export async function fireInterview(ws: string, actor: Actor, p: Pending, dryRun: boolean) {
   const cfg = tenantConfig(await slugOf(ws));
+  // fleet#17290: the text goes through the hosted fleet's phone; a workspace with no interview.textTo in its tenant config (a self-host, a customer) has no
+  // such hook at all: no command is built, no interview.text_* event is written, and the API answer carries no interviewText
+  if (!cfg.interview?.textTo) return null;
   const res = await sendInterviewText(cfg, p, dryRun);
   await withWorkspace(ws, async tx => {
     await emit(tx, { workspaceId: ws, actor, itemId: p.itemId, type: res.sent ? "interview.texted" : res.dryRun ? "interview.text_dryrun" : "interview.text_failed", data: { job_id: p.jobId, to: res.to, body: res.body, error: res.error ?? null } });

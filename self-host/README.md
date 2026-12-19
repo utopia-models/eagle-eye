@@ -80,9 +80,21 @@ your workspace (the one `OWNER_EMAIL` signs in to). The token prints once:
 docker compose exec eagle node_modules/.bin/tsx src/keys-cli.ts mint my-agent --scopes leads:write
 ```
 
-Scopes are `<object>:read` or `<object>:write` (write includes read), where the object is the name in the path (`/rest/people` needs `people:...`): `leads`, `people`, `accounts`, `replies`, `deals`, `nextSteps`, or `*` for all.
-A `leads:write` key can import leads and read them back (`GET /rest/leads`, `GET /api/v2/leads`). Add `people:write,accounts:write,replies:write`
-for the agents that file people, accounts and replies ([`TENANT-API.md`](../eagle/server/TENANT-API.md)).
+Scopes are `<object>:read` or `<object>:write` (write includes read); the object is the name in the path, so `/rest/people` needs `people:...`.
+`*` grants everything. The ones an agent uses:
+
+| Scope | Lets the key |
+|---|---|
+| `leads:write` | import leads (`POST /api/v2/leads/import`) and read them (`GET /rest/leads`, `GET /api/v2/leads`) |
+| `people:write`, `accounts:write` | add the person and the account a reply belongs to (`POST /rest/people?upsert=true`, `POST /rest/accounts?upsert=true`) |
+| `replies:write` | file a reply from a person (`POST /rest/replies`); Connect Google files email replies by itself |
+| `touches:write` | record a message you sent (`POST /rest/touches`: `channel`, `status: "sent"`, `sentAt`, `details.subject`, `details.body`) |
+| `nextSteps:write` | set the next step an account shows (`POST /rest/nextSteps`: `accountId`, `what`, `dueAt`, `owner`) |
+| `accountInterviews:write` | put an interview and its prep on an account (`POST /rest/accountInterviews`: `accountId`, `company`, `role`, `startsAt`, `prep`) |
+| `deals:write` | track a deal on an account (`POST /rest/deals`) |
+
+A key for an agent that does all of that: `--scopes leads:write,people:write,accounts:write,replies:write,touches:write,nextSteps:write,accountInterviews:write`.
+Each account has a page at `/account/?a=<account id or name>`: its email and other threads (your replies and touches), the company, and the Prep of each interview.
 
 **Import leads**: `POST /api/v2/leads/import` takes a JSON array (or `{"leads": [...]}`, or a CSV with a header row), up to 1,000 rows per call:
 

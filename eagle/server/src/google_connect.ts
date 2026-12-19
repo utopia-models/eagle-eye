@@ -143,7 +143,7 @@ export async function matchMessage(tx: Tx, threadId: string, from: string) {
 
 /** One sync of one workspace's mailbox. Returns counts; errors are stored on the row (Settings shows them) and rethrown. */
 export async function syncWorkspace(ws: string) {
-  const out = { seen: 0, stored: 0, unmatched: 0 };
+  const out = { seen: 0, stored: 0, unmatched: 0, rematched: 0 };
   let row: any = null;
   try {
     const got = await withWorkspace(ws, refreshToken);
@@ -168,6 +168,18 @@ export async function syncWorkspace(ws: string) {
       const l = await gapi(tok, `${G}/messages?q=${encodeURIComponent(`in:inbox after:${after}`)}&maxResults=${FIRST_RUN_MAX}`);
       ids = (l.messages || []).map((m: any) => m.id);
       history = String((await gapi(tok, `${G}/profile`)).historyId);
+    }
+    // re-match (fleet#17292): the cursor only shows NEW mail, so mail that came in before its sender became a person here (a lead or account added later)
+    // would never be read again. People added or changed since the last sync get one search of the last LOOKBACK_DAYS of INBOX mail from them.
+    if (row.history_id && row.last_sync_at) {
+      const fresh = (await withWorkspace(ws, tx => tx.query(`select distinct lower(p.email) e from people p left join accounts a on a.person_id = p.id and a.deleted_at is null
+        where p.email is not null and p.deleted_at is null and greatest(p.created_at, p.updated_at, coalesce(a.created_at, '-infinity')) > $1 limit 60`, [row.last_sync_at]))).rows.map(r => r.e as string).filter(e => /^[^\s"()]+@[^\s"()]+$/.test(e));
+      for (let i = 0; i < fresh.length; i += 20) {
+        const q = `in:inbox newer_than:${LOOKBACK_DAYS}d from:(${fresh.slice(i, i + 20).join(" OR ")})`;
+        const l = await gapi(tok, `${G}/messages?q=${encodeURIComponent(q)}&maxResults=50`);
+        for (const m of l.messages || []) ids.push(m.id);
+        out.rematched += (l.messages || []).length;
+      }
     }
     const me = String(row.google_email).toLowerCase();
     for (const id of [...new Set(ids)]) {
