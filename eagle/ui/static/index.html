@@ -469,13 +469,16 @@ function settingsHTML() {
     + sec("Plan and billing", row("Free", "Self-host from the public repo") + row("Hosted", "$23 per month, no setup") + row("Full Service", "Book a call, from $500 per month"));
 }
 // Connect Google (migration 0097, server src/google_connect.ts): a separate consent after sign-in; replies from your leads land in Accounts, sends wait for your approval
+// the consent's ?google=<result> is read once and taken off the URL, so a later Disconnect or reload never shows a stale "connected"
+let GOOGLE_BACK = new URLSearchParams(location.search).get("google") || "";
+if (GOOGLE_BACK) { const u = new URL(location.href); u.searchParams.delete("google"); history.replaceState(history.state, "", u); }
 async function googleLoad() {
   const el = document.querySelector("[data-google]"); if (!el) return;
   const note = t => `<p style="margin:10px 0 0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">${t}</p>`;
   const row = (k, v) => `<div class="flex min-h-9 items-center justify-between gap-3 text-[13px]"><span class="text-dim">${k}</span><span class="text-ink">${v}</span></div>`;
   const btn = (attr, label) => `<button type="button" ${attr} class="pill" style="cursor:pointer;height:30px;padding:0 14px;margin:10px 8px 0 0">${label}</button>`;
   const g = await fetch("/api/settings/google", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).catch(() => null);
-  const back = new URLSearchParams(location.search).get("google");
+  const back = GOOGLE_BACK; GOOGLE_BACK = "";
   const msg = { connected: "Google is connected.", denied: "Google was not connected: the consent was cancelled.", scopes: "Google was connected without Gmail read: connect again and keep Gmail ticked.", expired: "That consent expired: connect again.", signin: "Sign in as the same person, then connect again.", failed: "Google did not finish the connection: connect again." }[back] || "";
   if (!g) { el.innerHTML = row("Gmail, Calendar, Contacts", "Not readable right now"); return; }
   if (!g.available) { el.innerHTML = row("Gmail, Calendar, Contacts", "Not set up") + note(`Add your own Google OAuth client (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) with the redirect URI ${esc(g.redirectUri)}; the README's Connect Google section takes about five minutes.`); return; }

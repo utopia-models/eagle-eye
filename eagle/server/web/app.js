@@ -108,10 +108,14 @@ function onboarding() {
   };
 }
 // Connect Google (server src/google_connect.ts, migration 0097): a separate consent after sign-in; replies from your leads land in Accounts and agent sends wait for your approval
+// the consent's ?google=<result> is read once and taken off the URL, so a later Disconnect or reload never shows a stale "connected"
+let GOOGLE_BACK = new URLSearchParams(location.search).get("google") || "";
+if (GOOGLE_BACK) { const u = new URL(location.href); u.searchParams.delete("google"); history.replaceState(null, "", u); }
 async function google() {
   const el = document.getElementById("gcard"); if (!el) return;
   const g = await api("/api/settings/google").catch(() => null);
-  const back = { connected: "Google is connected.", denied: "The consent was cancelled.", scopes: "Gmail read was not granted: connect again and keep it ticked.", expired: "That consent expired: connect again.", signin: "Sign in as the same person, then connect again.", failed: "Google did not finish: connect again." }[new URLSearchParams(location.search).get("google")] || "";
+  const shown = GOOGLE_BACK; GOOGLE_BACK = "";
+  const back = { connected: "Google is connected.", denied: "The consent was cancelled.", scopes: "Gmail read was not granted: connect again and keep it ticked.", expired: "That consent expired: connect again.", signin: "Sign in as the same person, then connect again.", failed: "Google did not finish: connect again." }[shown] || "";
   const h = '<h2 style="margin-top:0">Connect Google</h2>';
   if (!g) { el.innerHTML = h + '<p class="sub">Not readable right now.</p>'; return; }
   if (!g.available) { el.innerHTML = h + '<p class="sub">Google is not set up on this server.</p>'; return; }
@@ -124,7 +128,7 @@ async function google() {
   el.innerHTML = h + `<p>Connected: <b>${esc(g.email)}</b></p><p class="sub">Last sync ${g.lastSyncAt ? esc(new Date(g.lastSyncAt).toLocaleString()) : "not yet"}${g.lastError ? ` (${esc(g.lastError)})` : ""} · ${g.repliesSynced ?? 0} replies brought in</p>${back ? `<p class="msg ok">${esc(back)}</p>` : ""}
    ${drafts ? `<p class="sub">Waiting for your approval</p>${drafts}` : ""}<button class="btn" id="gsync">Sync now</button> <button class="btn" id="gdis">Disconnect</button>`;
   document.getElementById("gsync").onclick = async e => { e.target.disabled = true; await api("/api/settings/google/sync", { method: "POST", body: "{}" }).catch(() => {}); google(); };
-  document.getElementById("gdis").onclick = async () => { await api("/api/settings/google", { method: "DELETE" }).catch(() => {}); google(); };
+  document.getElementById("gdis").onclick = async e => { e.target.disabled = true; el.querySelector(".msg.ok")?.remove(); await api("/api/settings/google", { method: "DELETE" }).catch(() => {}); google(); };
   el.querySelectorAll("[data-gok]").forEach(b => b.onclick = async () => { b.disabled = true; await api(`/api/google/send/${encodeURIComponent(b.dataset.gok)}/approve`, { method: "POST", body: "{}" }).catch(() => {}); google(); });
   el.querySelectorAll("[data-gno]").forEach(b => b.onclick = async () => { await api(`/api/google/send/${encodeURIComponent(b.dataset.gno)}/discard`, { method: "POST", body: "{}" }).catch(() => {}); google(); });
 }
