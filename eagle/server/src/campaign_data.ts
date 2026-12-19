@@ -13,6 +13,7 @@
 // Prior art: Outreach sequence stats on the account (people, delivered, bounced, opened, replied per sequence; https://support.outreach.io/hc/en-us/articles/
 // 360032539033), HubSpot sequence performance (enrolled, replied, meetings, bounced; https://knowledge.hubspot.com/sequences/analyze-sequence-performance),
 // Apollo sequence analytics (https://knowledge.apollo.io/hc/en-us/articles/4409237165837). Pure builders + one read per page of rows.
+import { wsRunsBuildPipeline } from "./tenant.ts";
 import { readFileSync, statSync } from "node:fs";
 import { withWorkspace, type Tx } from "./db.ts";
 
@@ -234,7 +235,7 @@ export async function withCampaigns(ws: string, rows: any[]): Promise<void> {
         (select count(*) from company_campaign k, jsonb_array_elements(case when jsonb_typeof(k.contact->'team') = 'array' then k.contact->'team' else '[]'::jsonb end) m
            where coalesce(m->>'li_order', '') <> '' and m->>'li_at' >= $1)
       + (select count(*) from company_campaign k where k.li_at::text >= $1 and coalesce(k.li_order, '-') not in ('-', ''))) as n`, [since])).rows[0]?.n).then(n => (n == null ? null : Number(n))).catch(() => null);
-    const track = readTrack(), led = track?.ledger ?? {};
+    const track = readTrack(), led = track?.ledger ?? {}, pipe = await wsRunsBuildPipeline(ws);
     const kst = new Map(q.dom.map((r: any) => [r.id, r]));
     const dom = new Map(q.dom.map((r: any) => [r.id, r.domain ? String(r.domain).toLowerCase().replace(/^www\./, "") : null]));
     const by = <T extends Record<string, any>>(xs: T[], k: string) => { const m = new Map<string, T[]>(); for (const x of xs) { const v = x[k]; if (!m.has(v)) m.set(v, []); m.get(v)!.push(x); } return m; };
@@ -246,7 +247,8 @@ export async function withCampaigns(ws: string, rows: any[]): Promise<void> {
       r.campaign_plan = pl ? { planned: pl.planned, min: pl.min, short: pl.short, people: pl.people, configured: pl.configured, today: pl.today ?? null } : null;
       r.campaigns = campaignsOf({ people: r.people ?? [], ledger: d ? led[d] ?? null : null, touches: T.get(r.id) ?? [], replies: R.get(r.id) ?? [], salesblaster: r.salesblaster ?? null });
       const k = kst.get(r.id);
-      r.campaign_why = whyNoTouches({ status: k?.cstatus ?? null, people: r.people ?? [], liWeek, hasCampaign: !!k?.has_k });
+      // fleet#17273: a workspace without the build pipeline owes no company campaign row, so a lead with none says nothing (was: "Utopia email: waiting: No company campaign row")
+      r.campaign_why = pipe || k?.has_k ? whyNoTouches({ status: k?.cstatus ?? null, people: r.people ?? [], liWeek, hasCampaign: !!k?.has_k }) : null;
     }
   } catch (e) { if (process.env.CAMPAIGN_DEBUG) console.error("withCampaigns", e); /* no campaign read on this login: rows keep their journey */ }
 }

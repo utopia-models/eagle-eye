@@ -202,7 +202,7 @@ export function classOf(l: Lead, classes = DEFAULT_CLASSES): { key: string; why:
 const LEAD_COLS = `select id, target, signal, coalesce(details->>'location', details->>'loc', '') loc, left(coalesce(details->>'desc', details->>'description', ''), 5000) txt, coalesce(details->>'comp','') comp,
   coalesce(details->>'fit_reason', details->>'reason', '') fr, coalesce(details->>'reject_reason','') rr, coalesce(details->>'board', details->>'src', '') board, details->>'anywhere' anywhere, details->'rule_checks' rc, details->'model_suggestion' ms, found_at, signal_at, details->'application' app
   from leads where deleted_at is null`;
-const JOB_BOARD = ` and lead_source in ('cold_apps','founder') and (details->>'kind' = 'post' or details ? 'feed')`;
+const JOB_BOARD = ` and lead_source in ('cold_apps','founder') and (details->>'kind' = 'post' or details ? 'feed' or details ? 'import')`;   // fleet#17273: rows from POST /api/v2/leads/import are job posts on hand too
 const toLead = (r: any): Lead => ({ found_at: r.found_at, signal_at: r.signal_at, app: r.app, id: r.id, company: r.target ?? "", title: r.signal ?? "", location: r.loc, text: r.txt, comp: r.comp, fitReason: r.fr, rejectReason: r.rr, board: r.board, anywhere: r.anywhere == null ? null : r.anywhere === "true", ruleChecks: Array.isArray(r.rc) ? r.rc : null, modelSuggestion: r.ms ?? null });
 
 let CACHE: { ws: string; at: number; rows: Lead[] } | null = null;

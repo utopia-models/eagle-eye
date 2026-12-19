@@ -11,6 +11,7 @@ import { withPeople } from "./company_people.ts";
 import { withSalesBlaster } from "./salesblaster.ts";
 import { withJourney } from "./journey.ts";
 import { withCampaigns } from "./campaign_data.ts";
+import { wsRunsBuildPipeline } from "./tenant.ts";
 
 import { withWorkspace } from "./db.ts";
 import { resumeFor } from "./resume.ts";
@@ -257,7 +258,7 @@ export async function v2Hunts(ws: string, o: HuntsQuery) {
   if (o.bucket) {
     const oc = await outcomesFor(ws, ordered.map(r => r.id));
     const jobs = await jobFactsFor(ws, ordered.map(r => r.id));
-    const founderOnly = isStartup(o.kind) || o.kind === "job";
+    const founderOnly = isStartup(o.kind) || o.kind === "job" || !(await wsRunsBuildPipeline(ws));   // fleet#17273: without the build pipeline every lead is worked
     const b = new Map(ordered.map(r => { const i = info.get(r.id);
       return [r.id, bucketOf({ sent: r.state.key === "sent" || ["submitted", "sent", "replied"].includes(oc.get(r.id)?.key ?? ""), type: r.type, fitOk: r.fit_ok, planned: plannedRow(r, founderOnly),
         stop: i?.status === "stopped" ? i.reason ?? "" : null, stopReason: oc.get(r.id)?.stop_reason ?? null, outcome: oc.get(r.id) ?? null, job: jobs.get(r.id) ?? null })] as const; }));
@@ -332,7 +333,7 @@ export async function v2Hunt(ws: string, id: string) {
   const row = (await rowsFor(ws, [{ id, state: l.state, type: l.type, warm: l.warm }]))[0] ?? null;
   if (row) {   // UTO-13567 (the owner 12-11, row #8051 "Being built and sent by the fleet" while the sender had skipped it on fit 20): the lead page reads the list's own verdict
     const oc = row.outcome ?? null, jf = (await jobFactsFor(ws, [id]).catch(() => new Map<string, JobFacts>())).get(id) ?? null;
-    const b = bucketOf({ sent: row.state?.key === "sent" || ["submitted", "sent", "replied"].includes(oc?.key ?? ""), type: l.type, fitOk: l.fit_ok, planned: plannedRow(l),
+    const b = bucketOf({ sent: row.state?.key === "sent" || ["submitted", "sent", "replied"].includes(oc?.key ?? ""), type: l.type, fitOk: l.fit_ok, planned: plannedRow(l, !(await wsRunsBuildPipeline(ws))),
       stop: row.review?.status === "stopped" ? row.review.reason ?? "" : null, stopReason: oc?.stop_reason ?? null, outcome: oc, job: jf });
     row.not_sending_reason = b.bucket === "not_sending" ? b.reason ?? "Not planned to send" : null;
   }

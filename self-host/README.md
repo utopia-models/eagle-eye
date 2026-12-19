@@ -42,7 +42,8 @@ placeholder values: `init.sh` replaces every secret with a random one, and `.env
 |---|---|
 | `OWNER_EMAIL`, `OWNER_NAME`, `OWNER_PASSWORD` | the account that signs in |
 | `EAGLE_URL` | the address people open; behind your own domain set `EAGLE_URL=https://crm.example.com` |
-| `EAGLE_BIND`, `EAGLE_PORT` | where the port is published; `127.0.0.1` (default) keeps it on this machine. Put HTTPS in front before you use `0.0.0.0`. |
+| `EAGLE_BIND`, `EAGLE_PORT` | where the port is published; `127.0.0.1` (default) keeps it on this machine. Another port: `EAGLE_PORT=9000 ./init.sh you@example.com` writes the port and `EAGLE_URL` together. Put HTTPS in front before you use `0.0.0.0`. |
+| `EAGLE_FEEDS` | optional: `1` polls the public job boards every 10 minutes into Leads (below, Public job boards); `0` (default) adds only what your agents import |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional: your own Google OAuth client, for Connect Google (below) and Google sign-in |
 | `EAGLE_MAIL_CMD` | optional: a program that sends mail (reads `{"to","subject","text"}` JSON on stdin); turns on emailed sign-in links |
 | `EAGLE_SECRETS_KEY` | seals the model API key you save in Settings; keep it with your backups |
@@ -72,13 +73,45 @@ until a signed-in person approves it.
 
 ## Your agents
 
-Mint a write key for an agent and post leads to the REST API (see [`TENANT-API.md`](../eagle/server/TENANT-API.md)):
+An agent (a script, a cron job, Claude Code, n8n) writes leads with an API key. Mint one inside the container; with no `--workspace` it is
+your workspace (the one `OWNER_EMAIL` signs in to). The token prints once:
 
 ```bash
-docker compose exec eagle node_modules/.bin/tsx src/keys-cli.ts mint my-agent --workspace <your workspace> --scopes leads:write,people:write,accounts:write,replies:write
+docker compose exec eagle node_modules/.bin/tsx src/keys-cli.ts mint my-agent --scopes leads:write
 ```
 
-Your workspace name is on `http://localhost:8798/api/app/state` once you are signed in.
+Scopes are `<object>:read` or `<object>:write` (write includes read), where the object is the name in the path (`/rest/people` needs `people:...`): `leads`, `people`, `accounts`, `replies`, `deals`, `nextSteps`, or `*` for all.
+A `leads:write` key can import leads and read them back (`GET /rest/leads`, `GET /api/v2/leads`). Add `people:write,accounts:write,replies:write`
+for the agents that file people, accounts and replies ([`TENANT-API.md`](../eagle/server/TENANT-API.md)).
+
+**Import leads**: `POST /api/v2/leads/import` takes a JSON array (or `{"leads": [...]}`, or a CSV with a header row), up to 1,000 rows per call:
+
+```bash
+curl -sS -X POST http://localhost:8798/api/v2/leads/import \
+  -H "Authorization: Bearer $EAGLE_TOKEN" -H "content-type: application/json" \
+  -d '[{"source":"himalayas","external_id":"acme-senior-engineer","company":"Acme","title":"Senior Engineer",
+        "url":"https://himalayas.app/companies/acme/jobs/senior-engineer","posted_at":"2026-12-18T09:00:00Z",
+        "location":"Remote","description":"optional: the post text, read by your job rules"}]'
+# {"received":1,"created":1,"updated":0,"unchanged":0,"failed":0,"rows":[{"index":0,"status":"created","id":"..."}]}
+```
+
+`source`, `external_id` and `company` are required; `source` + `external_id` is the row's key, so posting the same rows again changes nothing.
+Optional: `title`, `url`, `posted_at`, `location`, `description`, `domain`, `fit` (0-100), `notes`, `contact_name`, `contact_email`, `contact_title`,
+and `stage`: `new` (default), `qualified`, `one_shot`, `sent`, `replied`, `passed`. Mark a lead you have contacted with `"stage":"sent"` (same
+`source` + `external_id`). Imported leads show at once under Leads (Working) and in the Settings and Data counts. The full API: `http://localhost:8798/api/v2/docs`.
+
+**Revoke a key**: the mint line prints `minted key <id>`; revoke it with
+
+```bash
+docker compose exec eagle node_modules/.bin/tsx src/keys-cli.ts revoke <id>
+```
+
+## Public job boards (optional)
+
+Set `EAGLE_FEEDS=1` in `.env` and run `docker compose up -d`. Every 10 minutes the server reads the public boards (Remotive, Himalayas,
+We Work Remotely, RemoteOK, Arbeitnow, Jobicy, Hacker News "Who is hiring", and public Greenhouse, Lever and Ashby boards), scores each post
+against the roles and locations in Settings, and adds the fitting ones to Leads (at most 40 a run). Set your roles first: with no roles
+nothing is added. Settings > Job boards and filters pauses it again without a restart. `docker compose logs eagle | grep public-feed` shows each run.
 
 ## Update, back up, remove
 

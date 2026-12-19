@@ -17,6 +17,7 @@ export type Tenant = { owner?: boolean; name?: string; title?: string; roles: st
   interview?: { textTo?: string; phoneDevice?: string; phoneBin?: string; prepDefault?: string };
   weekly?: { built?: string[]; next?: string[] };   // the weekly update's prose (tenants/<slug>.json); its numbers are counted
   tmux?: { cmd: string; where?: string };   // ask 5698: the command that enters this person's tmux session, the last line of their Eagle Eye page
+  buildPipeline?: boolean;   // fleet#17273: this workspace runs the hosted build pipeline (one-shot builds, company campaigns); default = owner: true. A self-host or customer workspace never does
   goalsStatus?: string; goalsHideWhenMissing?: boolean;   // path of the tenant goals loop's goals-status.json (goals.ts); hidden while missing when goalsHideWhenMissing
   outreach?: any };   // outreach: copy, cadence and limits (tenants/<slug>.json); read by crm.ts
 const tenants = new Map<string, Tenant>();
@@ -33,6 +34,15 @@ const slugs = new Map<string, string>();
 export async function slugOf(ws: string): Promise<string> {
   if (!slugs.has(ws)) slugs.set(ws, (await asApp(async tx => (await tx.query("select ee_workspace_slug($1) slug", [ws])).rows[0]))?.slug ?? "");
   return slugs.get(ws)!;
+}
+/** fleet#17273 (self-host Module 3: imported leads sat under Not working as "Out of scope" with "No company campaign row"): the build pipeline's scope rules and
+ *  campaign states belong to the workspace that runs that pipeline (tenants/<slug>.json buildPipeline, default the owner tenant). Every other workspace (a self-host,
+ *  a hosted customer) works every lead it has: no one-shot claim is needed to be Working, and no campaign row is owed. */
+export const runsBuildPipeline = (slug: string): boolean => { const t = tenantConfig(slug); return t.buildPipeline ?? t.owner === true; };
+const pipes = new Map<string, boolean>();
+export async function wsRunsBuildPipeline(ws: string): Promise<boolean> {
+  if (!pipes.has(ws)) { try { pipes.set(ws, runsBuildPipeline(await slugOf(ws))); } catch { return true; } }   // unreadable: keep the pipeline's rules, as before
+  return pipes.get(ws)!;
 }
 export const STEPS = ["found", "applied", "emailed", "replied", "screen", "technical", "offer", "rejected"] as const;
 const ts = z.string().refine(s => !Number.isNaN(Date.parse(s)), "must be an ISO timestamp");

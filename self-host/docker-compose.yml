@@ -51,6 +51,7 @@ services:
       EAGLE_NO_VAULT: "1"
       EAGLE_UI_DIR: ../ui/static
       TWENTY_DEALS: "0"
+      EAGLE_FEEDS: ${EAGLE_FEEDS:-0}             # 1 = poll the public job boards every 10 min into Leads (README, Public job boards)
       EAGLE_SAMPLE_DATA: ${EAGLE_SAMPLE_DATA:-1}   # 0 in .env starts with no made-up leads; the server reads it from its own environment, so it must be passed through here
 
 volumes:

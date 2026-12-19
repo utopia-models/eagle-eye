@@ -26,3 +26,9 @@ test("#8051: a lead the sender skipped shows its real reason, never 'Being built
   assert.equal(w.next.text, "Being built; it is sent when ready");
   assert.ok(!/fleet/i.test(JSON.stringify(w)));
 });
+
+test("12-19: the SalesBlaster dashboard status row is never a lead (it emptied page 1 of the Leads list)", () => {
+  assert.equal(isJunkLead({ signal: "SalesBlaster: 0 campaigns, 0 running", target: "owner@example.com", external_id: "salesblaster_dashboard", details: { kind: "dashboard" } }), true);
+  assert.equal(isJunkLead({ signal: "SalesBlaster: 3 campaigns, 1 running", details: { kind: "dashboard" } }), true);
+  assert.equal(isJunkLead({ title: "Senior AI Engineer", external_id: "ashby:123", details: { kind: "job" } }), false);
+});

@@ -12,7 +12,8 @@ import { RESOURCES, emit, list, getOne, groupBy, write, patch, softDelete, type 
 import { upsertLead, leadDetail, assertOneShotSystem } from "./hunts.ts";
 import { legacyRest } from "./legacy_names.ts";
 import { applyFact } from "./events.ts";
-import { buildFeed, buildFeedPage, feedBody, parseHas } from "./feed.ts";
+import { buildFeed, buildFeedPage, feedBody, parseHas, dropLight } from "./feed.ts";
+import { clearLeadCache } from "./job_rules.ts";
 import { v2Hunts, v2Hunt } from "./v2.ts";
 import { leadSources } from "./lead_sources_api.ts";
 import { isPaused } from "./sources.ts";
@@ -507,6 +508,7 @@ export function buildApp() {
     if (text.length > 5_000_000) throw new HttpError(413, "body too large");
     const rows = parseImportBody(c.req.header("content-type") || "", text);
     const out = await withWorkspace(k.workspaceId, tx => importLeads(tx, k.workspaceId, actorOf(k), rows));
+    if (out.created || out.updated) { dropLight(); clearLeadCache(); }   // fleet#17273: the Leads list and the Data counts show the import at once, not after their cache window
     return c.json(out, out.created || out.updated || out.unchanged || !out.failed ? 200 : 422);
   });
 
