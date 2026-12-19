@@ -8,7 +8,6 @@ import { withWorkspace, asApp, HttpError } from "./db.ts";
 import { readWorkspace, passOn } from "./app.ts";
 import { productExtraRoutes } from "./product_extra.ts";
 import { jobRulesRoutes } from "./job_rules.ts";
-import { leadTypeRoutes } from "./lead_type_rules.ts";
 import { uiContractRoutes } from "./ui_contract.ts";
 import { applicationFactsRoutes } from "./application_facts.ts";
 import { connectRoutes } from "./connect.ts";
@@ -34,7 +33,6 @@ export const put = (ws: string, key: string, value: unknown) => withWorkspace(ws
 export function productRoutes(app: Hono<any>) {
   productExtraRoutes(app);
   jobRulesRoutes(app);
-  leadTypeRoutes(app);
   uiContractRoutes(app);
   applicationFactsRoutes(app);
   connectRoutes(app);

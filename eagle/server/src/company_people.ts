@@ -3,6 +3,7 @@
 // Source: company_campaign.contact.team, written by oneshot/founder/job_leads.py (team_send / team_li / team_li_sync); (the stored `primary` flag only says whose timeline sits in the row's columns sent_at, e2_at, e3_at, li_*, so it is read from there; it is never shown or ranked). Prior art: the Outreach / Apollo account view, one
 // row per prospect with their own sequence steps. Read only; one query per page of rows.
 import { withWorkspace } from "./db.ts";
+import { ccJoin } from "./cc_join.ts";
 
 export type PersonStep = { kind: "email_1" | "email_2" | "email_3" | "linkedin_connect" | "paused"; at: string | null; state: string | null };
 export type CompanyPerson = { name: string; role: string | null; slot: string | null; email: string | null; linkedin: string | null;
@@ -55,7 +56,7 @@ export async function withPeople(ws: string, rows: any[]): Promise<void> {
   if (!rows.length) return;
   try {
     const rs = await withWorkspace(ws, async tx => (await tx.query(`select l.id, k.contact, k.sent_at, k.e2_at, k.e3_at, k.li_order, k.li_state, k.li_at
-        from leads l join company_campaign k on k.company_id = l.company_id where l.id = any($1::uuid[])`, [rows.map(r => r.id)])).rows);
+        from leads l ${ccJoin()} where l.id = any($1::uuid[]) and k.company_id is not null`, [rows.map(r => r.id)])).rows);
     const m = new Map(rs.map((r: any) => [r.id, peopleOf(r)]));
     for (const r of rows) r.people = m.get(r.id) ?? [];
   } catch { /* no company_campaign read on this login: rows go without people */ }

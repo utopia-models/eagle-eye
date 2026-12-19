@@ -531,7 +531,7 @@
 
 
     // ONE activity feed replaces the Timeline and VSL build panels (the header track above is the one timeline); the VSL and the cover letter that went out stay
-    if (r.tl || r.st) { CURR = r; C.push(nextCard(r), window.EECampaigns ? EECampaigns.page(r, card) : "", window.EEJourney ? EEJourney.page(r, card) : "", peopleCard(r), salesblasterCard(r), activity(r), buildPanel(r), versionsCard(r), variantsGrid(r), resumeSentCard(r)); const vc = vslCards(r); C.push(vc[0], dataCard(r), ...resumeCard(r), ...vc.slice(1), ...letterCard(r), ...restoredCards(r)); C.push(applicationCard(r), campaignPlanCard(r), companyCard(r)); setTimeout(reviewPaint, 0); setTimeout(() => { const d = document.querySelector('details[data-card="data"]'); if (d && d.open) loadGen(d); }, 0); }
+    if (r.tl || r.st) { CURR = r; C.push(window.EECampaigns && EECampaigns.lanesCard ? EECampaigns.lanesCard(r, card) : "", nextCard(r), window.EECampaigns ? EECampaigns.page(r, card) : "", window.EEJourney ? EEJourney.page(r, card) : "", peopleCard(r), salesblasterCard(r), activity(r), buildPanel(r), versionsCard(r), variantsGrid(r), resumeSentCard(r)); const vc = vslCards(r); C.push(vc[0], dataCard(r), ...resumeCard(r), ...vc.slice(1), ...letterCard(r), ...restoredCards(r)); C.push(applicationCard(r), campaignPlanCard(r), companyCard(r)); setTimeout(reviewPaint, 0); setTimeout(() => { const d = document.querySelector('details[data-card="data"]'); if (d && d.open) loadGen(d); }, 0); }
 
     // Signal
     {
@@ -597,7 +597,6 @@
         ${prop("Closed", r.closed ? "yes" : "")}
         ${r.account ? prop("Detected by", r.raw?.poller ? esc(r.raw.poller) : "") : ""}
         ${prop("Replies", r.replyCount != null ? esc(r.replyCount) : "")}
-        ${!r.account && typeof EE_UV !== "undefined" ? EE_UV.prop(r.id) : ""}
         ${prop("Client", r.client ? esc(r.client) : "")}
         ${prop("Budget", num1("budget") ? esc(num1("budget")) : "")}
         ${prop("Client spent", num1("client spent") ? esc(num1("client spent")) : "")}
@@ -623,7 +622,6 @@
       for (let i = C.length - 1; i >= 0; i--) if (GONE.test(C[i].trim())) C.splice(i, 1);
     }
 
-    if (!r.account && typeof EE_UV !== "undefined") { const uc = EE_UV.card(r.id, icon("video")); if (uc) C.unshift(uc); }   // Feature #16384: the lead's video in Universe; no video, no card
     const TAB0 = hashTab(r.id);
     return `<div class="ed">${top}<div class="ed-grid"><main class="ed-main"><div class="ed-col">${head}${tabBar(r, TAB0)}${(h => h.replace(/data-tabc="([a-z]+)"/g, (m, t) => t === TAB0 ? m : 'hidden ' + m))(tagTabs(C))}</div></main>${rail}</div></div>`;
   }

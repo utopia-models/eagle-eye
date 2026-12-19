@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { withWorkspace } from "./db.ts";
+import { ccJoin } from "./cc_join.ts";
 
 export type SbSend = { name: string; step: "email_1" | "email_2" | "email_3"; at: string | null; domain: string | null; salesblaster: boolean };
 export type SbReply = { sender: string; subject: string; text: string; at: string | null };
@@ -77,7 +78,7 @@ export async function withSalesBlaster(ws: string, rows: any[]): Promise<void> {
     const q = await withWorkspace(ws, async tx => {
       const own = (await tx.query(`select id, details from leads where id = any($1::uuid[]) and details->>'source' = 'salesblaster'`, [ids])).rows;
       const co = (await tx.query(`select l.id, k.company, k.contact, k.sent_at, k.sent_ref, k.e2_at, k.e2_ref, k.e3_at, k.e3_ref
-          from leads l join company_campaign k on k.company_id = l.company_id where l.id = any($1::uuid[])`, [ids])).rows;
+          from leads l ${ccJoin()} where l.id = any($1::uuid[]) and k.company_id is not null`, [ids])).rows;
       const names = [...new Set(co.map((r: any) => String(r.company ?? "").toLowerCase()).filter(Boolean))];
       const dash = names.length || own.length ? (await tx.query(`select details from leads where external_id = 'salesblaster_dashboard' and deleted_at is null limit 1`)).rows[0]?.details ?? null : null;
       const rep = (Array.isArray(dash?.replyList) ? dash.replyList : []).filter((x: any) => names.includes(String(x?.company ?? "").toLowerCase()));

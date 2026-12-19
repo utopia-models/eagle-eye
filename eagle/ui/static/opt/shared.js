@@ -8,30 +8,7 @@ const EE_TENANT = (() => { try { const q = new URLSearchParams(location.search).
 // S2c: the owner-only routes (the owner's own files and logs) answer the owner workspace only (owner_scope.py); another workspace (the demo, a tenant) never calls them, so it logs no 403.
 const EE_OWNER = !EE_TENANT || ["owner", "utopia"].includes(EE_TENANT);
 // Paths ui/server.py itself answers (the Python side of :8450): same-origin, never the TS API on :8451, which 404s them (12-03).
-const EE_UI_OWNED = /^\/api\/(money|jobhunt|job-search|systems|kit|calls|active|slo|record\/queue|live_submission|lead-facts|data\/page|universe-link)(\/|\?|$)/;
-// Eagle Eye <-> Universe link (Feature #16384; mapping and coverage: docs/products/eagle-eye/UNIVERSE-LINK.md). Owner workspace only. One list call (/api/universe-link/leads)
-// gives the lead ids that have a finished video in Universe (the list chip); one call per OPENED lead (/api/universe-link/video-for-lead) gives its Universe page. A 404, an error or a
-// Universe that is down draws nothing. Universe -> Eagle Eye: "#last" restores the last lead page or list the owner had open (Back does the same through the hash).
-const EE_UV = (() => {
-  const ORIGIN = "https://universe.utopiamodels.ai", ids = new Set(), vids = new Map();
-  let loaded = null;
-  try { if (location.hash === "#last") history.replaceState(null, "", localStorage.getItem("ee-last-hash") || "#leads"); } catch (e) {}
-  const keep = () => { try { if (/^#(leads|accounts|hunts)(\/[\w-]+){0,2}$/.test(location.hash)) localStorage.setItem("ee-last-hash", location.hash); } catch (e) {} };
-  addEventListener("hashchange", keep); keep();
-  const href = (url, id) => { const u = new URL(url || ORIGIN, ORIGIN); u.searchParams.set("from", "eagle-eye"); if (id) u.searchParams.set("lead", id); return u.toString(); };
-  const dur = s => { const n = Math.round(Number(s)); return n > 0 ? Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0") : ""; };
-  const chip = r => ids.has(String(r.id)) ? `<a class="uvchip" data-uv-chip href="${href(null, r.id)}" title="This lead has a video in Universe" aria-label="Video in Universe"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></a>` : "";
-  const decorate = () => { if (!ids.size) return; document.querySelectorAll("#list [data-row]").forEach(el => { if (ids.has(el.dataset.row) && !el.querySelector("[data-uv-chip]")) { const h = chip({id: el.dataset.row}), t = el.querySelector(".l1r") || el.querySelector(".l1"); if (t) t.insertAdjacentHTML("beforeend", h); } }); };
-  const load = () => loaded || (loaded = !EE_OWNER ? Promise.resolve() : fetch("/api/universe-link/leads", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).then(d => { (d?.leads || []).forEach(x => ids.add(x)); decorate(); }).catch(() => {}));
-  const video = id => !EE_OWNER || !id ? Promise.resolve(null) : vids.has(id) ? Promise.resolve(vids.get(id)) : fetch("/api/universe-link/video-for-lead?lead=" + encodeURIComponent(id), {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null).then(v => { v = v && v.url ? v : null; vids.set(id, v); return v; });
-  // the lead page's Video card: filled from the cache at once, else hidden until Universe answers; no video = no card
-  const cardBody = (v, id) => `${v.thumb ? `<a class="uvthumb" href="${href(v.url, id)}"><img src="${EE.esc(v.thumb)}" alt="" loading="lazy"></a>` : ""}<div class="uvmeta"><b>${EE.esc(v.title || "Video")}</b>${dur(v.duration) ? `<span class="ed-dim">${EE.esc(dur(v.duration))}</span>` : ""}</div><a class="uvopen" data-uv-open href="${href(v.url, id)}">Open in Universe</a>`;
-  const fill = id => video(id).then(v => { const pr = document.querySelector(`[data-uv-prop="${id}"] .v`); if (pr) pr.innerHTML = v ? `<a class="ed-link" href="${href(v.url, id)}">In Universe</a>` : `<span class="ed-dim">No video yet</span>`; const el = document.querySelector(`[data-uv-card="${id}"]`); if (!el) return; if (!v) { el.remove(); return; } el.querySelector(".ed-body").innerHTML = cardBody(v, id); el.hidden = false; });
-  const card = (id, icon) => { if (!EE_OWNER || !id) return ""; const v = vids.get(id); setTimeout(() => fill(id), 0); if (v === null) return "";
-    return `<section data-in class="ed-card uvcard" data-card="universe" data-uv-card="${EE.esc(id)}"${v ? "" : " hidden"}><header><span class="ed-ch">${icon}Video</span></header><div class="ed-body">${v ? cardBody(v, id) : ""}</div></section>`; };
-  const prop = id => EE_OWNER && id ? `<div class="ed-prop" data-uv-prop="${EE.esc(id)}"><span class="k">Video</span><span class="v"></span></div>` : "";
-  return {ORIGIN, load, video, chip, card, prop, decorate, href, ids, vids, fill};
-})();
+const EE_UI_OWNED = /^\/api\/(money|jobhunt|job-search|systems|kit|calls|active|slo|record\/queue|live_submission|lead-facts|data\/page)(\/|\?|$)/;
 const EE_URL = (u, extra = "") => (EE_UI_OWNED.test(u) ? "" : EE_API) + u + (EE_TENANT || extra ? (u.includes("?") ? "&" : "?") + [EE_TENANT && "workspace=" + encodeURIComponent(EE_TENANT), extra].filter(Boolean).join("&") : "");
 const EE = (() => {
   const $ = (s, r = document) => r.querySelector(s);

@@ -16,6 +16,7 @@
 import { wsRunsBuildPipeline } from "./tenant.ts";
 import { readFileSync, statSync } from "node:fs";
 import { withWorkspace, type Tx } from "./db.ts";
+import { ccJoin, nameKey } from "./cc_join.ts";
 
 export type CType = "utopia_email" | "salesblaster_email" | "linkedin";
 export type CTouchState = "sent" | "bounced" | "queued" | "at_desk" | "refused" | "failed";
@@ -203,6 +204,67 @@ export function whyNoTouches(x: { status?: string | null; people?: any[]; liWeek
   return { status: st, email: email.length ? email : ["Nothing is queued yet"], linkedin: linkedin.length ? linkedin : ["Nothing is queued yet"], next_email, next_linkedin };
 }
 
+// ---- the lanes (the owner 12-17/12-19: "every applied job gets 4 campaigns ... plus a build"): one line per lane on the row and the lead page, read only.
+// Utopia email, SalesBlaster email and LinkedIn from the campaign cards above; Network map from the referral network map (outbound/referrals/network_referral.py:
+// asked.json = an ask queued at the desk, sent.csv = the desk reported it done, matches.csv = a 1st-degree connection works there); Build from the company
+// campaign's /for page (company_campaign.for_url / page_at, written by the page builder; only read here). Prior art: Outreach sequence state per prospect
+// (active / paused / finished with the reason; https://support.outreach.io/hc/en-us/articles/360032539033) | copy
+export type LaneKey = "utopia_email" | "salesblaster_email" | "linkedin" | "network_map" | "build";
+export type LaneState = "sent" | "queued" | "waiting" | "blocked" | "none" | "live";
+export type Lane = { key: LaneKey; label: string; state: LaneState; text: string; url?: string | null; at?: string | null };
+export type NetState = { state: "sent" | "queued" | "match"; person: string | null; at: string | null };
+export const LANE_LABELS: Record<LaneKey, string> = { utopia_email: "Utopia email", salesblaster_email: "SalesBlaster email", linkedin: "LinkedIn", network_map: "Network map", build: "Build" };
+const dayOf = (t: string | null | undefined) => (t ? String(t).slice(0, 10) : "");
+
+export function lanesOf(x: { campaigns?: CStat[] | null; why?: Why | null; salesblaster?: any; hasCampaign: boolean; status?: string | null;
+  build?: { for_url: string | null; page_at: string | null; demo_url?: string | null } | null; network?: NetState | null }): Lane[] {
+  const by = new Map((x.campaigns ?? []).map(c => [c.type, c]));
+  const w = x.why ?? null, held = x.status === "held" || x.status === "excluded";
+  const reason = (rs: string[] | undefined, next: string | undefined) => [rs?.[0], next].filter(Boolean).join(" · ") || "Nothing queued yet";
+  const fromCard = (key: CType, rs: string[] | undefined, next: string | undefined): Lane => {
+    const c = by.get(key), label = LANE_LABELS[key];
+    if (c && c.touches > 0) return { key, label, state: "sent", text: `${c.touches} sent to ${c.people} ${c.people === 1 ? "person" : "people"}${c.replied ? `, ${c.replied} replied` : ""}`, at: c.last_at };
+    if (c && (c.next_at || c.pending)) return { key, label, state: "queued", text: c.next_at ? `First touch queued for ${dayOf(c.next_at)}` : `${c.pending} at the desk`, at: c.next_at };
+    if (held) return { key, label, state: "blocked", text: reason(rs, next) };
+    return { key, label, state: "waiting", text: reason(rs, next) };
+  };
+  const out: Lane[] = [fromCard("utopia_email", w?.email, w?.next_email)];
+  const sb = fromCard("salesblaster_email", w?.email, w?.next_email);
+  if (sb.state === "waiting" && x.salesblaster?.enrolled) out.push({ ...sb, state: "queued", text: String(x.salesblaster.enrolled.line ?? `Enrolled, step ${x.salesblaster.enrolled.step} of ${x.salesblaster.enrolled.of}`) });
+  else out.push(sb);
+  out.push(fromCard("linkedin", w?.linkedin, w?.next_linkedin));
+  const n = x.network;
+  out.push(n?.state === "sent" ? { key: "network_map", label: LANE_LABELS.network_map, state: "sent", text: `Referral ask sent to ${n.person ?? "a 1st-degree connection"}`, at: n.at }
+    : n?.state === "queued" ? { key: "network_map", label: LANE_LABELS.network_map, state: "queued", text: `Referral ask to ${n.person ?? "a 1st-degree connection"} at the desk`, at: n.at }
+    : n?.state === "match" ? { key: "network_map", label: LANE_LABELS.network_map, state: "waiting", text: `${n.person ?? "A 1st-degree connection"} works here; asked only on the day of an application` }
+    : { key: "network_map", label: LANE_LABELS.network_map, state: "none", text: "No 1st-degree connection works here" });
+  const b = x.build;
+  out.push(b?.for_url ? { key: "build", label: LANE_LABELS.build, state: "live", text: `/for page live${b.page_at ? " since " + dayOf(b.page_at) : ""}`, url: b.for_url, at: b.page_at }
+    : !x.hasCampaign ? { key: "build", label: LANE_LABELS.build, state: "waiting", text: "No company campaign row yet; the next leads pass makes it" }
+    : { key: "build", label: LANE_LABELS.build, state: held ? "blocked" : "waiting", text: held ? `Campaign status: ${x.status}` : "The /for page is not built yet" });
+  return out;
+}
+
+// ---- the referral network map's state files (network_referral.py, run as user eagle: the same user as this server), read once per change
+const NET_DIR = () => process.env.REFERRAL_DIR || "/var/tmp/claude-1005/referrals";
+let netCache: { key: string; data: Map<string, NetState> } | null = null;
+export function networkFrom(asked: Record<string, any> | null, sent: string | null, matches: string | null): Map<string, NetState> {
+  const m = new Map<string, NetState>();
+  const csv = (t: string | null) => { const ls = (t ?? "").split(/\r?\n/).filter(Boolean); const h = (ls.shift() ?? "").split(","); return ls.map(l => Object.fromEntries(l.split(",").map((v, i) => [h[i], v.replace(/^"|"$/g, "")]))); };
+  for (const r of csv(matches)) { const k = nameKey(r.company); if (k && !m.has(k)) m.set(k, { state: "match", person: r.connection || null, at: null }); }
+  for (const a of Object.values(asked ?? {})) { const k = nameKey(a?.company); if (k) m.set(k, { state: "queued", person: a.person ?? null, at: a.queued_at ?? null }); }
+  for (const r of csv(sent)) { const k = nameKey(r.company); if (k) m.set(k, { state: "sent", person: r.person || null, at: r.time || null }); }
+  return m;
+}
+export function readNetwork(dir = NET_DIR()): Map<string, NetState> {
+  const f = (n: string) => { try { const st = statSync(`${dir}/${n}`); return { t: readFileSync(`${dir}/${n}`, "utf8"), m: st.mtimeMs }; } catch { return { t: null, m: 0 }; } };
+  const a = f("asked.json"), s = f("sent.csv"), x = f("matches.csv"), key = `${dir}:${a.m}:${s.m}:${x.m}`;
+  if (netCache?.key === key) return netCache.data;
+  let asked: Record<string, any> | null = null; try { asked = a.t ? JSON.parse(a.t) : null; } catch { asked = null; }
+  netCache = { key, data: networkFrom(asked, s.t, x.t) };
+  return netCache.data;
+}
+
 // ---- the scoreboard snapshot (campaign_track.py --write), read once per change of the file
 const TRACK = () => process.env.CAMPAIGN_TRACK || `${process.env.ONESHOT_AUTO_DIR || "/var/lib/eagle-eye/state"}/campaigns/track.json`;
 let cache: { path: string; mtime: number; data: any } | null = null;
@@ -221,8 +283,9 @@ export async function withCampaigns(ws: string, rows: any[]): Promise<void> {
   try {
     const ids = rows.map(r => r.id);
     const q = await withWorkspace(ws, async tx => ({
-      dom: (await tx.query(`select l.id, coalesce(k.domain, c.domain) as domain, k.status as cstatus, (k.company_id is not null) as has_k from leads l left join companies c on c.id = l.company_id
-          left join company_campaign k on k.company_id = l.company_id where l.id = any($1::uuid[])`, [ids])).rows,
+      dom: (await tx.query(`select l.id, coalesce(k.domain, c.domain) as domain, k.status as cstatus, (k.company_id is not null) as has_k, k.for_url, k.page_at, k.demo_url,
+          coalesce(k.company, c.name, l.target) as company from leads l left join companies c on c.id = l.company_id
+          ${ccJoin()} where l.id = any($1::uuid[])`, [ids])).rows,
       touches: (await tx.query(`select item_id, channel, step, status, sent_at, due_at, created_at, details->>'person' as person, details->>'to' as "to",
           coalesce(details->>'profile', details->>'linkedin') as profile, coalesce(details->>'error', details->>'result', details->>'cancelled') as why
           from touches where item_id = any($1::uuid[]) and channel in ('email', 'linkedin')`, [ids])).rows,
@@ -235,7 +298,7 @@ export async function withCampaigns(ws: string, rows: any[]): Promise<void> {
         (select count(*) from company_campaign k, jsonb_array_elements(case when jsonb_typeof(k.contact->'team') = 'array' then k.contact->'team' else '[]'::jsonb end) m
            where coalesce(m->>'li_order', '') <> '' and m->>'li_at' >= $1)
       + (select count(*) from company_campaign k where k.li_at::text >= $1 and coalesce(k.li_order, '-') not in ('-', ''))) as n`, [since])).rows[0]?.n).then(n => (n == null ? null : Number(n))).catch(() => null);
-    const track = readTrack(), led = track?.ledger ?? {}, pipe = await wsRunsBuildPipeline(ws);
+    const track = readTrack(), led = track?.ledger ?? {}, pipe = await wsRunsBuildPipeline(ws), net = readNetwork();
     const kst = new Map(q.dom.map((r: any) => [r.id, r]));
     const dom = new Map(q.dom.map((r: any) => [r.id, r.domain ? String(r.domain).toLowerCase().replace(/^www\./, "") : null]));
     const by = <T extends Record<string, any>>(xs: T[], k: string) => { const m = new Map<string, T[]>(); for (const x of xs) { const v = x[k]; if (!m.has(v)) m.set(v, []); m.get(v)!.push(x); } return m; };
@@ -249,6 +312,8 @@ export async function withCampaigns(ws: string, rows: any[]): Promise<void> {
       const k = kst.get(r.id);
       // fleet#17273: a workspace without the build pipeline owes no company campaign row, so a lead with none says nothing (was: "Utopia email: waiting: No company campaign row")
       r.campaign_why = pipe || k?.has_k ? whyNoTouches({ status: k?.cstatus ?? null, people: r.people ?? [], liWeek, hasCampaign: !!k?.has_k }) : null;
+      r.lanes = pipe || k?.has_k ? lanesOf({ campaigns: r.campaigns, why: r.campaign_why, salesblaster: r.salesblaster ?? null, hasCampaign: !!k?.has_k, status: k?.cstatus ?? null,
+        build: k ? { for_url: k.for_url ?? null, page_at: k.page_at ?? null, demo_url: k.demo_url ?? null } : null, network: net.get(nameKey(k?.company ?? r.client)) ?? null }) : null;
     }
   } catch (e) { if (process.env.CAMPAIGN_DEBUG) console.error("withCampaigns", e); /* no campaign read on this login: rows keep their journey */ }
 }

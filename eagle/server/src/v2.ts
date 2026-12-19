@@ -4,7 +4,6 @@
 import { buildFeed, selectHunts, byPosted, lightOf, plannedRow, type HuntFilter, type HuntState } from "./feed.ts";
 import { bucketOf, jobRef, jobId4, jobNotSending, type Bucket, type JobFacts } from "./hunt_bucket.ts";
 import { leadType, typeLabel } from "./lead_label.ts";
-import { withTypeRules } from "./lead_type_rules.ts";
 import { withTimeline, ledgerSentAt } from "./timeline_data.ts";
 import { withTypes } from "./lead_sources_api.ts";
 import { withPeople } from "./company_people.ts";
@@ -324,7 +323,6 @@ async function withJobRefs(ws: string, rows: any[], reasons: Map<string, string 
     r.job_ref = jobRef({ kind: r.kind, job_id: r.job_id, url: r.url, external_id: e?.external_id });
     if (reasons) { const w = reasons.get(r.id); r.not_sending_reason = (w && !/^(Declined: failed the fit check|Out of scope: no (?:one-shot|Build) answers this post)$/.test(w) ? w : e?.reject?.replace(/^Dropped at intake:?\s*/i, "") || w) ?? "Not planned to send"; }
   }
-  await withTypeRules(ws, rows);   // ask 12126: a saved lead-type rule changes the label and lead_type of every matching row
 }
 
 /** GET /api/v2/leads/:id: one hunt row (any age). */

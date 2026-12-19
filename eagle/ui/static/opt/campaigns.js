@@ -50,6 +50,21 @@ const EECampaigns = (() => {
 .cg-err{font:500 12px/1.4 Geist,Inter,sans-serif;color:var(--ds-red-900)}
 /* a campaign chip replaces that channel's one-line journey lane on the row (the journey events stay) */
 .hrow:has([data-cg=utopia_email]) .jr-lane[data-lane=utopia_email],.hrow:has([data-cg=salesblaster_email]) .jr-lane[data-lane=salesblaster_email],.hrow:has([data-cg=linkedin]) .jr-lane[data-lane=linkedin]{display:none}
+/* the lanes (12-19): Utopia email, SalesBlaster email, LinkedIn, Network map, Build; one chip each with its state, on every row and the lead page */
+.ln-row{display:flex;flex-wrap:wrap;gap:6px}
+.ln{display:inline-flex;align-items:center;gap:6px;max-width:min(420px,100%);height:24px;padding:0 8px;border:1px solid var(--ds-gray-alpha-400);border-radius:6px;background:var(--ds-gray-alpha-100);font:500 12px/1 Geist,Inter,sans-serif;color:var(--ds-gray-900);white-space:nowrap;overflow:hidden;text-decoration:none}
+button.ln{cursor:pointer}button.ln:hover,a.ln:hover{border-color:var(--ds-gray-alpha-500)}button.ln[aria-expanded=true]{border-color:var(--ds-gray-1000)}
+.ln>b{font-weight:600;color:var(--ds-gray-1000)}.ln>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.ln-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--ds-gray-600)}
+.ln.s-sent .ln-dot,.ln.s-live .ln-dot,.lnp .s-sent .ln-dot,.lnp .s-live .ln-dot{background:var(--ds-green-900)}.ln.s-queued .ln-dot,.lnp .s-queued .ln-dot{background:var(--ds-blue-900)}
+.ln.s-blocked .ln-dot,.lnp .s-blocked .ln-dot{background:var(--ds-red-900)}.ln.s-none .ln-dot,.lnp .s-none .ln-dot{background:transparent;border:1px solid var(--ds-gray-600)}
+.ln.s-none{background:transparent;border-style:dashed}
+.lnp{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.lnp li{display:grid;grid-template-columns:minmax(0,170px) 90px minmax(0,1fr);gap:4px 12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--ds-gray-alpha-200);font:500 13px/1.4 Geist,Inter,sans-serif;color:var(--ds-gray-900)}
+.lnp li:first-child{border-top:0}.lnp b{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--ds-gray-1000)}.lnp em{font-style:normal;font-weight:600;color:var(--ds-gray-1000)}
+.lnp a{color:var(--ds-gray-1000);text-decoration:underline;text-underline-offset:2px}
+.hrow:has([data-lanes]) .jr-lane[data-lane=utopia_email],.hrow:has([data-lanes]) .jr-lane[data-lane=salesblaster_email],.hrow:has([data-lanes]) .jr-lane[data-lane=linkedin]{display:none}
+@media (max-width:760px){.lnp li{grid-template-columns:1fr auto}.lnp li>span:last-child{grid-column:1/-1}}
 @media (max-width:900px){.cg-grid{grid-template-columns:1fr}.cg-ov{padding:12px 16px 6px}.cg-people li{grid-template-columns:1fr}}`;
   if (!document.getElementById("ee-campaigns-css")) { const s = document.createElement("style"); s.id = "ee-campaigns-css"; s.textContent = css; document.head.appendChild(s); }
   const esc = s => EE.esc(s);
@@ -82,7 +97,27 @@ const EECampaigns = (() => {
       <div class="cg-steps">${p.touches.map(t => `<span class="cg-st ${esc(t.state)}${t.state === "queued" && late(t.at) ? " late" : ""}" title="${esc(t.label + stLabel(t) + (t.note ? " · " + t.note : "") + (t.at ? " · " + EE.exact(t.at) : ""))}">${esc(t.label)}${esc(stLabel(t))}${t.at ? ` <time datetime="${esc(t.at)}">${esc(day(t.at))}</time>` : ""}</span>`).join("")}</div></li>`).join("")}</ul>`;
   }
 
+  // the lanes (server: campaign_data.ts lanesOf). A campaign lane with people and touches is a button that opens them under the row; Build opens its /for page.
+  const LSTATE = {sent: "sent", queued: "queued", waiting: "waiting", blocked: "blocked", none: "none", live: "live"};
+  const safeUrl = u => /^https:\/\//.test(u || "") ? u : null;
+  function laneChip(l, r) {
+    const c = r.campaigns?.find(x => x.type === l.key), title = esc(l.label + ": " + l.text), inner = `<span class="ln-dot"></span><b>${esc(l.label)}</b><span>${esc(LSTATE[l.state] || l.state)} · ${esc(l.text)}</span>`;
+    if (c && c.persons?.length) return `<button type="button" class="ln s-${esc(l.state)}" data-cg="${esc(l.key)}" data-lane-k="${esc(l.key)}" aria-expanded="false" title="${title}">${inner}</button>`;
+    if (l.key === "build" && safeUrl(l.url)) return `<a class="ln s-${esc(l.state)}" data-lane-k="build" href="${esc(l.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="${title}">${inner}</a>`;
+    return `<span class="ln s-${esc(l.state)}" data-lane-k="${esc(l.key)}" title="${title}">${inner}</span>`;
+  }
+  function lanesRow(r) {
+    return `<div class="cg-row" data-campaigns data-lanes><div class="ln-row">${r.lanes.map(l => laneChip(l, r)).join("")}</div><div class="cg-pop" data-cg-pop hidden></div></div>`;
+  }
+  /** The lead page's lanes card (Overview): every lane, its state and the exact reason or next step. */
+  function lanesCard(r, card) {
+    if (!r.lanes?.length) return "";
+    const on = r.lanes.filter(l => l.state === "sent" || l.state === "live" || l.state === "queued").length;
+    return card("lanes", "send", "Campaign lanes", `${on} of ${r.lanes.length} running`, `<ul class="lnp" data-lanes-card>${r.lanes.map(l => `<li data-lane-k="${esc(l.key)}" class="s-${esc(l.state)}"><b><span class="ln-dot"></span>${esc(l.label)}</b><em>${esc(LSTATE[l.state] || l.state)}</em><span>${l.key === "build" && safeUrl(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)}</a>` : esc(l.text)}${l.at ? ` <span class="ed-dim">${esc(day(l.at))}</span>` : ""}</span></li>`).join("")}</ul>`);
+  }
+
   function row(r) {
+    if (r.lanes?.length) return lanesRow(r);
     const C = r.campaigns;
     const W = r.campaign_why;      // a lead with no campaign touches yet still shows its concrete state: the blocker and what happens next, never a blank
     if (!C?.length) return W && (W.status || W.email?.length) ? `<div class="cg-row" data-campaigns><div class="cg-chips"><span class="cg-chip t-utopia_email" data-cg-blocked title="${esc((W.email || []).join(". "))}"><span class="cg-dot"></span><b>Utopia email</b><span>${["nocontact", "held", "excluded"].includes(W.status) ? "blocked: " + esc((W.email || [])[0] || W.status) : "waiting: " + esc((W.email || [])[0] || "nothing queued yet")}${W.next_email ? " · " + esc(W.next_email) : ""}</span></span></div></div>` : "";
@@ -171,6 +206,6 @@ const EECampaigns = (() => {
   const _rows = new Map();
   /** row() is called with each row: keep it so a chip tap can draw the people without another read. */
   const rowKeep = r => { if (r?.id && r.campaigns) _rows.set(r.id, r); return row(r); };
-  return {row: rowKeep, page, overview, people, _rows};
+  return {row: rowKeep, page, overview, people, lanesCard, _rows};
 })();
 window.EECampaigns = EECampaigns;
