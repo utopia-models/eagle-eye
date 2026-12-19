@@ -36,6 +36,9 @@ export const RESOURCES: Record<string, Resource> = {
   replies: { table: "replies", singular: "reply", plural: "replies", noun: "reply", softDelete: false, hardDelete: true,
     natural: { conflict: b => b.provider_id ? "(workspace_id, channel, provider_id)" : null },
     eventFor: v => v === "created" ? "reply.received" : `reply.${v}` },
+  // fleet#17290: an account's interviews with their prep pack (migration 0096); the account card's Prep section reads them (account_data.ts)
+  accountInterviews: { table: "account_interviews", singular: "accountInterview", plural: "accountInterviews", noun: "account_interview", softDelete: false,
+    natural: { conflict: b => b.calendar_event_id ? "(workspace_id, calendar_event_id) where calendar_event_id is not null" : null } },
   nextSteps: { table: "next_steps", singular: "nextStep", plural: "nextSteps", noun: "next_step", softDelete: false,
     natural: { conflict: b => b.source_key ? "(workspace_id, source_key)" : null },
     eventFor: (v, r, b) => (r.done_at && !b?.done_at) ? "next_step.done" : `next_step.${v}` },

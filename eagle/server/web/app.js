@@ -51,9 +51,27 @@ async function signin(msg = "") {
 }
 function shell() {
   const trial = S.plan.trial ? `Pro trial, ends ${new Date(S.plan.trialEndsAt).toLocaleDateString()}` : S.plan.plan === "pro" ? "Pro" : "Free";
-  $app.innerHTML = `<header class="bar"><span class="logo">${LOGO} Eagle Eye</span><nav aria-label="Main"><button data-v="leads">Leads</button><button data-v="settings">Settings</button></nav><span class="spacer"></span><span class="pill">${esc(trial)}</span></header><main id="main"></main>`;
+  $app.innerHTML = `<header class="bar"><span class="logo">${LOGO} Eagle Eye</span><nav aria-label="Main"><button data-v="leads">Leads</button><button data-v="accounts">Accounts</button><button data-v="settings">Settings</button></nav><span class="spacer"></span><span class="pill">${esc(trial)}</span></header><main id="main"></main>`;
   document.querySelectorAll("nav button").forEach(b => { b.onclick = () => { view = b.dataset.v; history.replaceState(null, "", "/?view=" + view); shell(); }; if (b.dataset.v === view) b.setAttribute("aria-current", "page"); });
-  view === "settings" ? settings() : leads();
+  view === "settings" ? settings() : view === "accounts" ? accounts() : leads();
+}
+// Accounts (Connect Google 12-19, fleet#17292): the people you are in a conversation with; a reply Connect Google brings in shows here with what they said
+async function accounts() {
+  const el = document.getElementById("main");
+  el.innerHTML = `<h1>Accounts</h1><p class="sub" id="acnt"></p><div id="alist">Loading...</div>`;
+  let d;
+  try { d = await api("/api/accounts"); } catch (e) { return void (document.getElementById("alist").innerHTML = `<div class="msg err">${esc(e.message)}</div>`); }
+  const rows = d.rows || [];
+  document.getElementById("acnt").textContent = `${rows.length} ${rows.length === 1 ? "person" : "people"}`;
+  if (!rows.length) { document.getElementById("alist").innerHTML = `<div class="card empty"><h2>No replies yet</h2><p class="sub">When a lead writes back, they show up here with what they said. Connect Google in Settings to bring in email replies.</p><button class="btn" id="ags">Open Settings</button></div>`;
+    document.getElementById("ags").onclick = () => { view = "settings"; history.replaceState(null, "", "/?view=settings"); shell(); }; return; }
+  const when = t => t ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  const ch = { email: "Email", linkedin: "LinkedIn", upwork: "Upwork", sms: "SMS" };
+  document.getElementById("alist").innerHTML = `<table><thead><tr><th>Person</th><th>Last said</th><th>When</th><th>Next</th></tr></thead><tbody>` + rows.map(r => `<tr>
+    <td data-l="Person"><b>${esc(r.name)}</b>${r.company ? `<br><span class="sub">${esc(r.company)}</span>` : ""}</td>
+    <td data-l="Last said">${r.last?.said ? esc(String(r.last.said).slice(0, 240)) : '<span class="sub">-</span>'}${r.last?.channel ? `<br><span class="sub">${esc(ch[r.last.channel] || r.last.channel)}</span>` : ""}</td>
+    <td data-l="When">${esc(when(r.last?.at))}</td>
+    <td data-l="Next">${esc(r.next?.what || "")}</td></tr>`).join("") + `</tbody></table>`;
 }
 async function leads() {
   const el = document.getElementById("main");
@@ -109,7 +127,7 @@ function onboarding() {
 }
 // Connect Google (server src/google_connect.ts, migration 0097): a separate consent after sign-in; replies from your leads land in Accounts and agent sends wait for your approval
 // the consent's ?google=<result> is read once and taken off the URL, so a later Disconnect or reload never shows a stale "connected"
-let GOOGLE_BACK = new URLSearchParams(location.search).get("google") || "";
+let GOOGLE_BACK = new URLSearchParams(location.search).get("google") || "", GOOGLE_POLLS = 0;
 if (GOOGLE_BACK) { const u = new URL(location.href); u.searchParams.delete("google"); history.replaceState(null, "", u); }
 async function google() {
   const el = document.getElementById("gcard"); if (!el) return;
@@ -120,13 +138,16 @@ async function google() {
   if (!g) { el.innerHTML = h + '<p class="sub">Not readable right now.</p>'; return; }
   if (!g.available) { el.innerHTML = h + '<p class="sub">Google is not set up on this server.</p>'; return; }
   if (!g.connected) {
-    el.innerHTML = h + `<p class="sub">Gmail, Calendar and Contacts. Eagle Eye reads replies from your leads into Accounts and sends only what you approve. Google asks for this separately from sign-in.</p>${back ? `<p class="msg">${esc(back)}</p>` : ""}<button class="btn primary" id="gconn">Connect Google</button><div class="msg" id="gm"></div>`;
+    el.innerHTML = h + `<p class="sub">Gmail, Calendar and Contacts. Replies from your leads show up in Accounts, and Eagle Eye sends only what you approve. Google asks for this separately from sign-in.</p>${back ? `<p class="msg">${esc(back)}</p>` : ""}<button class="btn primary" id="gconn">Connect Google</button><div class="msg" id="gm"></div>`;
     document.getElementById("gconn").onclick = async e => { e.target.disabled = true; try { location.href = (await api("/api/settings/google/connect", { method: "POST", body: "{}" })).url; } catch (er) { e.target.disabled = false; const m = document.getElementById("gm"); m.className = "msg err"; m.textContent = er.message; } };
     return;
   }
   const drafts = (g.drafts || []).map(d => `<div class="card" style="margin:8px 0"><b>${esc(d.to)}</b>: ${esc(d.subject)}<p class="sub" style="white-space:pre-wrap">${esc((d.body || "").slice(0, 600))}</p><button class="btn primary" data-gok="${esc(d.id)}">Send</button> <button class="btn" data-gno="${esc(d.id)}">Discard</button></div>`).join("");
-  el.innerHTML = h + `<p>Connected: <b>${esc(g.email)}</b></p><p class="sub">Last sync ${g.lastSyncAt ? esc(new Date(g.lastSyncAt).toLocaleString()) : "not yet"}${g.lastError ? ` (${esc(g.lastError)})` : ""} · ${g.repliesSynced ?? 0} replies brought in</p>${back ? `<p class="msg ok">${esc(back)}</p>` : ""}
+  const syncing = !g.lastSyncAt && !g.lastError;
+  if (syncing && (GOOGLE_POLLS++ < 30)) setTimeout(() => { if (document.getElementById("gcard")) google(); }, 3000);   // the first sync starts at Allow: show it and refresh until it lands
+  el.innerHTML = h + `<p>Connected: <b>${esc(g.email)}</b></p><p class="sub">${syncing ? "Syncing your inbox..." : `Last sync ${esc(new Date(g.lastSyncAt).toLocaleString())}${g.lastError ? ` (${esc(g.lastError)})` : ""} · <a href="/?view=accounts" id="gacc">${g.repliesSynced ?? 0} ${g.repliesSynced === 1 ? "reply" : "replies"} in Accounts</a>`}</p>${back ? `<p class="msg ok">${esc(back)}</p>` : ""}
    ${drafts ? `<p class="sub">Waiting for your approval</p>${drafts}` : ""}<button class="btn" id="gsync">Sync now</button> <button class="btn" id="gdis">Disconnect</button>`;
+  document.getElementById("gacc")?.addEventListener("click", ev => { ev.preventDefault(); view = "accounts"; history.replaceState(null, "", "/?view=accounts"); shell(); });
   document.getElementById("gsync").onclick = async e => { e.target.disabled = true; await api("/api/settings/google/sync", { method: "POST", body: "{}" }).catch(() => {}); google(); };
   document.getElementById("gdis").onclick = async e => { e.target.disabled = true; el.querySelector(".msg.ok")?.remove(); await api("/api/settings/google", { method: "DELETE" }).catch(() => {}); google(); };
   el.querySelectorAll("[data-gok]").forEach(b => b.onclick = async () => { b.disabled = true; await api(`/api/google/send/${encodeURIComponent(b.dataset.gok)}/approve`, { method: "POST", body: "{}" }).catch(() => {}); google(); });

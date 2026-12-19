@@ -122,6 +122,20 @@ test("connect stores the refresh token sealed (never in plain text), then the sy
   assert.ok(calls.some(c => c.url.includes("/history?startHistoryId=500")));
 });
 
+test("re-match: a lead added after the first sync gets its earlier mail read (the history cursor alone would never show it)", async () => {
+  inbox.push(mail("m3", "Lee Late <lee@example.org>", "Saw your note last week, still keen."));
+  await req("POST", "/api/settings/google/sync", cookie);   // m3 is not new history and Lee is not a person yet: nothing stored
+  assert.equal((await pool.query("select count(*)::int n from replies where provider_id = 'gmail:m3'")).rows[0].n, 0);
+  const ls = (await pool.query("select id from lead_sources where workspace_id = $1 and key = 'cold_apps'", [ws])).rows[0].id;
+  const p = (await pool.query("insert into people (workspace_id, full_name, email) values ($1, 'Lee Late', 'lee@example.org') returning id", [ws])).rows[0].id;
+  await pool.query(`insert into leads (workspace_id, lead_source_id, lead_source, external_id, target, signal, signal_at, lane, person_id) values ($1,$2,'cold_apps','g3','Late Co','Engineer', now(), 'cold_apps', $3)`, [ws, ls, p]);
+  calls.length = 0;
+  const r: any = await (await req("POST", "/api/settings/google/sync", cookie)).json();
+  assert.ok(calls.some(c => decodeURIComponent(c.url).includes("from:(lee@example.org)")), "one search for the new person's mail");
+  assert.equal(r.stored, 1);
+  assert.equal((await pool.query("select body from replies where provider_id = 'gmail:m3'")).rows[0].body, "Saw your note last week, still keen.");
+});
+
 test("send: a copilot account's send waits as a draft; an API key cannot approve it, a signed-in person can, and it goes through the connected mailbox", async () => {
   const acct = (await pool.query("select account_id from leads where id = $1", [leadId])).rows[0].account_id;
   const tok = await token(["touches:write", "leads:read"], (await pool.query("select slug from workspaces where id = $1", [ws])).rows[0].slug);

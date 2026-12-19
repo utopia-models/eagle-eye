@@ -456,7 +456,7 @@ function settingsHTML() {
 }
 // Connect Google (migration 0097, server src/google_connect.ts): a separate consent after sign-in; replies from your leads land in Accounts, sends wait for your approval
 // the consent's ?google=<result> is read once and taken off the URL, so a later Disconnect or reload never shows a stale "connected"
-let GOOGLE_BACK = new URLSearchParams(location.search).get("google") || "";
+let GOOGLE_BACK = new URLSearchParams(location.search).get("google") || "", GOOGLE_POLLS = 0;
 if (GOOGLE_BACK) { const u = new URL(location.href); u.searchParams.delete("google"); history.replaceState(history.state, "", u); }
 async function googleLoad() {
   const el = document.querySelector("[data-google]"); if (!el) return;
@@ -468,10 +468,12 @@ async function googleLoad() {
   const msg = { connected: "Google is connected.", denied: "Google was not connected: the consent was cancelled.", scopes: "Google was connected without Gmail read: connect again and keep Gmail ticked.", expired: "That consent expired: connect again.", signin: "Sign in as the same person, then connect again.", failed: "Google did not finish the connection: connect again." }[back] || "";
   if (!g) { el.innerHTML = row("Gmail, Calendar, Contacts", "Not readable right now"); return; }
   if (!g.available) { el.innerHTML = row("Gmail, Calendar, Contacts", "Not set up") + note(`Add your own Google OAuth client (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) with the redirect URI ${esc(g.redirectUri)}; the README's Connect Google section takes about five minutes.`); return; }
-  if (!g.connected) { el.innerHTML = row("Gmail, Calendar, Contacts", "Not connected") + btn("data-google-connect", "Connect Google") + note((msg ? esc(msg) + " " : "") + "Eagle Eye reads replies from your leads into Accounts and sends only what you approve. Google asks separately from sign-in."); return; }
+  if (!g.connected) { el.innerHTML = row("Gmail, Calendar, Contacts", "Not connected") + btn("data-google-connect", "Connect Google") + note((msg ? esc(msg) + " " : "") + "Replies from your leads show up in Accounts, and Eagle Eye sends only what you approve. Google asks separately from sign-in."); return; }
   const when = t => t ? new Date(t).toLocaleString() : "not yet";
   const drafts = (g.drafts || []).map(d => `<div class="srow" style="align-items:flex-start"><span class="sname">${esc(d.to)}: ${esc(d.subject)}<br><span class="text-dim" style="white-space:pre-wrap">${esc((d.body || "").slice(0, 400))}</span></span>${btn(`data-google-approve="${esc(d.id)}"`, "Send")}${btn(`data-google-discard="${esc(d.id)}"`, "Discard")}</div>`).join("");
-  el.innerHTML = row("Mailbox", esc(g.email)) + row("Last sync", esc(when(g.lastSyncAt)) + (g.lastError ? ` (${esc(g.lastError)})` : "")) + row("Replies brought in", String(g.repliesSynced ?? 0))
+  const syncing = !g.lastSyncAt && !g.lastError;   // the first sync starts at Allow: say so and refresh until it lands
+  if (syncing && GOOGLE_POLLS++ < 30) setTimeout(googleLoad, 3000);
+  el.innerHTML = row("Mailbox", esc(g.email)) + row("Last sync", syncing ? "Syncing your inbox..." : esc(when(g.lastSyncAt)) + (g.lastError ? ` (${esc(g.lastError)})` : "")) + row("Replies in Accounts", String(g.repliesSynced ?? 0))
     + (drafts ? `<div style="margin-top:10px"><div class="text-dim" style="font-size:12px">Waiting for your approval</div>${drafts}</div>` : "")
     + btn("data-google-sync", "Sync now") + btn("data-google-disconnect", "Disconnect") + (msg ? note(esc(msg)) : "");
 }
