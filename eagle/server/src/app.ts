@@ -37,6 +37,7 @@ import { memberList } from "./workspace_list.ts";
 import { signedInEmail, isPublicHost, sessionEmail, ensureWorkspace } from "./identity.ts";
 import { trustedCaller } from "./caller.ts";
 import { authRoutes } from "./auth.ts";
+import { googleConnectRoutes } from "./google_connect.ts";
 import { productRoutes } from "./product.ts";
 import { ownerGateway } from "./owner_gateway.ts";
 import { mailRelayRoute } from "./mailer.ts";
@@ -177,6 +178,7 @@ export function buildApp() {
   legacyRest(app);   // the old REST names (huntItems, huntTypes) for one release, counted at /api/legacy-hits
 
   // sign-in (Better Auth under /api/auth/*), the product API (onboarding, plan, credits, settings, model key) and the web app shell
+  googleConnectRoutes(app);   // Connect Google (migration 0097): before authRoutes, so its own consent callback is answered here and every other state goes to Better Auth
   authRoutes(app);
   ownerGateway(app);   // eagle-host only: the signed-in owner gets the full UI through eagle-edge (EAGLE_OWNER_EDGE); everyone else only the customer paths
   productRoutes(app);

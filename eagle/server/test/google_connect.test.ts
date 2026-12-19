@@ -1,0 +1,163 @@
+// Connect Google (the owner card 12-19, migration 0097): a separate incremental consent, the refresh token sealed per workspace, replies from the
+// workspace's own people pulled into Accounts, sends drafted until a person approves (copilot) and disconnect revokes. Google is faked here.
+process.env.EAGLE_AUTH_TEST = "1";
+process.env.EAGLE_SECRETS_KEY = "test-sealing-key-test-sealing-key";
+process.env.EAGLE_PUBLIC_HOSTS = "app.test";
+process.env.BETTER_AUTH_URL = "https://app.test";
+process.env.GOOGLE_CLIENT_ID = "test-client.apps.googleusercontent.com";
+process.env.GOOGLE_CLIENT_SECRET = "test-client-secret";
+process.env.EAGLE_GOOGLE_PACE_MS = "0";
+const { resetDb, pool, app, token } = await import("./helpers.ts");
+const G = await import("../src/google_connect.ts");
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+
+const H = { origin: "https://app.test", host: "app.test" };
+const J = { "content-type": "application/json" };
+const cookieOf = (r: Response) => r.headers.getSetCookie().map(c => c.split(";")[0]).join("; ");
+const post = (path: string, body: unknown, h: Record<string, string> = {}) => app.request(path, { method: "POST", headers: { ...J, ...H, ...h }, body: JSON.stringify(body) });
+async function signUp(email: string) {
+  await post("/api/auth/sign-up/email", { email, password: "correct-horse-battery-1", name: email.split("@")[0] });
+  await pool.query(`update ba_user set "emailVerified" = true where email = $1`, [email]);
+  return cookieOf(await post("/api/auth/sign-in/email", { email, password: "correct-horse-battery-1" }));
+}
+const req = (method: string, path: string, cookie: string, body?: unknown) => app.request(path, { method, headers: { cookie, ...J, ...H }, body: body === undefined ? undefined : JSON.stringify(body) });
+
+// ---- the fake Google
+const calls: { url: string; body?: string }[] = [];
+let inbox: any[] = [], sends = 0;
+const b64 = (s: string) => Buffer.from(s).toString("base64url");
+G.setGoogleFetch((async (input: any, init: any = {}) => {
+  const url = String(input), body = init.body ? String(init.body) : undefined;
+  calls.push({ url, body });
+  const ok = (j: unknown) => new Response(JSON.stringify(j), { status: 200, headers: J });
+  if (url.startsWith("https://oauth2.googleapis.com/token")) {
+    const p = new URLSearchParams(body);
+    if (p.get("grant_type") === "authorization_code") return ok({ access_token: "at-1", refresh_token: "rt-SECRET-123", expires_in: 3599, scope: G.SCOPES.join(" ") + " openid" });
+    return ok({ access_token: "at-2", expires_in: 3599 });
+  }
+  if (url.startsWith("https://oauth2.googleapis.com/revoke")) return ok({});
+  if (url.endsWith("/users/me/profile")) return ok({ emailAddress: "Mailbox@Example.com", historyId: "500" });
+  if (url.includes("/users/me/messages?")) return ok({ messages: inbox.map(m => ({ id: m.id })) });
+  if (url.includes("/users/me/history?")) return ok({ historyId: "501", history: [] });
+  if (url.endsWith("/users/me/messages/send")) { sends++; return ok({ id: `sent-${sends}`, threadId: "thr-sent" }); }
+  const m = url.match(/\/users\/me\/messages\/([^?]+)\?format=(full|metadata)/);
+  if (m) { const x = inbox.find(y => y.id === m[1]); return x ? ok(x) : new Response("{}", { status: 404 }); }
+  return new Response("{}", { status: 404 });
+}) as typeof fetch);
+const mail = (id: string, from: string, text: string, labels = ["INBOX"]) => ({ id, threadId: "thr-" + id, labelIds: labels, internalDate: String(Date.parse("2026-12-19T18:00:00Z")),
+  snippet: text.slice(0, 50), payload: { mimeType: "multipart/alternative", headers: [{ name: "From", value: from }, { name: "Subject", value: "Re: your note" }],
+    parts: [{ mimeType: "text/plain", body: { data: b64(text) } }] } });
+
+let cookie = "", ws = "", leadId = "";
+before(async () => {
+  await resetDb();
+  cookie = await signUp("ann@example.com");
+  ws = (await pool.query("select workspace_id w from workspace_members where email = 'ann@example.com'")).rows[0].w;
+  const ls = (await pool.query("select id from lead_sources where workspace_id = $1 and key = 'cold_apps'", [ws])).rows[0].id;
+  const p = (await pool.query("insert into people (workspace_id, full_name, email) values ($1, 'Pat Lead', 'Pat@Example.org') returning id", [ws])).rows[0].id;
+  leadId = (await pool.query(`insert into leads (workspace_id, lead_source_id, lead_source, external_id, target, signal, signal_at, lane, person_id)
+    values ($1,$2,'cold_apps','g1','Acme','Engineer', now(), 'cold_apps', $3) returning id`, [ws, ls, p])).rows[0].id;
+});
+after(() => pool.end());
+
+async function connect() {
+  const r = await req("POST", "/api/settings/google/connect", cookie);
+  assert.equal(r.status, 200);
+  const nonce = cookieOf(r);
+  const u = new URL(((await r.json()) as any).url);
+  return { u, nonce };
+}
+
+test("consent: the four scopes as a separate incremental, offline grant on the sign-in redirect URI; sign-in itself still asks only openid/email/profile", async () => {
+  const { u } = await connect();
+  assert.equal(u.origin + u.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
+  assert.deepEqual(u.searchParams.get("scope")!.split(" "), G.SCOPES);
+  assert.equal(u.searchParams.get("include_granted_scopes"), "true");
+  assert.equal(u.searchParams.get("access_type"), "offline");
+  assert.equal(u.searchParams.get("redirect_uri"), "https://app.test/api/auth/callback/google");
+  assert.ok(u.searchParams.get("state")!.startsWith(G.STATE_PREFIX));
+  const src = await import("node:fs").then(f => f.readFileSync(new URL("../src/auth.ts", import.meta.url), "utf8"));
+  assert.match(src, /scope: \["openid", "email", "profile"\]/);
+});
+
+test("callback: a forged state or a missing nonce cookie stores nothing; a state that is not ours goes to Better Auth", async () => {
+  const { u } = await connect();
+  const noCookie = await app.request(`/api/auth/callback/google?code=c&state=${encodeURIComponent(u.searchParams.get("state")!)}`, { headers: { cookie, ...H } });
+  assert.match(noCookie.headers.get("location") || "", /google=expired/);
+  const forged = await app.request(`/api/auth/callback/google?code=c&state=${G.STATE_PREFIX}abc.def`, { headers: { cookie, ...H } });
+  assert.match(forged.headers.get("location") || "", /google=expired/);
+  const theirs = await app.request(`/api/auth/callback/google?code=c&state=better-auth-state`, { headers: { cookie, ...H } });
+  assert.doesNotMatch(theirs.headers.get("location") || "", /google=/);
+  assert.equal((await pool.query("select count(*)::int n from google_connections")).rows[0].n, 0);
+});
+
+test("connect stores the refresh token sealed (never in plain text), then the sync puts a lead's email reply in Accounts and skips strangers", async () => {
+  inbox = [mail("m1", "Pat Lead <pat@example.org>", "Yes, let's talk Tuesday.\n\nOn Mon, Dec 14, 2026 Ann wrote:\n> hello"), mail("m2", "Spam <noise@example.net>", "Buy now")];
+  const { u, nonce } = await connect();
+  const r = await app.request(`/api/auth/callback/google?code=c1&state=${encodeURIComponent(u.searchParams.get("state")!)}`, { headers: { cookie: cookie + "; " + nonce, ...H } });
+  assert.match(r.headers.get("location") || "", /google=connected/);
+  const row = (await pool.query("select google_email, scopes, ciphertext from google_connections where workspace_id = $1", [ws])).rows[0];
+  assert.equal(row.google_email, "mailbox@example.com");
+  assert.deepEqual(row.scopes, G.SCOPES);
+  assert.ok(!row.ciphertext.toString("utf8").includes("rt-SECRET-123"), "the refresh token is sealed");
+  calls.length = 0;
+  const s = await req("POST", "/api/settings/google/sync", cookie);
+  const sTxt = await s.text(); assert.equal(s.status, 200, sTxt);
+  const rep = (await pool.query("select item_id, account_id, channel, body, sender, source from replies where provider_id = 'gmail:m1'")).rows[0];
+  assert.equal(rep.channel, "email"); assert.equal(rep.sender, "pat@example.org"); assert.equal(rep.source, "google");
+  assert.equal(rep.body, "Yes, let's talk Tuesday.");
+  assert.equal(rep.item_id, leadId);
+  const lead = (await pool.query("select stage, account_id from leads where id = $1", [leadId])).rows[0];
+  assert.equal(lead.stage, "converted", "the reply moved the lead to Accounts (connected rule)");
+  assert.ok(lead.account_id);
+  assert.equal((await pool.query("select count(*)::int n from replies where provider_id = 'gmail:m2'")).rows[0].n, 0, "a stranger's mail is not stored");
+  assert.ok(!calls.some(c => c.url.includes("/messages/m2?format=full")), "a stranger's body is never read (headers only)");
+  const st: any = await (await req("GET", "/api/settings/google", cookie)).json();
+  assert.equal(st.connected, true); assert.equal(st.email, "mailbox@example.com"); assert.equal(st.repliesSynced, 1);
+  assert.equal(JSON.stringify(st).includes("rt-SECRET"), false);
+  // a second sync reads history from the stored cursor, not the inbox again
+  calls.length = 0;
+  await req("POST", "/api/settings/google/sync", cookie);
+  assert.ok(calls.some(c => c.url.includes("/history?startHistoryId=500")));
+});
+
+test("send: a copilot account's send waits as a draft; an API key cannot approve it, a signed-in person can, and it goes through the connected mailbox", async () => {
+  const acct = (await pool.query("select account_id from leads where id = $1", [leadId])).rows[0].account_id;
+  const tok = await token(["touches:write", "leads:read"], (await pool.query("select slug from workspaces where id = $1", [ws])).rows[0].slug);
+  const d = await app.request("/api/google/send", { method: "POST", headers: { authorization: `Bearer ${tok}`, ...J, ...H }, body: JSON.stringify({ to: "pat@example.org", subject: "Re: your note", body: "Tuesday 10:00 works.", accountId: acct }) });
+  const dTxt = await d.text(); assert.equal(d.status, 202, dTxt);
+  const id = JSON.parse(dTxt).id;
+  calls.length = 0;
+  const byKey = await app.request(`/api/google/send/${id}/approve`, { method: "POST", headers: { authorization: `Bearer ${tok}`, ...J, ...H } });
+  assert.equal(byKey.status, 403);
+  assert.equal(calls.filter(c => c.url.endsWith("/messages/send")).length, 0, "nothing sent without a person");
+  const ok = await req("POST", `/api/google/send/${id}/approve`, cookie);
+  assert.equal(ok.status, 200);
+  const sent = calls.find(c => c.url.endsWith("/messages/send"))!;
+  const raw = Buffer.from(JSON.parse(sent.body!).raw, "base64url").toString("utf8");
+  assert.match(raw, /^From: mailbox@example\.com\r\nTo: pat@example\.org\r\n/);
+  const t = (await pool.query("select status, thread_id, provider_id from touches where id = $1", [id])).rows[0];
+  assert.deepEqual(t, { status: "sent", thread_id: "thr-sent", provider_id: "gmail:sent-1" });
+  // an autopilot account sends at once
+  await pool.query("update accounts set mode = 'autopilot' where id = $1", [acct]);
+  const now = await req("POST", "/api/google/send", cookie, { to: "pat@example.org", subject: "Agenda", body: "Agenda attached below.", accountId: acct });
+  assert.equal(now.status, 201, await now.text());
+});
+
+test("disconnect revokes the token at Google and forgets it", async () => {
+  calls.length = 0;
+  const r: any = await (await req("DELETE", "/api/settings/google", cookie)).json();
+  assert.equal(r.revoked, true);
+  assert.equal(new URLSearchParams(calls.find(c => c.url.startsWith("https://oauth2.googleapis.com/revoke"))!.body).get("token"), "rt-SECRET-123");
+  assert.equal((await pool.query("select count(*)::int n from google_connections")).rows[0].n, 0);
+});
+
+test("linkedinContacts keeps an email message's channel (the Module 2 gap: every reply was stored as linkedin)", async () => {
+  const slug = (await pool.query("select slug from workspaces where id = $1", [ws])).rows[0].slug;
+  const tok = await token(["applicationEvents:write"], slug);
+  const r = await app.request("/rest/linkedinContacts", { method: "POST", headers: { authorization: `Bearer ${tok}`, ...J, ...H }, body: JSON.stringify({ name: "Eve Mail", email: "eve@example.org",
+    message: { id: "<msg-1@example.org>", at: "2026-12-19T18:00:00Z", body: "Sounds good.", direction: "in", channel: "email" } }) });
+  assert.equal(r.status, 200);
+  assert.equal((await pool.query("select channel from replies where provider_id = '<msg-1@example.org>'")).rows[0].channel, "email");
+});

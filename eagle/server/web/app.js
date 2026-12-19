@@ -107,6 +107,27 @@ function onboarding() {
     catch (err) { e.target.disabled = false; m.className = "msg err"; m.textContent = err.message + (err.body?.upgrade ? " Upgrade in Settings to add more." : ""); }
   };
 }
+// Connect Google (server src/google_connect.ts, migration 0097): a separate consent after sign-in; replies from your leads land in Accounts and agent sends wait for your approval
+async function google() {
+  const el = document.getElementById("gcard"); if (!el) return;
+  const g = await api("/api/settings/google").catch(() => null);
+  const back = { connected: "Google is connected.", denied: "The consent was cancelled.", scopes: "Gmail read was not granted: connect again and keep it ticked.", expired: "That consent expired: connect again.", signin: "Sign in as the same person, then connect again.", failed: "Google did not finish: connect again." }[new URLSearchParams(location.search).get("google")] || "";
+  const h = '<h2 style="margin-top:0">Connect Google</h2>';
+  if (!g) { el.innerHTML = h + '<p class="sub">Not readable right now.</p>'; return; }
+  if (!g.available) { el.innerHTML = h + '<p class="sub">Google is not set up on this server.</p>'; return; }
+  if (!g.connected) {
+    el.innerHTML = h + `<p class="sub">Gmail, Calendar and Contacts. Eagle Eye reads replies from your leads into Accounts and sends only what you approve. Google asks for this separately from sign-in.</p>${back ? `<p class="msg">${esc(back)}</p>` : ""}<button class="btn primary" id="gconn">Connect Google</button><div class="msg" id="gm"></div>`;
+    document.getElementById("gconn").onclick = async e => { e.target.disabled = true; try { location.href = (await api("/api/settings/google/connect", { method: "POST", body: "{}" })).url; } catch (er) { e.target.disabled = false; const m = document.getElementById("gm"); m.className = "msg err"; m.textContent = er.message; } };
+    return;
+  }
+  const drafts = (g.drafts || []).map(d => `<div class="card" style="margin:8px 0"><b>${esc(d.to)}</b>: ${esc(d.subject)}<p class="sub" style="white-space:pre-wrap">${esc((d.body || "").slice(0, 600))}</p><button class="btn primary" data-gok="${esc(d.id)}">Send</button> <button class="btn" data-gno="${esc(d.id)}">Discard</button></div>`).join("");
+  el.innerHTML = h + `<p>Connected: <b>${esc(g.email)}</b></p><p class="sub">Last sync ${g.lastSyncAt ? esc(new Date(g.lastSyncAt).toLocaleString()) : "not yet"}${g.lastError ? ` (${esc(g.lastError)})` : ""} · ${g.repliesSynced ?? 0} replies brought in</p>${back ? `<p class="msg ok">${esc(back)}</p>` : ""}
+   ${drafts ? `<p class="sub">Waiting for your approval</p>${drafts}` : ""}<button class="btn" id="gsync">Sync now</button> <button class="btn" id="gdis">Disconnect</button>`;
+  document.getElementById("gsync").onclick = async e => { e.target.disabled = true; await api("/api/settings/google/sync", { method: "POST", body: "{}" }).catch(() => {}); google(); };
+  document.getElementById("gdis").onclick = async () => { await api("/api/settings/google", { method: "DELETE" }).catch(() => {}); google(); };
+  el.querySelectorAll("[data-gok]").forEach(b => b.onclick = async () => { b.disabled = true; await api(`/api/google/send/${encodeURIComponent(b.dataset.gok)}/approve`, { method: "POST", body: "{}" }).catch(() => {}); google(); });
+  el.querySelectorAll("[data-gno]").forEach(b => b.onclick = async () => { await api(`/api/google/send/${encodeURIComponent(b.dataset.gno)}/discard`, { method: "POST", body: "{}" }).catch(() => {}); google(); });
+}
 async function settings() {
   const el = document.getElementById("main"), p = S.plan;
   const packs = await api("/api/billing/packs").catch(() => ({ packs: [], pro: {} }));
@@ -120,6 +141,7 @@ async function settings() {
   <div class="card"><h2 style="margin-top:0">Your model key</h2><p class="sub">AI drafts run on your own Anthropic or OpenAI key. Paste it here once. The key is stored encrypted on the server and never shown again.</p>
    ${key.set ? `<p>Saved: ${esc(key.provider)} key ending <b>${esc(key.last4)}</b> <button class="btn" id="kdel">Remove</button></p>` : `<p class="msg">No key yet: add one to use AI draft.</p>`}
    <label for="kv">${key.set ? "Replace key" : "Add key"}</label><input id="kv" type="password" autocomplete="off" placeholder="sk-ant-..."><button class="btn" id="ksave" style="margin-top:8px">Save key</button><div class="msg" id="km"></div></div>
+  <div class="card" id="gcard"><h2 style="margin-top:0">Connect Google</h2><p class="sub">Checking</p></div>
   <div class="card"><h2 style="margin-top:0">Upwork alerts</h2><p class="sub">Paste one of your own Upwork job-alert emails (or forward them with a mail rule). We score the jobs for you; you review and send each proposal yourself. We never log in to Upwork.</p>
    <textarea id="ua" placeholder="Paste the alert email here"></textarea><button class="btn" id="uab" style="margin-top:8px">Add jobs from this email</button><div class="msg" id="uam"></div></div>
   <div class="card"><h2 style="margin-top:0">Need a custom system?</h2><p class="sub">Utopia builds custom lead and outreach systems.</p><a class="btn primary" href="${esc(S.call.settings)}" target="_blank" rel="noopener">Book a call with Utopia</a></div>
@@ -136,6 +158,7 @@ async function settings() {
   document.getElementById("ksave").onclick = async () => { const km = document.getElementById("km"); try { await api("/api/settings/model-key", { method: "PUT", body: JSON.stringify({ key: document.getElementById("kv").value }) }); S.hasModelKey = true; settings(); } catch (e) { km.className = "msg err"; km.textContent = e.message; } };
   document.getElementById("kdel")?.addEventListener("click", async () => { await api("/api/settings/model-key", { method: "DELETE" }); settings(); });
   document.getElementById("uab").onclick = async () => { const m = document.getElementById("uam"); try { const r = await api("/api/inbound/upwork-alert", { method: "POST", body: JSON.stringify({ text: document.getElementById("ua").value }) }); m.className = "msg ok"; m.textContent = `Found ${r.found} job${r.found === 1 ? "" : "s"}, added ${r.added}.`; } catch (e) { m.className = "msg err"; m.textContent = e.message; } };
+  google();
   document.getElementById("redo").onclick = () => onboarding();
   document.getElementById("out").onclick = async () => { await api("/api/auth/sign-out", { method: "POST", body: "{}" }).catch(() => {}); location.href = "/"; };
 }

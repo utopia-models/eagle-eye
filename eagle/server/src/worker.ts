@@ -61,6 +61,13 @@ export async function startWorker() {
     const { registerFollowups } = await import("./followups.ts");
     await registerFollowups(boss);
   }
+  // Connect Google (migration 0097): every connected mailbox's new INBOX mail -> replies of its leads and accounts, every 5 min. Off with EAGLE_GOOGLE_SYNC=0.
+  if (process.env.EAGLE_GOOGLE_SYNC !== "0") {
+    const { syncAll } = await import("./google_connect.ts");
+    await boss.createQueue("google-sync");
+    await boss.schedule("google-sync", "*/5 * * * *");
+    await boss.work("google-sync", async () => { const r = await syncAll(); if (Object.keys(r).length) console.log("google-sync", JSON.stringify(r)); });
+  }
   return boss;
 }
 

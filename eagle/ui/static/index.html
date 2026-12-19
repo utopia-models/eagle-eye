@@ -462,12 +462,41 @@ function settingsHTML() {
     <p style="margin:10px 0 0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">Job boards and startups are scored against these. Changes save as you go.</p></div>`;
   return (em ? sec("Account", row("Signed in as", esc(em)) + `<div style="margin-top:10px"><button type="button" data-signout class="pill" style="cursor:pointer;height:30px;padding:0 14px">Sign out</button></div>`) : "")
     + (window.EEData ? `<div style="width:100%">${EEData.page()}</div>` : "")
-    + sec("Connect Google", row("Account", em ? esc(em) : "Not signed in") + row("Gmail, Calendar, Contacts", "Connect from your account") + `<p style="margin:10px 0 0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">Connecting full Google lets Eagle Eye read replies and book calls for you.</p>`)
+    + sec("Connect Google", (setTimeout(googleLoad, 0), `<div data-google>${row("Gmail, Calendar, Contacts", "Checking")}</div>`))
     + sec("Job boards and filters", src + `<p style="margin:10px 0 0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">A paused source leaves Leads and every count, and stops bringing in new leads. Nothing is deleted; Resume brings it back.</p>`)
     + sec("One-shot systems", ht)
     + sec("Customize leads", cust)
     + sec("Plan and billing", row("Free", "Self-host from the public repo") + row("Hosted", "$23 per month, no setup") + row("Full Service", "Book a call, from $500 per month"));
 }
+// Connect Google (migration 0097, server src/google_connect.ts): a separate consent after sign-in; replies from your leads land in Accounts, sends wait for your approval
+async function googleLoad() {
+  const el = document.querySelector("[data-google]"); if (!el) return;
+  const note = t => `<p style="margin:10px 0 0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">${t}</p>`;
+  const row = (k, v) => `<div class="flex min-h-9 items-center justify-between gap-3 text-[13px]"><span class="text-dim">${k}</span><span class="text-ink">${v}</span></div>`;
+  const btn = (attr, label) => `<button type="button" ${attr} class="pill" style="cursor:pointer;height:30px;padding:0 14px;margin:10px 8px 0 0">${label}</button>`;
+  const g = await fetch("/api/settings/google", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const back = new URLSearchParams(location.search).get("google");
+  const msg = { connected: "Google is connected.", denied: "Google was not connected: the consent was cancelled.", scopes: "Google was connected without Gmail read: connect again and keep Gmail ticked.", expired: "That consent expired: connect again.", signin: "Sign in as the same person, then connect again.", failed: "Google did not finish the connection: connect again." }[back] || "";
+  if (!g) { el.innerHTML = row("Gmail, Calendar, Contacts", "Not readable right now"); return; }
+  if (!g.available) { el.innerHTML = row("Gmail, Calendar, Contacts", "Not set up") + note(`Add your own Google OAuth client (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) with the redirect URI ${esc(g.redirectUri)}; the README's Connect Google section takes about five minutes.`); return; }
+  if (!g.connected) { el.innerHTML = row("Gmail, Calendar, Contacts", "Not connected") + btn("data-google-connect", "Connect Google") + note((msg ? esc(msg) + " " : "") + "Eagle Eye reads replies from your leads into Accounts and sends only what you approve. Google asks separately from sign-in."); return; }
+  const when = t => t ? new Date(t).toLocaleString() : "not yet";
+  const drafts = (g.drafts || []).map(d => `<div class="srow" style="align-items:flex-start"><span class="sname">${esc(d.to)}: ${esc(d.subject)}<br><span class="text-dim" style="white-space:pre-wrap">${esc((d.body || "").slice(0, 400))}</span></span>${btn(`data-google-approve="${esc(d.id)}"`, "Send")}${btn(`data-google-discard="${esc(d.id)}"`, "Discard")}</div>`).join("");
+  el.innerHTML = row("Mailbox", esc(g.email)) + row("Last sync", esc(when(g.lastSyncAt)) + (g.lastError ? ` (${esc(g.lastError)})` : "")) + row("Replies brought in", String(g.repliesSynced ?? 0))
+    + (drafts ? `<div style="margin-top:10px"><div class="text-dim" style="font-size:12px">Waiting for your approval</div>${drafts}</div>` : "")
+    + btn("data-google-sync", "Sync now") + btn("data-google-disconnect", "Disconnect") + (msg ? note(esc(msg)) : "");
+}
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-google-connect],[data-google-sync],[data-google-disconnect],[data-google-approve],[data-google-discard]"); if (!t) return;
+  t.disabled = true;
+  const call = (m, u) => fetch(u, { method: m, headers: { "content-type": "application/json" }, body: m === "DELETE" ? undefined : "{}", credentials: "same-origin" }).then(r => r.json()).catch(() => ({}));
+  if (t.dataset.googleConnect !== undefined) { const r = await call("POST", "/api/settings/google/connect"); if (r.url) { location.href = r.url; return; } }
+  else if (t.dataset.googleSync !== undefined) await call("POST", "/api/settings/google/sync");
+  else if (t.dataset.googleDisconnect !== undefined) await call("DELETE", "/api/settings/google");
+  else if (t.dataset.googleApprove) await call("POST", `/api/google/send/${encodeURIComponent(t.dataset.googleApprove)}/approve`);
+  else if (t.dataset.googleDiscard) await call("POST", `/api/google/send/${encodeURIComponent(t.dataset.googleDiscard)}/discard`);
+  googleLoad();
+});
 // Sign out (Settings > Account): ends the Better Auth session, same path as before
 document.addEventListener("click", async e => { if (!e.target.closest("[data-signout]")) return; await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}", credentials: "same-origin" }).catch(() => {}); location.href = "/"; });
 // the owner 12-13: no Universe tab in Eagle Eye; Universe videos go to a YouTube review playlist instead.
