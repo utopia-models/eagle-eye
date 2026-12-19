@@ -101,7 +101,10 @@ const EEAccounts = (() => {
     </div>`;
   }
   // CRM model (the owner 12-01 cards): a person shows ONCE. Accounts = client, owner, close friend; a prospect (open deal) is a Leads row.
-  const inAccounts = x => EE.RV.ok(x) && (!EE.F.hasVideo || !!x.account?.has?.video) && (!EE.F.hasDemo || !!x.account?.has?.demo);   // UTO-17236: Videos recorded / Demos built (a video / a demo SENT to this person)
+  // the owner 12-18 brand tag: the Twenty person's brand (owner | utopia | both; server accounts.ts `brand`). A both account shows under either brand, as a
+  // HubSpot contact in two brands shows in each brand's list (https://knowledge.hubspot.com/branding/manage-your-brands-with-hubspot-brands).
+  const inBrand = (x, b) => !b || x.account?.brand === b || x.account?.brand === "both";
+  const inAccounts = x => EE.RV.ok(x) && (!EE.F.hasVideo || !!x.account?.has?.video) && (!EE.F.hasDemo || !!x.account?.has?.demo) && inBrand(x, EE.F.brand);   // UTO-17236: Videos recorded / Demos built (a video / a demo SENT to this person)
   const PIPE_CSS = `.pur{border-bottom:1px solid var(--ds-gray-300);background:var(--ds-background-200)}
 .pur .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 24px 6px;font:600 11px/1 Geist,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ds-gray-700)}
 .pur .pp{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--ds-gray-500);background:var(--ds-gray-100);font:500 12px/1 Geist,sans-serif;letter-spacing:0;text-transform:none;color:var(--ds-gray-1000)}
@@ -208,10 +211,12 @@ const EEAccounts = (() => {
     return calls + gone() + `<div class="rchead"><span>Account</span><span>Last message</span><span>Open threads</span><span>Next step</span></div>` + rows.slice().sort((a, b) => Date.parse(LIVE.get(b.account.accountId)?.last?.at || b.account.last?.at || 0) - Date.parse(LIVE.get(a.account.accountId)?.last?.at || a.account.last?.at || 0)).map(crmRow).join("");
   }
   function bar(rows) {
+    const all = rows.filter(x => EE.RV.ok(x));   // the brand counts ignore the brand chip itself
     rows = rows.filter(inAccounts);
     const {icon} = EE, due = rows.filter(r => r.account.next?.due && Date.parse(r.account.next.due) - Date.now() < day).length;
     const hc = (k, l) => `<button type="button" data-f="${k}" data-v="1" aria-pressed="${!!EE.F[k]}" class="svchip">${l}</button>`;
-    return `<span class="inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2 text-[13px] text-mute">${icon("client", "!w-3.5 !h-3.5")}<b class="text-ink font-semibold">${rows.length}</b></span>
+    const bc = (b, l) => `<button type="button" data-f="brand" data-v="${b}" data-brand="${b}" aria-pressed="${EE.F.brand === b}" class="svchip">${l} <b>${all.filter(x => inBrand(x, b)).length}</b></button>`;
+    return `${bc("owner", "the owner")}${bc("utopia", "Utopia")}<span class="inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2 text-[13px] text-mute">${icon("client", "!w-3.5 !h-3.5")}<b class="text-ink font-semibold">${rows.length}</b></span>
       <span class="inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2 text-[13px] text-mute">${icon("rec", "!w-3.5 !h-3.5")}<b class="text-pale font-semibold">${due}</b>24 h</span>
       <span class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] text-dim">${icon("down", "!w-3.5 !h-3.5")}Due</span>`;
   }

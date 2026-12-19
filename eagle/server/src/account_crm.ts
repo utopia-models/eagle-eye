@@ -21,6 +21,8 @@ export type AccountCrm = {
   lastInteractionAt: string | null; lastInteractionChannel: string | null; openAsks: number | null; oldestUnansweredAt: string | null;
   /** UTO-16810: Twenty's last-touch author, next step + date, account group (read by portfolio.ts) */
   lastInteractionBy?: string | null; nextAt?: string | null; nextStep?: string | null; group?: string | null;
+  /** the owner 12-18: the person's Twenty brand tag (owner | utopia | both), null = not classified */
+  brand?: string | null;
   moduleUrl: string | null; paidCents: number; connectionStrength: string | null;
   held: boolean; status: string | null; playbook: string | null;
   channel: string | null; line: string | null; cadence: string | null; maxPerDay: number | null; autoClasses: string[];
@@ -169,7 +171,7 @@ export async function accountCrm(opts: { accounts?: TwentyAccount[]; directoryFi
       contact: id, name: a.name, label: cap(a.accountType), mode: directory ? displayMode(directory, id) : a.autopilot ? "autopilot" : "copilot",   // the doors' own list; the flag alone when the directory is unreadable
       kind: kindOf(a), lane: a.lane, accountType: a.accountType, lifecycleStage: a.lifecycleStage, stageSince: a.stageSince,
       lastInteractionAt: a.lastInteractionAt, lastInteractionChannel: a.lastInteractionChannel, openAsks: a.openAsks, oldestUnansweredAt: a.oldestUnansweredAt,
-      lastInteractionBy: a.lastInteractionBy ?? null, nextAt: a.nextInteractionAt ?? null, nextStep: a.nextStep ?? null, group: a.accountGroup ?? null,
+      lastInteractionBy: a.lastInteractionBy ?? null, nextAt: a.nextInteractionAt ?? null, nextStep: a.nextStep ?? null, group: a.accountGroup ?? null, brand: a.brand ?? null,
       moduleUrl: a.moduleUrl, paidCents: a.paidCents, connectionStrength: a.connectionStrength,
       held: directory ? isHeld(id, directory.hold_ids, directory.contacts[id]?.intake_at, directory.hold_mtime) : false, status: a.lifecycleStage, playbook: a.playbook && a.playbook !== "none" ? a.playbook : null,
       channel: en?.channel || a.lastInteractionChannel, line: en?.line ?? null, cadence: null, maxPerDay: null, autoClasses: scopeClasses(a),
