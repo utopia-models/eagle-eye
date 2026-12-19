@@ -25,6 +25,7 @@ there `--workspace` defaults to your own workspace.
 Required: `source`, `external_id`, `company` (`source` + `external_id` is the key: the same rows posted again change nothing). Optional: `title`, `url`, `posted_at`, `location`,
 `description`, `domain`, `fit` (0-100), `notes`, `contact_name`, `contact_email`, `contact_title`, `stage` (`new` default, `qualified`, `one_shot`, `sent`, `replied`, `passed`).
 Response: `{"received","created","updated","unchanged","failed","rows":[{"index","status","id"|"error"}]}`; a bad row is reported and skipped, the rest land.
+One lead per company: a post at a company that already has a lead joins that lead as another role (same `id` in the response).
 
 ## Post an event
 `POST https://app.eagleeye.sh/rest/applicationEvents` (Access service token headers + `Authorization: Bearer <EAGLE_<SLUG>_TOKEN>`);

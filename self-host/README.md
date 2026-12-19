@@ -96,6 +96,7 @@ curl -sS -X POST http://localhost:8798/api/v2/leads/import \
 ```
 
 `source`, `external_id` and `company` are required; `source` + `external_id` is the row's key, so posting the same rows again changes nothing.
+A lead is one company: a second post at a company that already has a lead adds that role to the same lead (the response gives the same `id`).
 Optional: `title`, `url`, `posted_at`, `location`, `description`, `domain`, `fit` (0-100), `notes`, `contact_name`, `contact_email`, `contact_title`,
 and `stage`: `new` (default), `qualified`, `one_shot`, `sent`, `replied`, `passed`. Mark a lead you have contacted with `"stage":"sent"` (same
 `source` + `external_id`). Imported leads show at once under Leads (Working) and in the Settings and Data counts. The full API: `http://localhost:8798/api/v2/docs`.
