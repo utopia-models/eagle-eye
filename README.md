@@ -128,6 +128,24 @@ write the feed JSON directly.
 
 Any adapter that writes the same JSON works: a CRM export, an ATS API, an inbox count.
 
+### On the self-hosted server: import leads over the API
+
+The [self-hosted server](self-host/README.md) takes leads from any agent at `POST /api/v2/leads/import`. Mint a key with the `leads:write`
+scope (it also reads `GET /rest/leads`), then post a JSON array or a CSV; `source` + `external_id` is the key, so a re-post changes nothing:
+
+```bash
+cd self-host
+EAGLE_TOKEN=$(docker compose exec -T eagle node_modules/.bin/tsx src/keys-cli.ts mint my-agent --scopes leads:write)
+curl -sS -X POST http://localhost:8798/api/v2/leads/import -H "Authorization: Bearer $EAGLE_TOKEN" -H "content-type: application/json" \
+  -d '[{"source":"himalayas","external_id":"acme-senior-engineer","company":"Acme","title":"Senior Engineer",
+        "url":"https://himalayas.app/companies/acme/jobs/senior-engineer","posted_at":"2026-12-18T09:00:00Z","location":"Remote"}]'
+```
+
+Imported leads show at once under Leads (Working). Fields, stages (`new`, `qualified`, `one_shot`, `sent`, `replied`, `passed`) and revoking a key
+(`keys-cli.ts revoke <id>`): [self-host/README.md, Your agents](self-host/README.md#your-agents) and [`TENANT-API.md`](eagle/server/TENANT-API.md).
+To have the server read the public job boards itself every 10 minutes, set `EAGLE_FEEDS=1` in `self-host/.env`
+([Public job boards](self-host/README.md#public-job-boards-optional)).
+
 ## The one-shot systems
 
 The installer can onboard you, and only if you ask: with `EAGLE_EYE_ONBOARD=1` and the `claude` CLI present it reads your
@@ -161,7 +179,7 @@ npm run check     # 6 sizes x 3 browsers: fails on any overlap, anything off scr
 - **Who sees which tenant** comes from the login. Behind Cloudflare Access, map each person's email to their tenant
   slug; a person with one tenant gets no switcher, a person with several gets one (`?tenant=<slug>`).
 - Real tenant files and the email mapping live in a **private config repo** of yours, never in this repo or a fork of it.
-- The live server (API, database, workers) is not published yet: it is being made generic first. The demo above and
+- The live server (API, database, workers) is published: run it with [`self-host/`](self-host/README.md). The demo above and
   `eagle-eye.js` run with no server.
 
 ## Fork it and pull upstream
