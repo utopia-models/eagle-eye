@@ -692,7 +692,7 @@ export function buildApp() {
   });
   app.delete("/rest/:obj/:id", async c => {
     const name = c.req.param("obj"), r = resource(name); const { k, ws, actor } = ctx(c); need(k, name, "write");
-    const row = await withWorkspace(ws, tx => softDelete(tx, r, ws, actor, c.req.param("id")));
+    const row = await withWorkspace(ws, tx => softDelete(tx, r, ws, actor, c.req.param("id"), false, c.req.query("cascade") === "true"));
     return c.json({ data: { ["delete" + r.singular[0].toUpperCase() + r.singular.slice(1)]: { id: row.id } } });
   });
 

@@ -9,7 +9,7 @@ import { resolveCompanyId, createdInThisTx } from "./company.ts";
 
 type Natural = { conflict?: (b: Record<string, unknown>) => string | null; lookup?: (b: Record<string, unknown>) => string[] | null };
 export type Resource = {
-  table: string; singular: string; plural: string; noun: string; softDelete: boolean; readOnly?: boolean;
+  table: string; singular: string; plural: string; noun: string; softDelete: boolean; readOnly?: boolean; hardDelete?: boolean;
   natural?: Natural; defaultOrder?: { col: string; dir: "asc" | "desc" }[]; eventFor?: (verb: string, row: any, before?: any) => string;
 };
 
@@ -30,10 +30,10 @@ export const RESOURCES: Record<string, Resource> = {
     eventFor: (v, r, b) => (r.status === "ready" && b?.status !== "ready") ? "one_shot.ready" : `one_shot.${v}` },
   recordings: { table: "recordings", singular: "recording", plural: "recordings", noun: "recording", softDelete: true,
     eventFor: (v, r, b) => (r.is_final && !b?.is_final) ? "recording.final" : `recording.${v}` },
-  touches: { table: "touches", singular: "touch", plural: "touches", noun: "touch", softDelete: false,
+  touches: { table: "touches", singular: "touch", plural: "touches", noun: "touch", softDelete: false, hardDelete: true,
     natural: { conflict: b => b.provider_id ? "(workspace_id, channel, provider_id)" : null },
     eventFor: (v, r, b) => v === "created" ? (r.status === "queued" ? "touch.queued" : "touch.sent") : (r.status === "sent" && b?.status === "queued") ? "touch.sent" : (r.opened_at && !b?.opened_at) ? "touch.opened" : (r.watched_s && !b?.watched_s) ? "touch.watched" : `touch.${v}` },
-  replies: { table: "replies", singular: "reply", plural: "replies", noun: "reply", softDelete: false,
+  replies: { table: "replies", singular: "reply", plural: "replies", noun: "reply", softDelete: false, hardDelete: true,
     natural: { conflict: b => b.provider_id ? "(workspace_id, channel, provider_id)" : null },
     eventFor: v => v === "created" ? "reply.received" : `reply.${v}` },
   nextSteps: { table: "next_steps", singular: "nextStep", plural: "nextSteps", noun: "next_step", softDelete: false,
@@ -266,10 +266,23 @@ export async function patch(tx: Tx, r: Resource, ws: string, actor: Actor, id: s
   return { row: res, status: "updated" as const };
 }
 
-export async function softDelete(tx: Tx, r: Resource, ws: string, actor: Actor, id: string, restore = false) {
-  if (!r.softDelete) throw new HttpError(405, `${r.plural} cannot be deleted`);
+export async function softDelete(tx: Tx, r: Resource, ws: string, actor: Actor, id: string, restore = false, cascade = false) {
+  if (!r.softDelete) {
+    // replies and touches have no trash (migration 0098): a delete removes the row; what pointed at a deleted touch keeps a null touch
+    if (!r.hardDelete || restore) throw new HttpError(405, `${r.plural} cannot be ${restore ? "restored" : "deleted"}`);
+    const gone = (await tx.query(`delete from ${q(r.table)} where id = $1 returning *`, [id])).rows[0];
+    if (!gone) throw new HttpError(404, `${r.singular} ${id} not found`);
+    await emit(tx, { workspaceId: ws, actor, type: `${r.noun}.deleted`, ...eventRefs(r, gone) });
+    return gone;
+  }
   const res = (await tx.query(`update ${q(r.table)} set deleted_at = ${restore ? "null" : "now()"} where id = $1 returning *`, [id])).rows[0];
   if (!res) throw new HttpError(404, `${r.singular} ${id} not found`);
+  // ?cascade=true on an account: its replies and touches go too (test data leaves nothing behind); a plain delete keeps them for a restore
+  if (cascade && !restore && r.table === "accounts") {
+    const rp = await tx.query("delete from replies where account_id = $1", [id]);
+    const tc = await tx.query("delete from touches where account_id = $1", [id]);
+    await emit(tx, { workspaceId: ws, actor, type: "account.cascade_deleted", accountId: id, data: { replies: rp.rowCount, touches: tc.rowCount } });
+  }
   await emit(tx, { workspaceId: ws, actor, type: `${r.noun}.${restore ? "restored" : "deleted"}`, ...eventRefs(r, res) });
   return res;
 }
