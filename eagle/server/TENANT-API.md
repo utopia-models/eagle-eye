@@ -32,11 +32,20 @@ body is one object or an array of at most 200. Same `key` + same `event` replace
 A job or note matching the tenant filters (clearance, US citizenship) or an on-site location outside the tenant list is refused with 422 and never shown; `track` must be one of the tenant roles.
 Delete a row: `DELETE /rest/leads/<id>`. Fields not sent keep their value; only the field names above are stored.
 
+## Replies by email (or any channel)
+An email reply is stored with its real channel. Two ways:
+- **Connect Google** (Settings): the server reads the connected mailbox every 5 minutes and files each reply from a person in the workspace under
+  their lead or account (thread first, then the sender address). Nothing to post.
+- **Post it yourself**: `POST /rest/replies` (token scope `replies:write`) with `{"accountId":"<id>","channel":"email","body":"...","receivedAt":"2026-12-19T18:00:00Z",
+  "providerId":"<the Message-ID>","sender":"jane@acme.com","subject":"Re: ..."}`; use `itemId` instead of `accountId` for a lead (the reply moves it to Accounts).
+  Make the person and account first with `POST /rest/people?upsert=true` (`people:write`) and `POST /rest/accounts?upsert=true` (`accounts:write`).
+  The same `providerId` on the same channel is stored once.
+
 ## LinkedIn contacts (the Accounts tab)
 `POST /rest/linkedinContacts` (same token), one object or an array of at most 200:
 
     {"name":"Jane Roe","headline":"Technical Recruiter at Acme","company":"Acme","linkedinUrl":"https://www.linkedin.com/in/janeroe","email":null,
      "relation":"recruiter",            // connection | recruiter | hiring_manager
-     "message":{"id":"<LinkedIn message id>","at":"2026-11-29T20:00:00Z","body":"...","direction":"in"}}   // optional; in = they wrote, out = Guest wrote
+     "message":{"id":"<LinkedIn message id>","at":"2026-11-29T20:00:00Z","body":"...","direction":"in","channel":"linkedin"}}   // optional; in = they wrote, out = Guest wrote; channel linkedin (default) | email
 
 Same `linkedinUrl` = same person. A contact becomes a network account; an inbound message is a reply, so the person shows in Accounts with the next step (Reply within 5 min).

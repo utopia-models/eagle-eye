@@ -43,16 +43,39 @@ placeholder values: `init.sh` replaces every secret with a random one, and `.env
 | `OWNER_EMAIL`, `OWNER_NAME`, `OWNER_PASSWORD` | the account that signs in |
 | `EAGLE_URL` | the address people open; behind your own domain set `EAGLE_URL=https://crm.example.com` |
 | `EAGLE_BIND`, `EAGLE_PORT` | where the port is published; `127.0.0.1` (default) keeps it on this machine. Put HTTPS in front before you use `0.0.0.0`. |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional: Google sign-in with your own OAuth client |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional: your own Google OAuth client, for Connect Google (below) and Google sign-in |
 | `EAGLE_MAIL_CMD` | optional: a program that sends mail (reads `{"to","subject","text"}` JSON on stdin); turns on emailed sign-in links |
 | `EAGLE_SECRETS_KEY` | seals the model API key you save in Settings; keep it with your backups |
+
+## Connect Google (Gmail, Calendar, Contacts)
+
+Settings > Connect Google links one Google mailbox to your workspace: replies from your leads land in Accounts (matched by thread, then by
+the sender's address), and agents can send through the mailbox; a send to a copilot account waits in Settings until you press Send. Sign-in
+never asks for Gmail; Connect Google is its own consent (Google's [incremental authorization](https://developers.google.com/identity/protocols/oauth2/web-server#incrementalAuth)).
+The refresh token is stored encrypted with `EAGLE_SECRETS_KEY`; Disconnect revokes it at Google and deletes it.
+
+You bring your own Google OAuth client, about five minutes (the same steps n8n and Cal.com give for their self-host Google apps):
+
+1. Open [Google Cloud console](https://console.cloud.google.com/), create a project (or pick one).
+2. **APIs & Services > Library**: enable the **Gmail API**, **Google Calendar API** and **People API**.
+3. **APIs & Services > OAuth consent screen**: user type **External** (or **Internal** on Google Workspace), app name `Eagle Eye`, your email.
+   Add the scopes `gmail.readonly`, `gmail.send`, `calendar.readonly`, `contacts.readonly`. Leave the app in **Testing** and add your own
+   Google address under **Test users** (a Testing app needs no Google verification; its refresh tokens last 7 days, so press Connect Google again weekly, or publish the app).
+4. **APIs & Services > Credentials > Create credentials > OAuth client ID**: type **Web application**. Authorized redirect URI:
+   `<EAGLE_URL>/api/auth/callback/google`, for example `http://localhost:8798/api/auth/callback/google`. (The same URI serves Google sign-in.)
+5. Put the client ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then `docker compose up -d`.
+6. In Eagle Eye: Settings > Connect Google, pick the mailbox, allow. New mail is read every 5 minutes (Sync now reads at once).
+
+Agents send with a key that has `touches:write`: `POST /api/google/send` with `to`, `subject`, `body` and an `accountId` or `leadId`
+(optional `threadId`, `inReplyTo` to answer in a thread). An account in autopilot mode sends at once (201); every other send is a draft (202)
+until a signed-in person approves it.
 
 ## Your agents
 
 Mint a write key for an agent and post leads to the REST API (see [`TENANT-API.md`](../eagle/server/TENANT-API.md)):
 
 ```bash
-docker compose exec eagle node_modules/.bin/tsx src/keys-cli.ts mint my-agent --workspace <your workspace> --scopes leads:write,people:write
+docker compose exec eagle node_modules/.bin/tsx src/keys-cli.ts mint my-agent --workspace <your workspace> --scopes leads:write,people:write,accounts:write,replies:write
 ```
 
 Your workspace name is on `http://localhost:8798/api/app/state` once you are signed in.

@@ -10,7 +10,7 @@ import { pool, asApp } from "./db.ts";
 import { sendMail } from "./mailer.ts";
 import { vault } from "./secrets.ts";
 
-const BASE = process.env.BETTER_AUTH_URL || "https://app.eagleeye.sh";
+export const BASE = process.env.BETTER_AUTH_URL || "https://app.eagleeye.sh";
 // secrets: environment first (tests, self-host), else the vault through infisical-get.sh at start (the route twenty_deals.ts uses)
 const T = process.env.EAGLE_AUTH_TEST === "1";
 // Self-host (UTO-19885): EAGLE_LOCAL_SIGNIN=1 turns on email + password sign-in with sign-up closed; the one account is made at start
@@ -19,6 +19,8 @@ export const LOCAL_SIGNIN = process.env.EAGLE_LOCAL_SIGNIN === "1";
 const SECRET = T ? "" : await vault("utopia", "BETTER_AUTH_SECRET");
 const G_ID = T ? "" : await vault("fleet-infra", "EAGLE_WEB_GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_ID");
 const G_SECRET = T ? "" : await vault("fleet-infra", "EAGLE_WEB_GOOGLE_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET");
+/** The deployment's Google OAuth web client (hosted: Utopia's; self-host: the user's own GOOGLE_CLIENT_ID/SECRET), or null. Connect Google uses the same client. */
+export const googleClient = () => (G_ID && G_SECRET ? { id: G_ID, secret: G_SECRET } : null);
 let _auth: ReturnType<typeof make> | null = null;
 function make() {
   const google = G_ID && G_SECRET

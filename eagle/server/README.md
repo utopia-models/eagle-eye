@@ -38,7 +38,7 @@ EAGLE_OWNER_WORKSPACE=me EAGLE_OPEN_READ=me EAGLE_UI_DIR=../ui/static npm start
 ```
 
 `EAGLE_OPEN_READ` lists workspaces readable without a token (local trial only). For writes, mint a key:
-`npm run key -- mint my-agent --workspace me --scopes leads:write,people:write`. See `TENANT-API.md` for the write API.
+`npm run key -- mint my-agent --workspace me --scopes leads:write,people:write,accounts:write,replies:write`. See `TENANT-API.md` for the write API.
 
 ## Settings
 

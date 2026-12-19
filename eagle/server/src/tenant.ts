@@ -134,7 +134,8 @@ export async function applicationEvent(tx: Tx, ws: string, actor: Actor, raw: un
 export const ContactIn = z.object({
   name: z.string().min(1), headline: z.string().max(300).optional(), company: z.string().optional(), linkedinUrl: z.string().optional(), email: z.string().email().optional(),
   relation: z.enum(["connection", "recruiter", "hiring_manager"]).default("connection"),
-  message: z.object({ id: z.string().min(1), at: ts, body: z.string().min(1).max(5000), direction: z.enum(["in", "out"]).default("in") }).optional(),
+  message: z.object({ id: z.string().min(1), at: ts, body: z.string().min(1).max(5000), direction: z.enum(["in", "out"]).default("in"),
+    channel: z.enum(["linkedin", "email"]).default("linkedin") }).optional(),   // where the message was written (Module 2 gap 12-19: an email reply was stored as linkedin)
 });
 export async function linkedinContact(tx: Tx, ws: string, actor: Actor, raw: unknown) {
   const p = ContactIn.safeParse(raw);
@@ -154,10 +155,10 @@ export async function linkedinContact(tx: Tx, ws: string, actor: Actor, raw: unk
   else account = (await tx.query("insert into accounts (workspace_id, person_id, company_id, kind, notes) values ($1,$2,$3,'network',$4) returning *", [ws, person.id, co?.id ?? null, note])).rows[0];
   let reply = false;
   if (b.message?.direction === "in") {
-    const r = await tx.query("insert into replies (workspace_id, account_id, channel, body, received_at, provider_id) values ($1,$2,'linkedin',$3,$4,$5) on conflict (workspace_id, channel, provider_id) do nothing", [ws, account.id, b.message.body, b.message.at, b.message.id]);
+    const r = await tx.query("insert into replies (workspace_id, account_id, channel, body, received_at, provider_id) values ($1,$2,$6,$3,$4,$5) on conflict (workspace_id, channel, provider_id) do nothing", [ws, account.id, b.message.body, b.message.at, b.message.id, b.message.channel]);
     reply = !!r.rowCount;
   } else if (b.message) {
-    await tx.query("insert into touches (workspace_id, account_id, channel, sent_at, provider_id) values ($1,$2,'linkedin',$3,$4) on conflict do nothing", [ws, account.id, b.message.at, b.message.id]);
+    await tx.query("insert into touches (workspace_id, account_id, channel, sent_at, provider_id) values ($1,$2,$5,$3,$4) on conflict do nothing", [ws, account.id, b.message.at, b.message.id, b.message.channel]);
   }
   await emit(tx, { workspaceId: ws, actor, accountId: account.id, type: "account.updated", data: { relation: b.relation } });
   return { personId: person.id, accountId: account.id, reply };
