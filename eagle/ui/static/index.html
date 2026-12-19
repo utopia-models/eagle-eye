@@ -190,15 +190,8 @@ html.review #goals,html.review #weekly{display:none!important}   /* /review/: th
 .fhead{display:none;align-items:center;justify-content:space-between;padding:2px 2px 6px;border-bottom:1px solid var(--ds-gray-300);font:600 15px/1 Geist,sans-serif;color:var(--ds-gray-1000)}
 .fdone{height:32px;padding:0 14px;border-radius:8px;background:var(--ds-gray-1000);color:var(--ds-background-200)!important;font:600 13px/1 Geist,sans-serif!important;min-height:32px!important}
 .gear{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;color:var(--ds-gray-700);background:transparent;border:0;cursor:pointer}.gear:hover,.gear[aria-selected="true"]{color:var(--ds-gray-1000);background:var(--ds-gray-alpha-100)}
-/* Feature #16384: quiet owner-only Universe link beside the account chip; label hides under 520px, icon stays */
-.uvlink{display:inline-flex;align-items:center;gap:4px;font:400 13px/1 Geist,sans-serif;color:var(--ds-gray-700);text-decoration:none;white-space:nowrap;border-radius:4px}
-.uvlink[hidden]{display:none}
 #acct{min-width:0}.acct-btn{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:34px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--ds-gray-900);font:500 13px Geist,sans-serif;cursor:pointer}.acct-btn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acct-btn:hover{background:var(--ds-gray-alpha-100);color:var(--ds-gray-1000)}.acct-btn:focus-visible{outline:2px solid var(--uto-color-accent);outline-offset:2px}
 @media (max-width:520px){#acct{flex:0 1 110px}}
-.uvlink:hover{color:var(--ds-gray-1000);text-decoration:underline;text-underline-offset:2px}
-.uvlink:focus-visible{outline:2px solid var(--uto-color-accent);outline-offset:2px}
-@media (max-width:520px){.uvlink span{display:none}}
-.uvchip{display:inline-flex;align-items:center;justify-content:center;width:22px;height:20px;border-radius:5px;border:1px solid var(--ds-gray-500);color:var(--uto-color-accent-text);text-decoration:none}.uvchip:hover{background:var(--ds-gray-alpha-100)}.uvchip .i{width:13px;height:13px}
 </style>
 <link rel="stylesheet" href="/opt/tailwind.css">
 </head>
@@ -207,7 +200,7 @@ html.review #goals,html.review #weekly{display:none!important}   /* /review/: th
 <header class="top">
   <div class="brand"><img id="mark" src="/eye.png" alt="Eagle Eye"><div class="word"><b>EAGLE EYE</b><span>Networking machine</span></div></div>
   <nav class="tabs" role="tablist"><button data-tab="leads" aria-selected="true">Leads</button><button data-tab="accounts" aria-selected="false">Accounts</button></nav>
-  <div class="ml-auto flex items-center justify-end gap-3 pr-6"><a class="uvlink" id="products" href="https://universe.utopiamodels.ai/?from=eagle-eye" data-product="universe" aria-label="Universe" title="Universe" hidden><span>Universe</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><div id="who" hidden></div><div id="acct" hidden></div><button type="button" data-tab="settings" aria-selected="false" aria-label="Settings" title="Settings" class="gear"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+  <div class="ml-auto flex items-center justify-end gap-3 pr-6"><div id="who" hidden></div><div id="acct" hidden></div><button type="button" data-tab="settings" aria-selected="false" aria-label="Settings" title="Settings" class="gear"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 </header>
 <div id="bar" class="sticky top-16 z-10 flex h-11 items-center gap-2 border-b border-line bg-bg/95 px-6 backdrop-blur"></div>
 <div id="subviews" hidden></div>
@@ -237,13 +230,6 @@ const chip = "inline-flex h-6 items-center gap-1.5 rounded-full border border-li
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------- row atoms ----------
-// ask 12126: change a lead's type from its row; saved as a rule (company, else job-board host) so later leads of that pattern read the new type (eagle/server/src/lead_type_rules.ts)
-const TYPE_OPTS = [["founder", "Job boards"], ["upwork", "Freelance marketplaces"], ["gov_contract", "Government contracts"], ["investor", "Investor"]];
-const typeSelect = r => `<select class="tchip" data-type-chip data-type-set="${r.id}" aria-label="Change lead type" title="Change this lead's type and save it as a rule">${TYPE_OPTS.map(([k, l]) => `<option value="${k}"${famLabel(r.typeLabel) === l ? " selected" : ""}>${l}</option>`).join("")}</select>`;
-document.addEventListener("change", async e => { const s = e.target.closest && e.target.closest("[data-type-set]"); if (!s) return; e.stopPropagation();
-  try { const r = await fetch("/api/workspace/lead-type", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ lead: s.dataset.typeSet, type: s.value }) }); if (!r.ok) throw new Error(r.status);
-    const d = await r.json(); s.title = "Saved as a rule: " + d.rule.by + " " + d.rule.value + " is now " + famLabel(d.type_label); APP.reload(true); }
-  catch (x) { s.title = "Not saved (" + x.message + ")"; s.style.borderColor = "red"; APP.reload(true); } });
 const famLabel = l => ({Contracts: "Government contracts", Startups: "Job boards", "Cold apps": "Job boards", Upwork: "Freelance marketplaces"})[l] || l;   // D3 (12-16): the row chip names the lead-source family
 const badge = r => `<span class="tb ${r.type}">${icon(ICON[r.type])}${esc(HUNT_L[r.leadSource] || TYPE_ALL[r.type])}</span>`;
 // every left chip says what it is (the owner 5:15: "every remaining word must be a plain label")
@@ -382,7 +368,7 @@ function rowHTML(r, view) {
   const bits = [co ? `<span class="meta" data-company>${esc(co)}</span>` : "", r.ts ? `<span class="meta" data-posted title="Posted ${esc(exact(r.ts))}">Posted ${esc(cairoAt(r.ts))} · ${esc(detAgo(r.ts))} ago</span>` : "", fit != null && typeof fit !== "object" ? `<span class="meta">Fit <b>${esc(fit)}</b></span>` : "", budget ? `<span class="meta">Budget <b>${esc(budget)}</b></span>` : ""].filter(Boolean).join(`<span class="meta">·</span>`);
   return `<div data-row="${r.id}" role="link" tabindex="0" class="hrow plain ${isFresh(r) ? "fresh" : ""}${r.review?.status === "stopped" ? " is-stopped" : ""}">
     <div class="flex min-w-0 flex-col gap-1.5">
-      <div class="l1 flex min-w-0 items-start gap-2"><span class="tgt">${esc(title)}</span>${r.typeLabel || r.jid4 || EE_UV.chip(r) ? `<span class="l1r">${EE_UV.chip(r)}${r.typeLabel ? `${typeSelect(r)}` : ""}${r.jid4 ? `<span class="jid" data-jid title="Last 4 of the job id">#${esc(r.jid4)}</span>` : ""}</span>` : ""}</div>
+      <div class="l1 flex min-w-0 items-start gap-2"><span class="tgt">${esc(title)}</span>${r.typeLabel || r.jid4 ? `<span class="l1r">${r.typeLabel ? `<span class="tchip" data-type-chip>${esc(famLabel(r.typeLabel))}</span>` : ""}${r.jid4 ? `<span class="jid" data-jid title="Last 4 of the job id">#${esc(r.jid4)}</span>` : ""}</span>` : ""}</div>
       <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">${bits}</div>
       <div class="flex items-center gap-1.5" data-status-line>${stChip(r)}</div>
       ${r.salesblaster?.enrolled ? `<div class="meta" data-sb-enrolled style="white-space:normal">${esc(r.salesblaster.enrolled.line)}</div>` : ""}
@@ -656,7 +642,6 @@ function renderDetail(r, nav) {
 
 // WHO: the Better Auth sign-in on app.eagleeye.sh names the person (the owner gateway passes the verified email on); /api/me lists the tenants they may see. EE.switcher (opt/shared.js, the owner 12-13) decides:
 // never a demo workspace, and nothing at all on the person's own workspace; only while on another real tenant a select reloads with ?tenant=<slug>.
-/* the Universe link is the hosted owner's, not part of a self-host */   // Feature #16384: Universe link on the owner's own workspace only
 fetch(EE_URL("/api/me")).then(r => r.json()).then(m => {
   const sw = EE.switcher(m.workspaces, EE_TENANT, m.current);
   if (m.email && EE_TENANT && !sw.options.some(x => x.slug === EE_TENANT)) {   // a remembered ?tenant= that is demo or not his (old localStorage): back to his own

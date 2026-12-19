@@ -274,12 +274,6 @@
 @media (max-width:640px){.ed-skel-h{--sk:256px}.ed-skel-b{--sk:859px}}
 @keyframes ed-sk{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.ed-skel{animation:none}}
-/* Feature #16384: the lead's video in Universe */
-.uvcard .ed-body{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.uvthumb{display:block;width:128px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--card2)}.uvthumb img{width:100%;height:100%;object-fit:cover;display:block}
-.uvmeta{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 160px;font-size:13px;color:var(--ink)}.uvmeta b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.uvopen{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:8px;background:var(--ds-gray-1000);color:var(--ds-background-200);font:600 13px/1 Geist,sans-serif;text-decoration:none}.uvopen:hover{opacity:.9}
-.uvopen:focus-visible{outline:2px solid var(--uto-color-accent);outline-offset:2px}
 .ed-tabn{display:inline-block;min-width:18px;margin-left:4px;padding:0 6px;border-radius:9px;background:var(--ds-gray-200);color:var(--uto-color-accent);font-size:11px;line-height:18px;text-align:center}
 .ed-tab:focus-visible{outline:2px solid var(--uto-color-accent);outline-offset:-2px}
 @media (max-width:520px){.ed-tab{padding:8px 9px;font-size:12.5px}.ed-tabn{margin-left:2px}}
