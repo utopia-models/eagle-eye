@@ -37,10 +37,21 @@ async function threadsOf(tx: Tx, row: any, first: string): Promise<{ id: string;
   return threads;
 }
 
+const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+/** An agent writes whatever prep it has; the page reads every list field, so a missing one is an empty list (a partial pack blanked the page). */
+export function prepOf(p: any, r: any = {}) {
+  if (!p || typeof p !== "object") return null;
+  const co = p.company && typeof p.company === "object" ? p.company : {};
+  return { ...p, title: String(p.title ?? r.title ?? r.role ?? "Interview"), role: String(p.role ?? r.role ?? ""), format: String(p.format ?? r.format ?? ""), rules: String(p.rules ?? ""),
+    company: { what: String(co.what ?? ""), stage: String(co.stage ?? ""), products: list(co.products) },
+    questions: list(p.questions).map((q: any) => ({ ...q, q: String(q?.q ?? ""), a: String(q?.a ?? ""), ...(q?.outline ? { outline: list(q.outline) } : {}) })),
+    ask: list(p.ask), doDont: list(p.doDont ?? p.dont), tips: list(p.tips), sources: list(p.sources) };
+}
+
 async function interviewsOf(tx: Tx, row: any, company: string | null) {
   const rs = (await tx.query(`select id, company, title, role, format, starts_at, venue, prep, source from account_interviews
       where ($1::uuid is not null and account_id = $1) or ($2::text is not null and lower(company) = lower($2)) order by starts_at desc nulls last, created_at desc limit 20`, [row.accountId ?? null, company])).rows;
-  return rs.map((r: any) => ({ id: r.id, company: r.company, title: r.title, role: r.role, format: r.format, startsAt: iso(r.starts_at), venue: r.venue, prep: r.prep ?? null, source: r.source ?? null }));
+  return rs.map((r: any) => ({ id: r.id, company: r.company, title: r.title, role: r.role, format: r.format, startsAt: iso(r.starts_at), venue: r.venue, prep: prepOf(r.prep, r), source: r.source ?? null }));
 }
 
 /** The account page's data for one ref in one workspace, or null when no account matches. */
