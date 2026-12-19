@@ -10,6 +10,22 @@ any workspace whose config lists `roles`. Data: Eagle Eye Postgres, workspace `<
     cd eagle/server && node_modules/.bin/tsx src/keys-cli.ts mint milli --workspace <slug> --scopes applicationEvents:write,leads:write --ttl 7776000
 The token prints once on stdout: store it with `infisical-set.sh` (project fleet-infra, key `EAGLE_<SLUG>_TOKEN`).
 
+Scopes are `<object>:read` / `<object>:write` (write includes read; `*` = all). `leads:write` is what `POST /api/v2/leads/import` needs, and it also reads
+`GET /rest/leads` and `GET /api/v2/leads`; `applicationEvents:write` is only for `POST /rest/applicationEvents` below. Revoke: `tsx src/keys-cli.ts revoke <key id>`
+(the id is printed by mint as `minted key <id>`). On a self-host run both inside the container (`docker compose exec eagle node_modules/.bin/tsx src/keys-cli.ts ...`);
+there `--workspace` defaults to your own workspace.
+
+## Import leads (any source: an agent, a script, a CSV export)
+`POST /api/v2/leads/import` with `Authorization: Bearer <token>` (scope `leads:write`). Body: a JSON array, `{"leads": [...]}`, or a CSV with a header row; at most 1,000 rows.
+
+    curl -sS -X POST http://localhost:8798/api/v2/leads/import -H "Authorization: Bearer $EAGLE_TOKEN" -H "content-type: application/json" \
+      -d '[{"source":"himalayas","external_id":"acme-senior-engineer","company":"Acme","title":"Senior Engineer","url":"https://himalayas.app/companies/acme/jobs/senior-engineer",
+            "posted_at":"2026-12-18T09:00:00Z","location":"Remote","description":"optional post text"}]'
+
+Required: `source`, `external_id`, `company` (`source` + `external_id` is the key: the same rows posted again change nothing). Optional: `title`, `url`, `posted_at`, `location`,
+`description`, `domain`, `fit` (0-100), `notes`, `contact_name`, `contact_email`, `contact_title`, `stage` (`new` default, `qualified`, `one_shot`, `sent`, `replied`, `passed`).
+Response: `{"received","created","updated","unchanged","failed","rows":[{"index","status","id"|"error"}]}`; a bad row is reported and skipped, the rest land.
+
 ## Post an event
 `POST https://app.eagleeye.sh/rest/applicationEvents` (Access service token headers + `Authorization: Bearer <EAGLE_<SLUG>_TOKEN>`);
 body is one object or an array of at most 200. Same `key` + same `event` replaces that step (idempotent); a new `event` appends to the timeline.

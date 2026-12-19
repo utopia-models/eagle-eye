@@ -56,11 +56,11 @@ say "Starting (first start builds the image: about a minute)"
 docker compose up -d --build
 tries=0
 until [ "$(docker compose ps --format '{{.Health}}' eagle 2>/dev/null)" = "healthy" ]; do
-  case "$(docker compose ps --format '{{.State}} {{.Health}}' eagle 2>/dev/null)" in *unhealthy*|exited*|dead*) docker compose logs --tail 40 eagle; die "the server failed to start; logs above (port 8798 taken? set EAGLE_PORT in .env)";; esac
+  case "$(docker compose ps --format '{{.State}} {{.Health}}' eagle 2>/dev/null)" in *unhealthy*|exited*|dead*) docker compose logs --tail 40 eagle; die "the server failed to start; logs above (port ${EAGLE_PORT:-8798} taken? run: EAGLE_PORT=9000 ./init.sh you@example.com --force)";; esac
   tries=$((tries + 1)); [ "$tries" -lt 120 ] || { docker compose logs --tail 40 eagle; die "did not become healthy in 10 min; logs above"; }
   sleep 5
 done
-url="$(grep '^EAGLE_URL=' .env | cut -d= -f2-)"; url="${url:-http://localhost:8798}"
+port="$(grep '^EAGLE_PORT=' .env | cut -d= -f2-)"; url="$(grep '^EAGLE_URL=' .env | cut -d= -f2-)"; url="${url:-http://localhost:${port:-8798}}"
 say "Eagle Eye is running on ${url}"
 say "Sign in with   email: $(grep '^OWNER_EMAIL=' .env | cut -d= -f2-)   password: $(grep '^OWNER_PASSWORD=' .env | cut -d= -f2-)"
 say "(both are in $(pwd)/.env; keep that file private). Stop: docker compose down (your data stays in a Docker volume)."

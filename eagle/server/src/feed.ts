@@ -6,7 +6,7 @@ import { isJunkLead } from "./lead_rows.ts";
 import { withWorkspace, camelRow, type Tx } from "./db.ts";
 import { packageFor, oneShotPage } from "./packages.ts";
 import { isTenant, tenantFeed } from "./tenant-feed.ts";
-import { slugOf } from "./tenant.ts";
+import { slugOf, wsRunsBuildPipeline } from "./tenant.ts";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { createHash } from "node:crypto";
@@ -693,7 +693,7 @@ async function selectHuntsAll(ws: string, o: HuntFilter): Promise<Light[]> {
   const kindSet = ks.length ? [...new Set(ks.flatMap(k => KIND[k] ?? []))] : [];
   const kinds = kindSet.length ? kindSet : null;
   const paused = kinds ? null : await pausedTypes(ws);   // a paused family leaves every list and count unless the request names its kind (Filter > Paused > the family)
-  const founderOnly = ks.some(k => isStartup(k)) || ks.includes("job"), market = o.market || (ks.length === 1 && ks[0] === "egypt_jobs" ? "egypt" : undefined);
+  const founderOnly = ks.some(k => isStartup(k)) || ks.includes("job") || !(await wsRunsBuildPipeline(ws)), market = o.market || (ks.length === 1 && ks[0] === "egypt_jobs" ? "egypt" : undefined);
   const since = o.posted === "hour" ? Date.now() - 3600e3 : o.posted === "week" ? Date.now() - 7 * 864e5 : o.posted === "3d" ? Date.now() - 3 * 864e5
     : o.posted === "today" ? (Date.parse(o.since || "") || new Date().setUTCHours(0, 0, 0, 0)) : null;
   // the owner 11-30: the list is the last 7 days of fitting hunts; older ones are found by search (q). A lead with an open next step is listed whatever its age (the owner 12-11: the funding four, sent, no reply, fu_2 owed; HubSpot task-bearing records stay in the working view). Funding and investor hunts are not on it.

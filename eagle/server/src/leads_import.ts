@@ -8,12 +8,13 @@ import type { Actor } from "./keys.ts";
 
 export const IMPORT_MAX = 1000;
 export type ImportRow = { source: string; external_id: string; company: string; title?: string; url?: string; signal_at?: string; stage?: string; fit?: number | string; domain?: string;
-  contact_name?: string; contact_email?: string; contact_title?: string; notes?: string; [k: string]: unknown };
+  contact_name?: string; contact_email?: string; contact_title?: string; notes?: string; location?: string; description?: string; [k: string]: unknown };
 export type ImportResult = { received: number; created: number; updated: number; unchanged: number; failed: number; rows: { index: number; status: string; id?: string; error?: string }[] };
 
 const STAGES = new Set(["new", "qualified", "one_shot", "sent", "replied", "passed"]);
 const ALIAS: Record<string, string> = { externalid: "external_id", id: "external_id", name: "company", company_name: "company", companyname: "company", role: "title", signal: "title", link: "url",
-  signalat: "signal_at", posted_at: "signal_at", date: "signal_at", email: "contact_email", contact: "contact_name", person: "contact_name", fullname: "contact_name", full_name: "contact_name", website: "domain" };
+  signalat: "signal_at", posted_at: "signal_at", date: "signal_at", email: "contact_email", contact: "contact_name", person: "contact_name", fullname: "contact_name", full_name: "contact_name", website: "domain",
+  desc: "description", job_description: "description", jobdescription: "description", loc: "location" };
 const norm = (k: string) => { const x = k.trim().toLowerCase().replace(/[\s-]+/g, "_"); return ALIAS[x] ?? ALIAS[x.replace(/_/g, "")] ?? x.replace(/_([a-z])/g, (_, c) => "_" + c); };
 
 /** A JSON body (an array, or {leads: []}) or a CSV with a header row (source, external_id, company, ...). Header names are case-insensitive. */
@@ -50,8 +51,10 @@ function toHuntItem(r: Record<string, any>, existingAt: Date | null) {
     leadSource: "founder", externalId: `${source}:${ext}`.slice(0, 500), target: company, signal: title, signalAt: iso, source: "import", ...(stage ? { stage } : {}), ...(fit !== undefined ? { fit } : {}),
     company: { name: company, ...(r.domain ? { domain: String(r.domain).trim() } : {}) },
     ...(r.contact_name ? { person: { fullName: String(r.contact_name).trim(), ...(email ? { email } : {}), ...(r.contact_title ? { title: String(r.contact_title) } : {}) } } : {}),
-    jobPost: { title, board: source, postedAt: iso, sourceUrl: String(r.url || `import:${source}:${ext}`) },
-    details: { post: true, src: source, import: { source, external_id: ext }, ...(r.url ? { link: String(r.url) } : {}), ...(r.notes ? { notes: String(r.notes) } : {}) },
+    jobPost: { title, board: source, postedAt: iso, sourceUrl: String(r.url || `import:${source}:${ext}`), ...(r.location ? { location: String(r.location).trim().slice(0, 200) } : {}) },
+    // location and description feed the job rules (Data > Jobs I look for) the same way a board poller's post does (job_rules.ts reads details.location / details.desc)
+    details: { post: true, src: source, import: { source, external_id: ext }, ...(r.url ? { link: String(r.url) } : {}), ...(r.notes ? { notes: String(r.notes) } : {}),
+      ...(r.location ? { location: String(r.location).trim().slice(0, 200) } : {}), ...(r.description ? { desc: String(r.description).slice(0, 20000) } : {}) },
   };
 }
 

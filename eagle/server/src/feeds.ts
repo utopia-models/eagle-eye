@@ -143,9 +143,10 @@ const WANT: Record<string, "job" | "startup"> = { cold_apps: "job", founder: "st
 /** Match the shared feed to one workspace's profile and write the fitting postings as that workspace's leads (through withWorkspace: RLS keeps them its own). */
 export async function matchWorkspace(wsId: string, opts: { limit?: number; sinceDays?: number } = {}): Promise<{ added: number; skipped: string | null }> {
   const settings = await withWorkspace(wsId, async tx => Object.fromEntries((await tx.query("select key, value from workspace_settings")).rows.map((r: any) => [r.key, r.value])));
-  const profile = settings.profile as Profile | undefined, types: string[] = settings.lead_types?.types ?? [];
-  if (!profile || !types.length) return { added: 0, skipped: "no profile or no lead types yet" };
   const ent = await entitlements(wsId);
+  // fleet#17273: a self-host (and the deployment owner) skips onboarding, so it has no lead_types setting: it gets the job-board types, as /api/app/state shows it
+  const profile = settings.profile as Profile | undefined, types: string[] = settings.lead_types?.types ?? (ent.status === "owner" ? ["cold_apps", "founder"] : []);
+  if (!profile || !types.length) return { added: 0, skipped: "no profile or no lead types yet" };
   let room = opts.limit ?? 60;
   const month = (await withWorkspace(wsId, tx => tx.query("select count(*)::int n from leads where created_at >= date_trunc('month', now()) and (details->>'feed') = 'public'"))).rows[0].n;
   if (ent.limits.leadsPerMonth !== null) room = Math.min(room, Math.max(0, ent.limits.leadsPerMonth - month));
