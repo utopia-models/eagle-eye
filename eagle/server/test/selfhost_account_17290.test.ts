@@ -33,6 +33,7 @@ test("self-host: the account page reads the account, its replies and touches, an
   assert.deepEqual(email.messages.map((m: any) => m.dir), ["out", "in"]);
   assert.equal(d.body.interviews.length, 1);
   assert.equal(d.body.interviews[0].prep.questions[0].q, "Why Acme?");
+  assert.deepEqual([d.body.interviews[0].prep.doDont, d.body.interviews[0].prep.tips, d.body.interviews[0].prep.sources], [[], [], []], "a partial pack gets every list the page reads");
   assert.equal((await api(tok, "GET", "/account-data/Jane")).status, 200, "a name prefix finds the account, as on the hosted page");
   assert.equal((await api(tok, "GET", "/account-data/nobody-here")).status, 404);
   assert.deepEqual((await api(tok, "GET", "/account-data/_list")).body, { rows: [] });
