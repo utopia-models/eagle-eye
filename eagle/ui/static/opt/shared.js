@@ -165,7 +165,7 @@ const EE = (() => {
       tracker: h.tracker, resume: h.resume || null, st: h.state, claim: h.claim || null, timeline: h.timeline, activity: h.activity, raw: h.lag, fit: null, founder: h.founder || null, resumeSent: h.resume_sent || null,
       oneshotJob: h.oneshot || null, warm: h.warm || null, ident: h.ident || null, review: h.review || null, outcome: h.outcome || null,
       tlx: h.tl || null, people: Array.isArray(h.people) ? h.people : [],   // ask 10776: every person reached at the company, each with their own timeline
-      campaigns: h.campaigns || null, campaign_why: h.campaign_why || null, lanes: h.lanes || null,   // fleet-u79fj: one aggregate per campaign type (Utopia email, SalesBlaster email, LinkedIn), server/src/campaign_data.ts
+      campaigns: h.campaigns || null, campaign_why: h.campaign_why || null, lanes: h.lanes || null, dots: h.dots || null, last_touch: h.last_touch || null, replied_at: h.replied_at || null,   // fleet-u79fj: one aggregate per campaign type (Utopia email, SalesBlaster email, LinkedIn), server/src/campaign_data.ts
       application: h.application === undefined ? undefined : h.application || null, campaignPlan: h.campaign_plan || null, companyProfile: h.company_profile || null,   // Feature #16384: the lead tabs (opt/detail.js) read these from the same payload
       journey: h.journey || null,   // fleet-y9ndz: stage, channel lanes (Utopia vs SalesBlaster email, LinkedIn, Application, Upwork) and dated events (server/src/journey.ts)
       salesblaster: h.salesblaster || null,   // 12-13: SalesBlaster campaigns, each person's sends from SalesBlaster mailboxes, its replies (server/src/salesblaster.ts)
@@ -237,10 +237,10 @@ const EE = (() => {
   const hasQS = () => { const h = [F.hasVideo && "video", F.hasDemo && "demo"].filter(Boolean).join(","); return h && "has=" + h; };
   // the owner 12-17 card: the Leads list opens on the LAST 7 DAYS, newest first (the server's own default window); Today, Last 3 days, Last hour and All time are Filter > Posted choices.
   // The default sends no posted/since, so the list and every chip count use the server's 7-day rule (feed.ts selectHuntsAll). Prior art: Linear default views, https://linear.app/docs/custom-views
-  const postedQS = () => F.posted && F.posted !== "week" && "posted=" + F.posted;
+  const postedQS = () => "posted=" + (F.posted || "all");   // 12-20: every lead by default (All time); a window is a filter
   const sinceQS = () => F.posted === "today" && "since=" + encodeURIComponent(startOfToday().toISOString());
   const feedQS = cursor => ["limit=" + PAGE.size, cursor && "cursor=" + encodeURIComponent(cursor), F.kind && F.kind !== "deals" && F.kind !== "playbooks" && "kind=" + F.kind, F.market && "market=" + F.market, F.state && F.state !== "active" && "state=" + F.state, F.video && "video=" + F.video, hasQS(), postedQS(), !REVIEW && F.kind !== "playbooks" && "bucket=" + (F.bucket === "not_sending" ? "not_sending" : "sending"), HV.view === "warm" && "warm=1", (HV.view === "active" || F.state === "active") && !Q.q && "active=1",
-    sinceQS(), Q.q && "q=" + encodeURIComponent(Q.q)].filter(Boolean).join("&");
+    sinceQS(), Q.q && "q=" + encodeURIComponent(Q.q), F.lane && "lane=" + encodeURIComponent(F.lane)].filter(Boolean).join("&");
   // UTO-13567 (the owner 12-11): a chip's count is the list's own count: the same posted window, state and bucket as feedQS, only the kind (and market) differ,
   // so the chip you are on and the "N leads" counter always say the same number (they used to count open rows over 7 days against a Today list).
   const countQS = (kind, market, bucket) => ["limit=1", kind && "kind=" + kind, market && "market=" + market, F.state && F.state !== "active" && "state=" + F.state, F.video && "video=" + F.video, hasQS(), postedQS(),
@@ -294,7 +294,7 @@ const EE = (() => {
   }
 
   // FILTERS (the owner 11-30): kind, state and posted are applied by the SERVER (/api/feed?kind=&state=&posted=&q=); only a tenant's whole-list feed is filtered here.
-  const F = {kind: null, market: null, state: null, posted: null, bucket: null, video: null, hasVideo: null, hasDemo: null, brand: null};   // brand: owner | utopia (the owner 12-18 brand tag; the Accounts Brand chips)   // video: "recorded" = Filter > Video > Recorded (UTO-17238, the owner ask 10931)   // bucket: "not_sending" = Filter > Show > Not working (UTO-10736); null = planned to send + sent
+  const F = {lane: null, kind: null, market: null, state: null, posted: null, bucket: null, video: null, hasVideo: null, hasDemo: null, brand: null};   // brand: owner | utopia (the owner 12-18 brand tag; the Accounts Brand chips)   // video: "recorded" = Filter > Video > Recorded (UTO-17238, the owner ask 10931)   // bucket: "not_sending" = Filter > Show > Not working (UTO-10736); null = planned to send + sent
   // UTO-16560 (the owner ask 10416, 12-11: "by default ... I don't want to see any lead that we're not working"): EVERY Leads view (All, Active, Warm, a search, a State
   // filter) asks the server for bucket=sending, so a lead the fleet filtered out, skipped, refused, held or stopped is never on the list he opens; the leads the fleet
   // is not working are one tap away (Filter > Show > Not working), each with its reason. Only /review (the Ready queue) and Playbooks read no bucket.
@@ -313,7 +313,7 @@ const EE = (() => {
   const STATES = [["active", "Active"], ["posted", "Lead"], ["sent", "Contacted"]];   // step 2b: product stages only (no Ready: that is the fleet's build step, those rows read Lead under Active)
   // UTO-17238 (the owner ask 10931, "filter and see leads that have ... videos sent to them"): leads with a video the owner recorded (recorded or sent with the proposal); the server applies it (/api/v2/leads?video=recorded)
   const VIDEO = [["recorded", "Recorded"]];
-  const POSTED = [["week", "Last 7 days"], ["3d", "Last 3 days"], ["today", "Today"], ["hour", "Last hour"], ["all", "All time"]];   // Last 7 days is the default (F.posted null; the owner 12-17 card, supersedes 12-11 Today); All time pages through every hunt
+  const POSTED = [["all", "All time"], ["week", "Last 7 days"], ["3d", "Last 3 days"], ["today", "Today"], ["hour", "Last hour"]];   // 12-20 (Travis, overnight list item 5): All time is the default (F.posted null), the list header shows the total   // Last 7 days is the default (F.posted null; the owner 12-17 card, supersedes 12-11 Today); All time pages through every hunt
   const KIND_OF = {upwork: "upwork", founder: "founder", cold_apps: "cold_apps", sprint: "sprint", investor: "investor", gov_contract: "gov_contract"};
   const KIND_L = HUNT_L;
   // ?q=4198 opens a lookup from a URL. q finds a hunt by the last digits of its Upwork job id, its slug (up-...-4198) or words of its title/company, across ALL rows.
@@ -345,7 +345,7 @@ const EE = (() => {
     return q.split(/\s+/).every(t => /^\d+$/.test(t) ? (h.id.endsWith(t) || String(r.job_tag || "").endsWith(t)) : h.text.includes(t)); };
   const startOfToday = etStartOfToday;
   const postedSince = () => F.posted === "hour" ? Date.now() - 36e5 : F.posted === "3d" ? Date.now() - 3 * 864e5 : F.posted === "today" ? startOfToday().getTime() : F.posted === "all" ? null : Date.now() - 7 * 864e5;
-  const filtered = () => !!(F.kind || F.market || F.state || F.video || F.hasVideo || F.hasDemo || (F.posted && F.posted !== "week"));
+  const filtered = () => !!(F.kind || F.market || F.state || F.video || F.hasVideo || F.hasDemo || (F.posted && F.posted !== "all"));
   // the whole-list fallback (a tenant feed with no page block): the same filters in the page
   const kindOk = r => (!F.kind || kindSet().includes(r.leadSource)) && (!F.market || r.market === F.market);
   const match = r => kindOk(r) && (!F.state || F.state === "active" || (r.st?.key === F.state)) && (postedSince() == null || Date.parse(r.ts) >= postedSince()) && (!F.video || ["recorded", "sent"].includes(r.st?.video?.key)) && (!F.hasVideo || r.st?.video?.key === "sent") && qMatch(r);

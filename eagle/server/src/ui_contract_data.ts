@@ -14,7 +14,7 @@ const body = {
   leadTabs: [{ key: "overview", label: "Overview" }, { key: "application", label: "Application" }, { key: "campaigns", label: "Campaigns", labelFor: { upwork: "Proposal" } }, { key: "company", label: "Company" }],
   navTabs: [{ key: "leads", label: "Leads", platforms: ["web", "mobile"] }, { key: "accounts", label: "Accounts", platforms: ["web", "mobile"] }, { key: "data", label: "Data", platforms: ["web", "mobile"] },
     { key: "startups", label: "Job boards", platforms: ["mobile"] }, { key: "live", label: "Live", platforms: ["mobile"] }],
-  posted: [{ key: "week", label: "Last 7 days" }, { key: "3d", label: "Last 3 days" }, { key: "today", label: "Today" }, { key: "hour", label: "Last hour" }, { key: "all", label: "All time" }],
+  posted: [{ key: "all", label: "All time" }, { key: "week", label: "Last 7 days" }, { key: "3d", label: "Last 3 days" }, { key: "today", label: "Today" }, { key: "hour", label: "Last hour" }],   // 12-20: All time is the default
   campaignTypes: Object.entries(CAMPAIGN).map(([key, label]) => ({ key, label })),
   speedLabels: { posted_to_applied: "Posted to applied", found_to_applied: "Found to applied" },
 };

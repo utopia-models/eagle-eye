@@ -55,3 +55,14 @@ test("jobNotSending: the application's own refusal, filtered-out and no-submitte
   assert.match(jobNotSending("founder", { noSubmitter: "No submitter for this site: nothing can send an application to himalayas.app" })!, /^No submitter/);
   assert.equal(jobNotSending("cold_apps", { appStatus: "needs_answers", appText: "Needs answers to screening questions" }), null);
 });
+
+test("12-20: jobId4 reads ?gh_jid=, workday JR-, workable, gem and breezy ids, never the row uuid", async () => {
+  const { jobId4 } = await import("../src/hunt_bucket.ts");
+  const id = "01a28ac4-5dbf-7017-a1c9-b9335dc63af2";
+  assert.equal(jobId4({ kind: "founder", url: "https://thinkofus.org/who-we-are/careers/job-position?gh_jid=4736229006", id }), "9006");
+  assert.equal(jobId4({ kind: "founder", url: "https://equinix.wd1.myworkdayjobs.com/External/job/X/Principal-Engineer_JR-165318", id }), "5318");
+  assert.equal(jobId4({ kind: "founder", url: "https://apply.workable.com/usemate/j/3F13BBF5B0/", id }), "f5b0");
+  assert.equal(jobId4({ kind: "founder", url: "https://competitive-range-solutions-llc.breezy.hr/p/8e06c80e9eb6-software-engineer", id }), "9eb6");
+  assert.equal(jobId4({ kind: "founder", url: "https://jobs.ashbyhq.com/fresnosummit/19a07e5f-e50e-4f4d-a22d-596be105cb70", id }), "cb70");
+  assert.equal(jobId4({ kind: "founder", url: "https://himalayas.app/companies/x/jobs/ios-software-engineer", id }), "3af2");
+});

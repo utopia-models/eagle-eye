@@ -130,24 +130,38 @@ export async function applicationDetail(url: string | null, db = APPS_DB): Promi
   } finally { c.close(); }
 }
 
-/** UTO-10698: the application's own stop words for these posting URLs (one read): status, result.detail and confirm_state. Read-only; {} when the database is not on this host. */
-export async function applicationStops(urls: string[], db = APPS_DB): Promise<Map<string, { status: string | null; detail: string | null; confirm_state: string | null }>> {
-  const out = new Map<string, { status: string | null; detail: string | null; confirm_state: string | null }>();
-  if (!urls.length || !existsSync(db)) return out;
-  const { DatabaseSync } = await import("node:sqlite");
+/** UTO-10698: the application's own stop words for these posting URLs (one read): status, result.detail and confirm_state. Read-only; {} when the database is not on this host.
+ *  12-20 (all-leads list 21 s): application_timing has no url index, so one lookup per URL scanned the table 3,800 times (17 s); now ONE scan builds the url map, kept 30 s. */
+type AppStop = { status: string | null; detail: string | null; confirm_state: string | null };
+let stopCache: { db: string; at: number; m: Map<string, AppStop> } | null = null;
+const STOP_TTL_MS = 30_000;
+function stopMap(db: string, DatabaseSync: any): Map<string, AppStop> {
+  if (stopCache && stopCache.db === db && Date.now() - stopCache.at < STOP_TTL_MS) return stopCache.m;
+  const m = new Map<string, AppStop & { sub: boolean }>();
   const c = new DatabaseSync(db, { readOnly: true });
   try {
     const cols = new Set((c.prepare("pragma table_info(application_timing)").all() as any[]).map(r => r.name));
-    if (!cols.size) return out;
-    const pick = (n: string) => cols.has(n) ? n : "null as " + n;
-    const q = c.prepare(`select status, ${pick("result")}, ${pick("confirm_state")} from application_timing where url = ? order by (status = 'submitted') desc limit 1`);
-    for (const u of urls) {
-      const r = q.get(u) as any; if (!r) continue;
-      let detail: string | null = null;
-      try { const j = r.result ? JSON.parse(r.result) : null; detail = j?.detail ?? j?.reason ?? j?.error ?? null; if (detail != null && typeof detail !== "string") detail = JSON.stringify(detail); } catch { detail = null; }
-      out.set(u, { status: r.status ?? null, detail, confirm_state: r.confirm_state ?? null });
+    if (cols.size) {
+      const pick = (n: string) => cols.has(n) ? n : "null as " + n;
+      for (const r of c.prepare(`select url, status, ${pick("result")}, ${pick("confirm_state")} from application_timing where url is not null`).all() as any[]) {
+        const sub = r.status === "submitted", prev = m.get(r.url);
+        if (prev && (prev.sub || !sub)) continue;   // the submitted record wins, else the first one read (the old query's order)
+        let detail: string | null = null;
+        try { const j = r.result ? JSON.parse(r.result) : null; detail = j?.detail ?? j?.reason ?? j?.error ?? null; if (detail != null && typeof detail !== "string") detail = JSON.stringify(detail); } catch { detail = null; }
+        m.set(r.url, { status: r.status ?? null, detail, confirm_state: r.confirm_state ?? null, sub });
+      }
     }
   } finally { c.close(); }
+  const out = new Map<string, AppStop>([...m].map(([u, { sub: _s, ...v }]) => [u, v]));
+  stopCache = { db, at: Date.now(), m: out };
+  return out;
+}
+export async function applicationStops(urls: string[], db = APPS_DB): Promise<Map<string, AppStop>> {
+  const out = new Map<string, AppStop>();
+  if (!urls.length || !existsSync(db)) return out;
+  const { DatabaseSync } = await import("node:sqlite");
+  const m = stopMap(db, DatabaseSync);
+  for (const u of urls) { const r = m.get(u); if (r) out.set(u, r); }
   return out;
 }
 

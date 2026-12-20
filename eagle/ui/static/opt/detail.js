@@ -531,7 +531,7 @@
 
 
     // ONE activity feed replaces the Timeline and VSL build panels (the header track above is the one timeline); the VSL and the cover letter that went out stay
-    if (r.tl || r.st) { CURR = r; C.push(window.EECampaigns && EECampaigns.lanesCard ? EECampaigns.lanesCard(r, card) : "", nextCard(r), window.EECampaigns ? EECampaigns.page(r, card) : "", window.EEJourney ? EEJourney.page(r, card) : "", peopleCard(r), salesblasterCard(r), activity(r), buildPanel(r), versionsCard(r), variantsGrid(r), resumeSentCard(r)); const vc = vslCards(r); C.push(vc[0], dataCard(r), ...resumeCard(r), ...vc.slice(1), ...letterCard(r), ...restoredCards(r)); C.push(applicationCard(r), campaignPlanCard(r), companyCard(r)); setTimeout(reviewPaint, 0); setTimeout(() => { const d = document.querySelector('details[data-card="data"]'); if (d && d.open) loadGen(d); }, 0); }
+    if (r.tl || r.st) { CURR = r; C.push(window.EECampaigns && EECampaigns.timelines ? EECampaigns.timelines(r, card) : "", nextCard(r), window.EECampaigns ? EECampaigns.page(r, card) : "", window.EEJourney ? EEJourney.page(r, card) : "", peopleCard(r), salesblasterCard(r), activity(r), buildPanel(r), versionsCard(r), variantsGrid(r), resumeSentCard(r)); const vc = vslCards(r); C.push(vc[0], dataCard(r), ...resumeCard(r), ...vc.slice(1), ...letterCard(r), ...restoredCards(r)); C.push(applicationCard(r), campaignPlanCard(r), companyCard(r)); setTimeout(reviewPaint, 0); setTimeout(() => { const d = document.querySelector('details[data-card="data"]'); if (d && d.open) loadGen(d); }, 0); }
 
     // Signal
     {

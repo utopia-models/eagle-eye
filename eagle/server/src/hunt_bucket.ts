@@ -88,9 +88,13 @@ export function jobId4(r: { kind?: string | null; job_id?: string | null; url?: 
   const src = String(r.external_id ?? r.url ?? "");
   const u = src.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-([0-9a-f]{12})\/?(?:[?#].*)?$/i);
   if (u) return last4(u[1].toLowerCase());
-  const q = src.match(/[?&]id=(\d{4,})/);
+  // 12-20 (audit item 7, rows showed the row's own uuid tail for ?gh_jid= career pages): a job id in the query (?id=, ?gh_jid=, ?jobId=, ?job_id=, ?jid=)
+  const q = src.match(/[?&](?:id|gh_jid|jobid|job_id|jid|jobreqid|req_id|requisitionid)=(\d{4,})/i);
   if (q) return last4(q[1]);
   const path = src.replace(/[?#].*$/, "").replace(/\/+$/, "");
-  const n = path.match(/(\d{4,})$/) ?? path.match(/_[A-Za-z]*(\d{4,})(?:-\d+)?$/);
-  return n ? last4(n[1]) : fromRow;
+  const n = path.match(/(\d{4,})$/) ?? path.match(/_[A-Za-z]*-?(\d{4,})(?:-\d+)?$/);
+  if (n) return last4(n[1]);
+  // an opaque posting id as the last path segment (workable /j/3F13BBF5B0, gem base64 ids, breezy /p/8e06c80e9eb6-title): its last 4
+  const seg = path.split("/").pop() ?? "", tok = seg.match(/^([0-9a-f]{10,})-/i)?.[1] ?? (/^(?=.*\d)[A-Za-z0-9_]{10,}$/.test(seg) ? seg : null);
+  return tok ? last4(tok.toLowerCase()) : fromRow;
 }
