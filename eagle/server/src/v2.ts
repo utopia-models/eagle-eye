@@ -12,6 +12,7 @@ import { withSalesBlaster } from "./salesblaster.ts";
 import { withJourney } from "./journey.ts";
 import { withCampaigns } from "./campaign_data.ts";
 import { laneIds, repliedIds, withDots } from "./campaign_strip.ts";
+import { withParts } from "./service_parts.ts";
 import { wsRunsBuildPipeline } from "./tenant.ts";
 
 import { withWorkspace } from "./db.ts";
@@ -379,6 +380,7 @@ async function rowsFor(ws: string, lights: { id: string; state: HuntState; type:
   await withSalesBlaster(ws, rows);  // 12-13: the SalesBlaster campaign, each person's sends from SalesBlaster mailboxes, its replies
   await withCampaigns(ws, rows);
   await withDots(ws, rows);  // the owner 12-20: the 4 campaign dots (Utopia Email, SalesBlaster Email, LinkedIn, Network Map), last touch, replied  // fleet-u79fj: one aggregate card per campaign type (Utopia email, SalesBlaster email, LinkedIn), expanding to people and touches
+  await withParts(ws, rows);  // the owner 12-20: the three parts on every lead (Auto-Apply, Direct Outreach, Personalized URL)
   withJourney(rows);  // fleet-y9ndz: stage (Lead..Paid), one lane per channel (Application, Utopia email, SalesBlaster email, LinkedIn, Upwork), dated events
   return rows;
 }

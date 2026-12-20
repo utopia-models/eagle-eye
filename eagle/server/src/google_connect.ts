@@ -32,6 +32,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { withWorkspace, asOwner, HttpError, type Tx } from "./db.ts";
 import { readWorkspace, need } from "./app.ts";
 import { signedInEmail } from "./identity.ts";
+import { partsModeTx } from "./service_parts.ts";
 import { auth, BASE, googleClient } from "./auth.ts";
 import { seal, open, vault } from "./secrets.ts";
 
@@ -297,6 +298,7 @@ export async function sendGuard(tx: Tx, touchId: string): Promise<{ hold?: strin
   if (t.status !== "queued") return { stop: `this send is ${t.status}` };
   const s = await sendSettings(tx);
   if (s.paused) return { hold: `sending is paused${s.reason ? ` (${s.reason})` : ""}` };
+  if (await partsModeTx(tx) === "auto_apply") return { hold: "Direct Outreach is off: this account runs Auto-Apply only" };   // service_parts.ts (the owner 12-20)
   if (t.details.paused) return { hold: "campaign paused" };
   if (t.details.head && t.head_status !== "sent") return t.head_status && t.head_status !== "queued" && t.head_status !== "drafted" ? { stop: `the first email is ${t.head_status}` } : { hold: "waiting for the first email" };
   if (t.due_at && new Date(t.due_at) > new Date()) return { hold: "scheduled" };

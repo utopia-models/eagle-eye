@@ -95,8 +95,8 @@ const EEStartups = (() => {
     return r.slice().sort((a, b) => { const x = k(a), y = k(b); return (x < y ? -1 : x > y ? 1 : 0) * S.dir || a.rank - b.rank; });
   }
   function record(c) {
-    const kv = [["/for page", link(c.for_url, c.for_url.replace(/^https:\/\//, ""))], ["Size", esc(c.size_band || "—") + (c.size_basis ? ` <span class="st-m">(${esc(c.size_basis)})</span>` : "")],
-      ["Domain", esc(c.domain.join(", ") || "—")], ["Page role", esc(c.page_role || "—")], ["Campaign", esc(c.campaign?.status || "—") + (c.campaign?.why ? ` <span class="st-m">${esc(c.campaign.why)}</span>` : "")],
+    const kv = [["Personalized URL", link(c.for_url, c.for_url.replace(/^https:\/\//, ""))], ["Size", esc(c.size_band || "—") + (c.size_basis ? ` <span class="st-m">(${esc(c.size_basis)})</span>` : "")],
+      ["Domain", esc(c.domain.join(", ") || "—")], ["Page role", esc(c.page_role || "—")], ["Direct Outreach", esc(c.campaign?.status || "—") + (c.campaign?.why ? ` <span class="st-m">${esc(c.campaign.why)}</span>` : "")],
       ["Next step", `<b>${esc(c.next?.what || "—")}</b>${c.next?.at ? " · " + et(c.next.at) : ""}${c.next?.why && c.next.why !== "scheduled" ? ` <span class="st-m">(${esc(c.next.why)})</span>` : ""}`],
       ["Score", `${esc(c.score)} · rank ${esc(c.rank)} of ${esc(S.data.startups.companies.length)}`]];
     const people = c.people.length ? `<table class="st-tbl people"><tr><th>Name</th><th>Role</th><th>Email</th><th>LinkedIn</th><th>Sent</th></tr>${c.people.map(p => `<tr>
@@ -132,7 +132,7 @@ const EEStartups = (() => {
     const head = `<div class="st-head">${H.map(([k, l]) => `<button type="button" data-st-sort="${k}" ${S.sort === k ? "data-on" : ""}>${l}${S.sort === k ? (S.dir < 0 ? " ↓" : " ↑") : ""}</button>`).join("")}</div>`;
     const body = r.slice(0, S.shown).map(c => `<div class="st-row" data-st="${esc(c.slug)}" aria-expanded="${S.open === c.slug}">
         <span class="st-n"><b>${esc(c.rank)}</b><div class="m">${esc(c.score)}</div></span>
-        <div class="c"><span class="t">${esc(c.company)}</span><span class="m t">${esc(c.size_band || "")} · ${link(c.for_url, "/for page")}</span></div>
+        <div class="c"><span class="t">${esc(c.company)}</span><span class="m t">${esc(c.size_band || "")} · ${link(c.for_url, "Personalized URL")}</span></div>
         <span class="x st-n">${esc(c.open_jobs_n)}<div class="m">${c.post_age_days != null ? esc(c.post_age_days) + "d" : ""}</div></span>
         <span class="x">${c.applied_n ? `<span class="st-pill ok">${esc(c.applied_n)} sent</span>` : c.applications.length ? `<span class="st-pill dim">${esc(c.applications[0].status.replace(/_/g, " "))}</span>` : "—"}</span>
         <span class="x st-n">${esc(c.emailable_n)}<span class="m"> / ${esc(c.people_n)}</span><div class="m">${esc(c.linkedin_n)} LinkedIn</div></span>

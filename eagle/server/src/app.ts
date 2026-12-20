@@ -1,4 +1,5 @@
 import { accountTimeline, accountPage } from "./account_crm.ts";
+import { partsRoutes } from "./service_parts.ts";
 import { week } from "./week.ts";
 import { Hono, type Context } from "hono";
 import { existsSync, readFileSync } from "node:fs";
@@ -185,6 +186,7 @@ export function buildApp() {
   authRoutes(app);
   ownerGateway(app);   // eagle-host only: the signed-in owner gets the full UI through eagle-edge (EAGLE_OWNER_EDGE); everyone else only the customer paths
   productRoutes(app);
+  partsRoutes(app);   // the owner 12-20: Auto-Apply only, or all three (Auto-Apply, Direct Outreach, Personalized URL)
   mailRelayRoute(app);
 
   // ---------- public one-shot viewer + watch beacon (no token; see viewer.ts) ----------
