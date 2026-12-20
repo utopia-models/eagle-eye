@@ -147,4 +147,4 @@ docker compose down          # stop (data stays in the volume);  docker compose 
 ## Have us run it
 
 Most people would rather not run servers. **Pro, $23/mo:** we host Eagle Eye for you, no setup.
-**Full Service, $1,999 founding ($2,999 list):** we run your whole job search; you show up and close the interview. Hired in 90 days or your money back. [utopiamodels.ai/hired](https://utopiamodels.ai/hired)
+**Full Service, from $500/mo:** we search contracts and jobs with Eagle Eye for you; you only take the calls. [utopiamodels.ai/eagle](https://utopiamodels.ai/eagle)
