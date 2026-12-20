@@ -10,6 +10,7 @@ import { withPeople } from "./company_people.ts";
 import { withSalesBlaster } from "./salesblaster.ts";
 import { withJourney } from "./journey.ts";
 import { withCampaigns } from "./campaign_data.ts";
+import { laneIds, repliedIds, withDots } from "./campaign_strip.ts";
 import { wsRunsBuildPipeline } from "./tenant.ts";
 
 import { withWorkspace } from "./db.ts";
@@ -216,7 +217,7 @@ function rowsFrom(d: any, ids: string[], states: Map<string, HuntState>, kinds: 
   return rows;
 }
 
-export type HuntsQuery = HuntFilter & { cursor?: string; limit?: number; bucket?: Bucket };
+export type HuntsQuery = HuntFilter & { cursor?: string; limit?: number; bucket?: Bucket; lane?: string };
 
 /** the owner 12-01 (vsl_review_flow_1201): the list is ordered ONLY by status: Ready to send (oldest ready first) > Building > Found > Sent > Stopped (bottom). The order is the review queue's
  *  (review.ts sortQueue, cached 3 s / stale-while-revalidate 30 s); a hunt outside the queue (an unsent backlog post older than 72 h) sits after Sent, newest first, as before. */
@@ -250,9 +251,16 @@ export function huntsPageStart(all: { id: string }[], cursor?: string | null): {
 export async function v2Hunts(ws: string, o: HuntsQuery) {
   const t0 = Date.now(), limit = Math.min(50, Math.max(1, Math.floor(o.limit || 10)));
   // UTO-10736: with `bucket`, the list is split into sending (planned to send + sent) and not_sending (with the reason); counts of both ride on the page
-  const sel = (await selectHunts(ws, o.bucket ? { ...o, all: true } : o)).filter(r => typeLabel(r.type) != null);   // fleet#10562: calls / application rows are not hunts
+  // the owner 12-20: a tap on a campaign card filters the list to that campaign state over ALL leads (campaign_strip.ts), not the 7-day window
+  const lane = await laneIds(ws, o.lane);
+  if (lane) o = { ...o, bucket: undefined };   // a campaign filter lists every lead in that state, worked or not
+  const sel0 = (await selectHunts(ws, lane ? { ...o, posted: "all", all: true } : o.bucket ? { ...o, all: true } : o)).filter(r => typeLabel(r.type) != null);
+  const sel = lane ? sel0.filter(r => lane.has(r.id)) : sel0;   // fleet#10562: calls / application rows are not hunts
   // UTO-16560 (the owner ask 10416): Active and Warm keep their own order, but with a bucket they read the review status too, so a review-stopped row leaves them like every other view
   const { all: ordered, info } = o.warm || o.active ? { all: sel, info: o.bucket ? (await byStatus(ws, sel)).info : new Map() } : { all: byPosted(sel), info: (await byStatus(ws, sel)).info };   // the owner 12-07: newest POSTED first on every tab; the review status still rides on the row   // UTO-8109: the Warm view keeps newest-warm-first; UTO-8685: Active keeps its own order
+  // the owner 12-20: replies first, then newest (stable: the order inside each group is kept)
+  const rep = await repliedIds(ws);
+  if (rep.size) { const a = ordered.filter(r => rep.has(r.id)), b = ordered.filter(r => !rep.has(r.id)); ordered.splice(0, ordered.length, ...a, ...b); }
   let all = ordered, counts: { sending: number; not_sending: number } | undefined, why = new Map<string, string | null>();
   if (o.bucket) {
     const oc = await outcomesFor(ws, ordered.map(r => r.id));
@@ -363,7 +371,8 @@ async function rowsFor(ws: string, lights: { id: string; state: HuntState; type:
   await withTypes(ws, rows);   // docs/features/hunt-types.md section 7: type, build_v, video_v on every row
   await withPeople(ws, rows);  // ask 10776: every person reached at the company, each with their own timeline
   await withSalesBlaster(ws, rows);  // 12-13: the SalesBlaster campaign, each person's sends from SalesBlaster mailboxes, its replies
-  await withCampaigns(ws, rows);  // fleet-u79fj: one aggregate card per campaign type (Utopia email, SalesBlaster email, LinkedIn), expanding to people and touches
+  await withCampaigns(ws, rows);
+  await withDots(ws, rows);  // the owner 12-20: the 4 campaign dots (Utopia Email, SalesBlaster Email, LinkedIn, Network Map), last touch, replied  // fleet-u79fj: one aggregate card per campaign type (Utopia email, SalesBlaster email, LinkedIn), expanding to people and touches
   withJourney(rows);  // fleet-y9ndz: stage (Lead..Paid), one lane per channel (Application, Utopia email, SalesBlaster email, LinkedIn, Upwork), dated events
   return rows;
 }

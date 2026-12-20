@@ -373,9 +373,9 @@ function rowHTML(r, view) {
       <div class="flex items-center gap-1.5" data-status-line>${stChip(r)}</div>
       ${r.salesblaster?.enrolled ? `<div class="meta" data-sb-enrolled style="white-space:normal">${esc(r.salesblaster.enrolled.line)}</div>` : ""}
       ${r.nsReason ? `<div class="meta" data-not-sending-reason style="white-space:normal">${esc(r.nsReason)}</div>` : ""}
-      ${window.EECampaigns ? EECampaigns.row(r) : ""}
+      ${r.dots?.length && window.EECampaigns ? EECampaigns.dots(r) : `${window.EECampaigns ? EECampaigns.row(r) : ""}
       ${window.EEJourney ? EEJourney.row(r) : ""}
-      ${window.EERecord ? EERecord.slot(r) : ""}
+      ${window.EERecord ? EERecord.slot(r) : ""}`}
     </div>
   </div>`;
 }
@@ -383,7 +383,7 @@ function rowHTML(r, view) {
 // THE TOP ROW (the owner 11-30: "That row really only needs the filter and the search, nothing else"): the search box and the Filter menu. Kind, state and
 // posted are applied by the server; the menu also holds the match count, Clear.
 const countText = () => { if (F.kind === "cold_apps" && EE_OWNER && EE.data?.coldapps && !EE.REVIEW) { const n = EE.data.coldapps.total; return n + " application" + (n === 1 ? "" : "s"); } const n = PAGE.total, on = Object.values(F).some(Boolean); return n == null ? "" : EE.REVIEW ? n + " ready to send" : n + " lead" + (n === 1 ? "" : "s") + (on || Q.q ? " match" : ""); };
-function onTotal() { const c = EE.$("[data-count]"); if (c) c.textContent = countText(); if (KC_KEY !== EE.countQS("", "", "")) kindCounts(); }   // UTO-13567: a filter change recounts the chips
+function onTotal() { document.querySelectorAll("[data-count]").forEach(c => { c.textContent = countText(); }); if (KC_KEY !== EE.countQS("", "", "")) kindCounts(); }   // UTO-13567: a filter change recounts the chips
 function renderBar(view) {
   if (view === "settings") return `<span class="text-[13px] font-semibold text-pale">Data</span><span class="text-[13px] text-dim">rules, resume and the files behind Eagle Eye</span>`;
   if (EE.REVIEW && view === "leads") return `<span class="${cap}">Review</span><span class="text-[13px] text-dim" data-count>${countText()}</span>`;
@@ -392,9 +392,9 @@ function renderBar(view) {
   if (F.kind === "playbooks") return window.EEKit ? EEKit.bar() : "";   // UTO-6611: the resource kit, grouped by ADR-0049 domain
   // fleet-wsm5z (the owner 12-14): ONE Filter button on desktop and phone, no chip row; Kind is multi-select (Startups + Cold apps), the button names the kinds picked
   // and counts the filters on. Prior art: Linear's Filter button and menu (https://linear.app/docs/filters); on a phone the menu is a bottom sheet (Material 3 bottom sheets, https://m3.material.io/components/bottom-sheets).
-  const ks = EE.kindSet(), on = Object.entries(F).reduce((n, [k, v]) => n + (!v || (k === "posted" && v === "week") ? 0 : k === "kind" ? ks.length : 1), 0);
+  const ks = EE.kindSet(), on = Object.entries(F).reduce((n, [k, v]) => n + (!v || (k === "posted" && v === "all") ? 0 : k === "kind" ? ks.length : 1), 0);
   const kindSum = SRC.filter(([v]) => v.split(",").every(k => ks.includes(k))).map(x => x[1]).join(" + ");
-  const isOn = (k, v) => (k === "kind" ? v.split(",").every(x => ks.includes(x)) : k === "posted" ? (F.posted || "week") === v : F[k] === v) || (k === "posted" && v === "week" && !F.posted) || (k === "bucket" && v === "" && !F.bucket);   // Last 7 days and Working are the defaults (null)
+  const isOn = (k, v) => (k === "kind" ? v.split(",").every(x => ks.includes(x)) : k === "posted" ? (F.posted || "all") === v : F[k] === v) || (k === "posted" && v === "all" && !F.posted) || (k === "bucket" && v === "" && !F.bucket);   // Last 7 days and Working are the defaults (null)
   const opt = (k, v, l) => `<button data-f="${k}" data-v="${v}" aria-pressed="${isOn(k, v)}" class="flex w-full items-center gap-1.5 rounded px-2 py-2 text-left text-[13px] hover:bg-accent/10 ${isOn(k, v) ? "bg-accent/15 font-semibold text-pale" : "text-mute"}">${isOn(k, v) ? icon("check", "!w-3.5 !h-3.5 shrink-0 text-accent") : ""}${l}</button>`;
   const box = (k, v, l) => `<button data-f="${k}" data-v="${v}" role="menuitemcheckbox" aria-checked="${isOn(k, v)}" aria-pressed="${isOn(k, v)}" class="fopt flex w-full items-center gap-2 rounded px-2 py-2 text-left text-[13px] hover:bg-accent/10 ${isOn(k, v) ? "font-semibold text-pale" : "text-mute"}"><span class="fbox" aria-hidden="true">${isOn(k, v) ? icon("check", "!w-3 !h-3") : ""}</span><b class="fkc" data-kc="${v}">${KC[v] ?? ""}</b><span class="flex-1">${l}</span></button>`;
   const kindCol = `<div data-kind-col><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">Source</div>${liveSrc().map(([v, l]) => box("kind", v, l)).join("")}${FAMS.some(famPaused) ? `<div class="fpaused"><div class="fplab">Paused</div>${FAMS.filter(famPaused).map(f => `<div class="fprow"><span>${f[2]}</span><button type="button" data-src-toggle="${f[0]}" class="fpres">Resume</button></div>`).join("")}</div>` : ""}${ks.includes("cold_apps") ? opt("market", "egypt", "Regional only") : ""}</div>`;
@@ -404,7 +404,7 @@ function renderBar(view) {
     class="h-8 w-full rounded-md border border-line bg-transparent pl-7 pr-2 text-[14px] text-ink placeholder:text-dim"></div>`
     // UTO-13097 (L-03): the Filter menu beside the search: kind, state, posted (This week by default), show, video (UTO-17238: Recorded), the match count and Clear
     + `<button type="button" data-open-data class="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-mute hover:bg-accent/10" title="Job rules, your resume and the files behind Eagle Eye">Data</button>`
-    + `<div class="relative flex shrink-0 items-center"><button type="button" data-pop="filter" aria-haspopup="true" class="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] ${on ? "font-semibold text-pale" : "text-mute"} hover:bg-accent/10">${icon("filter", "!w-3.5 !h-3.5")}Filter<span class="fsum" data-filter-window>${esc((POSTED.find(x => x[0] === (F.posted || "week")) || [])[1] || "Last 7 days")}</span>${kindSum ? `<span class="fsum" data-filter-kinds>${esc(kindSum)}</span>` : ""}${on ? ` <b data-filter-on class="fon">${on}</b>` : ""}</button>${nPaused() ? `<span class="fnote" data-paused-note>${nPaused()} source${nPaused() > 1 ? "s" : ""} paused</span>` : ""}
+    + `<div class="relative flex shrink-0 items-center"><button type="button" data-pop="filter" aria-haspopup="true" class="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] ${on ? "font-semibold text-pale" : "text-mute"} hover:bg-accent/10">${icon("filter", "!w-3.5 !h-3.5")}Filter<span class="fsum" data-filter-window>${esc((POSTED.find(x => x[0] === (F.posted || "all")) || [])[1] || "All time")}</span>${kindSum ? `<span class="fsum" data-filter-kinds>${esc(kindSum)}</span>` : ""}${on ? ` <b data-filter-on class="fon">${on}</b>` : ""}</button><span class="fnote" data-count data-list-total style="font-weight:600;color:var(--ds-gray-1000)">${countText()}</span>${nPaused() ? `<span class="fnote" data-paused-note>${nPaused()} source${nPaused() > 1 ? "s" : ""} paused</span>` : ""}
     <div data-popbody="filter" hidden role="menu" aria-label="Filters" class="absolute right-0 top-full z-30 mt-1 grid w-[460px] grid-cols-3 gap-2 rounded-lg border border-line bg-ink-2 p-2 shadow-xl" style="background:var(--ds-background-100);width:560px;max-width:calc(100vw - 24px)">
     <div class="fhead col-span-3"><b>Filters</b><button type="button" data-pop="filter" class="fdone">Done</button></div>
     ${kindCol}${col("State", "state", STATES)}${col("Posted", "posted", POSTED)}${col("Show", "bucket", EE.SHOW)}<div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">View</div><button type="button" data-toggle-campaigns role="menuitemcheckbox" aria-checked="${campOn()}" class="fopt flex w-full items-center gap-2 rounded px-2 py-2 text-left text-[13px] hover:bg-accent/10 ${campOn() ? "font-semibold text-pale" : "text-mute"}"><span class="fbox" aria-hidden="true">${campOn() ? icon("check", "!w-3 !h-3") : ""}</span><span class="flex-1">Campaign stats</span></button></div>
@@ -497,11 +497,13 @@ function renderList(view, rows, all = rows) {
   if (F.kind === "playbooks" && window.EEKit) return EEKit.list();   // Playbooks = the resource kit (UTO-6611): entries by ADR-0049 domain, each with the leads and accounts that used it
   NEWEST = all.reduce((m, r) => Math.max(m, r.ts ? Date.parse(r.ts) : 0), 0);   // the whole list, not the window on screen (UTO-7172)
   if (F.kind === "cold_apps" && EE_OWNER && window.EEColdApps && !EE.REVIEW) return EEColdApps.list(EE.data?.coldapps);   // 12-13: one row per application, not the hunts feed
-  if (!rows.length && PAGE.more) return sentinel();
-  if (!rows.length) return `<div class="empty">${icon("inbox")}${EE.REVIEW ? "Nothing is ready to send" : Q.q ? `No lead matches "${esc(Q.q)}" <button data-qclear class="ml-2 rounded px-1 text-pale underline underline-offset-2">Clear</button>` : EE.filtered() ? "No leads match these filters" : "No leads"}</div>`;
+  // the owner 12-20: the 4 campaigns head the Leads list, always (was the Filter > View option, off by default since 12-16)
+  const strip = window.EECampaigns && !EE.REVIEW && view === "leads" ? EECampaigns.strip() : "";
+  if (!rows.length && PAGE.more) return strip + sentinel();
+  if (!rows.length) return strip + `<div class="empty">${icon("inbox")}${EE.REVIEW ? "Nothing is ready to send" : Q.q ? `No lead matches "${esc(Q.q)}" <button data-qclear class="ml-2 rounded px-1 text-pale underline underline-offset-2">Clear</button>` : EE.filtered() ? "No leads match these filters" : "No leads"}</div>`;
   // the owner 12-01 (vsl_review_flow_1201): the list opens on leads in status order; the people and pipelines block sits below them
   // fleet-u79fj: the campaigns overview (Utopia email, SalesBlaster email, LinkedIn over 7 days) heads the Leads list
-  return (campOn() && window.EECampaigns && !EE.REVIEW ? EECampaigns.overview() : "") + rows.map(r => rowHTML(r, view)).join("") + sentinel();   // Deals moved to Accounts (the owner 12-07): no pursuit block under the leads
+  return strip + rows.map(r => rowHTML(r, view)).join("") + sentinel();   // Deals moved to Accounts (the owner 12-07): no pursuit block under the leads
 }
 // the Deals block (people with an open deal + the four pipelines, shown under the leads in All and alone under the Deals chip): filled again once /api/accounts has answered
 // Leads is ONE list (the owner 12-03): a chip per kind (counts = the list's own window), then the saved views; Accounts gets its group chips. Job hunt is the Cold apps chip.
@@ -702,7 +704,7 @@ every(weeklyLoad, 2000);
 
 
 loadSources(); loadHuntTypes(); loadProfile(); kindCounts(); every(kindCounts, 60000);
-const APP = EE.app({list: EE.$("#list"), bar: EE.$("#bar"), page: EE.$("#page"), renderList, renderBar, renderDetail, addRows, appendRows, rowHTML, sentinel, onTotal, noIntro: true});
+const APP = window.APP = EE.app({list: EE.$("#list"), bar: EE.$("#bar"), page: EE.$("#page"), renderList, renderBar, renderDetail, addRows, appendRows, rowHTML, sentinel, onTotal, noIntro: true});
 </script>
 </body>
 </html>

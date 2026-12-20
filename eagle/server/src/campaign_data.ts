@@ -20,8 +20,8 @@ import { ccJoin, nameKey } from "./cc_join.ts";
 
 export type CType = "utopia_email" | "salesblaster_email" | "linkedin";
 export type CTouchState = "sent" | "bounced" | "queued" | "at_desk" | "refused" | "failed";
-export type CTouch = { step: string; label: string; at: string | null; state: CTouchState; note?: string | null };
-export type CPerson = { name: string; handle: string | null; touches: CTouch[]; replied: boolean; positive: boolean; bounced: boolean };
+export type CTouch = { step: string; label: string; at: string | null; state: CTouchState; note?: string | null; text?: string | null };
+export type CPerson = { name: string; handle: string | null; touches: CTouch[]; replied: boolean; positive: boolean; bounced: boolean; replies?: { at: string | null; text: string | null }[] };
 export type CStat = { type: CType; label: string; people: number; touches: number; bounced: number; opened: number | null; opened_why: string | null; replied: number;
   positive: number | null; refused: number; pending: number; last_at: string | null; next_at: string | null; persons: CPerson[]; source: string };
 
@@ -50,8 +50,8 @@ export function touchState(channel: string, status: string): CTouchState | null 
   return null;
 }
 
-type Raw = { channel: string; step: string | null; status: string; sent_at: unknown; due_at: unknown; created_at?: unknown; person?: string | null; to?: string | null; profile?: string | null; why?: string | null };
-type Reply = { channel: string; sender: string | null; reply_class: string | null; outcome: string | null; received_at: unknown; source?: string | null };
+type Raw = { channel: string; step: string | null; status: string; sent_at: unknown; due_at: unknown; created_at?: unknown; person?: string | null; to?: string | null; profile?: string | null; why?: string | null; text?: string | null };
+type Reply = { channel: string; sender: string | null; reply_class: string | null; outcome: string | null; received_at: unknown; source?: string | null; body?: string | null };
 type Ledger = { people?: Record<string, { touch: string; at: string; campaign?: string }[]>; bounced?: string[] } | null;
 export type CampaignInput = { people?: any[]; ledger?: Ledger; touches?: Raw[]; replies?: Reply[]; salesblaster?: any };
 
@@ -95,6 +95,7 @@ function addReplies(book: Book, replies: Reply[], channel: string, keyOf: (r: Re
     if (r.channel !== channel || ["bounce", "unsubscribe"].includes(String(r.outcome ?? ""))) continue;
     const k = keyOf(r), p = book.get(k.key, k.name, k.handle);
     p.replied = true;
+    (p.replies ??= []).push({ at: iso(r.received_at), text: r.body ? String(r.body).slice(0, 2000) : null });
     if (POSITIVE.has(String(r.reply_class ?? "")) || POSITIVE.has(String(r.outcome ?? ""))) p.positive = true;
   }
 }
@@ -118,7 +119,7 @@ export function utopiaOf(x: CampaignInput): CStat | null {
     const st = touchState("email", t.status); if (!st) continue;
     const p = who(emailOf(t.to), t.person ?? null);
     const at = st === "queued" ? iso(t.due_at) : iso(t.sent_at);
-    book.add(p, { step: canon(t.step), label: label(canon(t.step)), at, state: st, note: st === "failed" ? t.why ?? null : null });
+    book.add(p, { step: canon(t.step), label: label(canon(t.step)), at, state: st, note: st === "failed" ? t.why ?? null : null, text: t.text ?? null });
     if (st === "bounced") p.bounced = true;
   }
   addReplies(book, (x.replies ?? []).filter(r => !String(r.source ?? "").startsWith("fleet.message/salesblaster")), "email", r => {
@@ -162,7 +163,7 @@ export function linkedinOf(x: CampaignInput): CStat | null {
     if (t.channel !== "linkedin" || !t.step) continue;
     const st = touchState("linkedin", t.status); if (!st) continue;
     const at = st === "queued" ? iso(t.due_at) : st === "sent" ? iso(t.sent_at) : iso(t.sent_at ?? t.created_at);
-    book.add(who(t.person ?? null, t.profile ?? null), { step: t.step, label: label(t.step), at, state: st, note: st === "refused" ? t.why ?? "Refused by the desk" : st === "at_desk" ? "Ordered, the desk has not reported it done" : null });
+    book.add(who(t.person ?? null, t.profile ?? null), { step: t.step, label: label(t.step), at, state: st, note: st === "refused" ? t.why ?? "Refused by the desk" : st === "at_desk" ? "Ordered, the desk has not reported it done" : null, text: t.text ?? null });
   }
   for (const pp of x.people ?? []) for (const s of pp.timeline ?? []) {
     if (s.kind !== "linkedin_connect") continue;
@@ -287,9 +288,10 @@ export async function withCampaigns(ws: string, rows: any[]): Promise<void> {
           coalesce(k.company, c.name, l.target) as company from leads l left join companies c on c.id = l.company_id
           ${ccJoin()} where l.id = any($1::uuid[])`, [ids])).rows,
       touches: (await tx.query(`select item_id, channel, step, status, sent_at, due_at, created_at, details->>'person' as person, details->>'to' as "to",
-          coalesce(details->>'profile', details->>'linkedin') as profile, coalesce(details->>'error', details->>'result', details->>'cancelled') as why
+          coalesce(details->>'profile', details->>'linkedin') as profile, coalesce(details->>'error', details->>'result', details->>'cancelled') as why,
+          left(coalesce(nullif(details->>'body', ''), nullif(details->>'note', ''), details->>'subject'), 2000) as text
           from touches where item_id = any($1::uuid[]) and channel in ('email', 'linkedin')`, [ids])).rows,
-      replies: (await tx.query(`select r.item_id, l.id as lead_id, r.channel, r.sender, r.reply_class, r.outcome, r.received_at, r.source from replies r
+      replies: (await tx.query(`select r.item_id, l.id as lead_id, r.channel, r.sender, r.reply_class, r.outcome, r.received_at, r.source, left(r.body, 2000) as body from replies r
           join leads l on (l.id = r.item_id or (l.account_id is not null and l.account_id = r.account_id)) where l.id = any($1::uuid[]) and r.channel in ('email', 'linkedin')`, [ids])).rows,
     }));
     const since = new Date(Date.now() - 7 * 864e5).toISOString().replace(/\.\d{3}Z$/, "Z");

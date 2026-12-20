@@ -124,11 +124,16 @@ export async function accountRows(tx: Tx): Promise<AccountRow[]> {
   const steps = (await tx.query(`select distinct on (coalesce(item_id, account_id)) coalesce(item_id, account_id) as k, what, due_at, owner
       from next_steps where done_at is null order by coalesce(item_id, account_id), due_at asc nulls last, created_at`)).rows;
   const stepOf = new Map(steps.map(s => [s.k, { what: s.what, due: iso(s.due_at), owner: ownerName(s.owner), derived: false } as NextStep]));
+  // a bounce, an out-of-office, an auto-reply or a "no longer with" notice is not a message to answer: never a "Reply" next step (EAGLE-EYE-1220 #2; Replies owed was 69)
+  const REAL = `coalesce(outcome, '') not in ('bounce', 'unsubscribe') and coalesce(reply_class, '') <> 'ooo'
+      and coalesce(sender, '') !~* '(mailer-daemon|postmaster|no-?reply@)'
+      and coalesce(subject, '') !~* '^\\s*(undeliverable|delivery status notification|mail delivery failed|automatic reply|auto(matic)?[- ]?reply|out of (the )?office|returned mail)'
+      and coalesce(subject, '') !~* '(is no longer with|former employee|no longer (works|employed))'`;
   const lastSaid = async (col: "item_id" | "account_id") => new Map((await tx.query(`select distinct on (${col}) ${col} as k, body, received_at, channel
-      from replies where ${col} is not null and coalesce(outcome, '') <> 'bounce' and body !~* '^\\s*View your message and send a reply'
+      from replies where ${col} is not null and ${REAL} and body !~* '^\\s*View your message and send a reply'
       order by ${col}, received_at desc`)).rows.map(r => [r.k, r]));
   const lastIn = async (col: "item_id" | "account_id") => new Map((await tx.query(`select ${col} as k, max(received_at) as at, (array_agg(channel order by received_at desc))[1] as channel
-      from replies where ${col} is not null and coalesce(outcome, '') <> 'bounce' group by ${col}`)).rows.map(r => [r.k, r]));
+      from replies where ${col} is not null and ${REAL} group by ${col}`)).rows.map(r => [r.k, r]));
   const lastOut = async (col: "item_id" | "account_id") => new Map((await tx.query(`select ${col} as k, max(sent_at) as at from touches
       where ${col} is not null and status = 'sent' group by ${col}`)).rows.map(r => [r.k, r.at as Date]));
 
@@ -284,6 +289,8 @@ export async function attachHas(ws: string, tx: Tx, rows: AccountRow[]) {
   }
 }
 export const accountHasOk = (r: AccountRow, h?: Has) => !h || ((!h.video || !!r.has?.video) && (!h.demo || !!r.has?.demo));
+const PERSONAL = new Set(["friend", "close_friend"]);
+const TEST_ROW = /\bfleet test\b|\be2e\b.*\btest\b|knowledge#\d+|\[fleet test/i;
 export async function buildAccounts(ws: string, has?: Has) {
   return withWorkspace(ws, async tx => {
     const self = (await tx.query("select slug from workspaces where id = $1", [ws])).rows[0]?.slug ?? null;
@@ -292,7 +299,10 @@ export async function buildAccounts(ws: string, has?: Has) {
     let system: Accountsystem | null = null;
     if (self === OWNER) { const crm = await accountCrm(); attachCrm(rows, crm); system = crm.system; attachTwentyDeals(rows, await dealCache.all()); }
     await attachHas(ws, tx, rows).catch(() => {});   // no lead data: every row reads has none
-    const shown = has ? rows.filter(r => accountHasOk(r, has)) : rows;
+    // EAGLE-EYE-1220 #3: Eagle Eye is a product, not his address book: personal friends and the fleet's test rows ("Fleet Test", "E2E ... Test", knowledge#) leave the list,
+    // and every count on the page is this one list's length (total = rows.length)
+    const work = rows.filter(r => !PERSONAL.has(String(r.relationship ?? "")) && !TEST_ROW.test(`${r.name ?? ""} ${r.company ?? ""}`));
+    const shown = has ? work.filter(r => accountHasOk(r, has)) : work;
     return { rows: shown, total: shown.length, pipelines, system, built: iso(new Date()), self };
   });
 }

@@ -1,3 +1,5 @@
+// EAGLE-EYE-1220 #10: no internal file names or server paths on the page ("job_filters.yaml", "answer_truth.py", "/var/lib/eagle-eye/..."): a source that names one reads as plain words
+const plainSrc = t => String(t ?? "").replace(/(?:\/var\/lib|\/srv|\/home)\/[\w./-]+/g, "the fleet's records").replace(/\b[\w/.-]*\/?(\w+)\.(py|yaml|yml|json|ts|jsonl|db|csv)\b(\s*\([A-Z_]+\))?/g, "the built-in settings").replace(/(the built-in settings)(,? \1)+/g, "$1");
 // The DATA page (the owner 12-16, Feature #16206): everything Eagle Eye uses to find and apply to jobs, in plain words, on one full page. Each card is named by what the user gets:
 //   "Jobs I look for" (switches + chips for the job rules, with live counts), "Companies I skip", "Roles and places I want", "My resume" (Google Drive link),
 //   "What Eagle Eye says about me when it applies" (owner), "The files behind Eagle Eye" (owner, read-only, with a ready sentence for your agent), and on a lead page "Why Eagle Eye kept this lead".
@@ -44,8 +46,8 @@
   function rulesCards() {
     const j = S.job, t = j.counts.total, d = S.draft;
     const pipe = j.pipeline;
-    const sync = pipe.reads === "this setting" ? "" : pipe.in_sync ? `<p class="dp-note ok">The job pipeline reads <code>job_filters.yaml</code> and it matches these switches.</p>`
-      : pipe.in_sync === false ? `<p class="dp-note warn">The job pipeline still reads <code>job_filters.yaml</code>, which differs from this page for: ${esc((pipe.differs || []).map(x => TITLE[x] || x).join(", "))}. Saving here does not change what it applies to until the file is updated (your agent can do that).</p>` : `<p class="dp-note warn">unknown: <code>job_filters.yaml</code> could not be read, so this page cannot say whether the pipeline matches it.</p>`;
+    const sync = pipe.reads === "this setting" ? "" : pipe.in_sync ? `<p class="dp-note ok">The job pipeline reads its job rules and it matches these switches.</p>`
+      : pipe.in_sync === false ? `<p class="dp-note warn">The job pipeline still reads its job rules, which differs from this page for: ${esc((pipe.differs || []).map(x => TITLE[x] || x).join(", "))}. Saving here does not change what it applies to until the file is updated (your agent can do that).</p>` : `<p class="dp-note warn">unknown: its job rules could not be read, so this page cannot say whether the pipeline matches it.</p>`;
     const always = j.always_on.map(a => `<li><b>${esc(a.label)}</b> <span>${esc(a.does)}</span></li>`).join("");
     const jobs = card("rules", "Jobs I look for", t ? `Eagle Eye checked <b>${n(t)}</b> job posts on hand. Switch a rule on, set its words, and save. The numbers show what it would do.` : `No job posts yet. Rules apply as soon as jobs arrive.`,
       `<ul class="dp-always">${always}</ul>${ORDER.map(filterRow).join("")}${sync}${saveBtn("filters", "Save these rules", dirtyOf("filters"))}`);
@@ -98,7 +100,7 @@
   function factsCard() {
     const P = S.page; if (!P) return card("facts", "What Eagle Eye says about me when it applies", "Loading…", "");
     if (P.error) return card("facts", "What Eagle Eye says about me when it applies", "", `<p class="dp-unk">${esc(P.error)}</p>`);
-    const rows = P.facts.map(x => `<tr><th scope="row">${esc(x.k)}</th><td>${factCell(x)}</td><td class="dp-src">${x.v == null ? esc(x.tried && /^could not read/.test(x.tried) ? x.tried : "Tried: " + (x.tried || x.source)) : esc(x.source)}</td></tr>`).join("");
+    const rows = P.facts.map(x => `<tr><th scope="row">${esc(x.k)}</th><td>${factCell(x)}</td><td class="dp-src">${x.v == null ? esc(plainSrc(x.tried && /^could not read/.test(x.tried) ? x.tried : "Tried: " + (x.tried || x.source))) : esc(plainSrc(x.source))}</td></tr>`).join("");
     return card("facts", "What Eagle Eye says about me when it applies", "These are the facts the agent uses on every application form, and where each one comes from. Click a value to change it, then Enter or Save (Escape cancels). Or ask your agent to change it.",
       `<table class="dp-tbl"><thead><tr><th>Fact</th><th>Value</th><th>Source</th></tr></thead><tbody>${rows}</tbody></table>${listDialog()}${ask("Change a fact: ", "Open resume/owner/application_facts.py and the Data page facts and change this fact for me: <say which fact and the new value>. Use the Data page's own save so the salary and location check runs, and tell me when it is live.", "facts")}`);
   }
@@ -118,8 +120,8 @@
     if (P.error) return advanced(`<p class="dp-unk">${esc(P.error)}</p>`);
     return advanced("Each file below drives part of Eagle Eye. Read it here; to change one, copy the ready sentence to your agent.", P.files.map(f => {
       const lines = (f.content || "").split("\n"), long = lines.length > 14;
-      return `<article class="dp-fcard" data-file="${esc(f.id)}"><header><h3>${esc(f.title)}</h3><code>${esc(f.path)}</code></header><p>${esc(f.plain)}</p>
-        ${f.content ? `<pre class="dp-pre ${long ? "clip" : ""}" tabindex="0">${esc(f.content)}</pre>${long ? `<button type="button" class="dp-sec" data-more>Show all ${lines.length} lines</button>` : ""}` : `<p class="dp-unk">${esc(f.tried || "could not read " + f.path + ": nothing found in it")}</p>`}
+      return `<article class="dp-fcard" data-file="${esc(f.id)}"><header><h3>${esc(f.title)}</h3></header><p>${esc(f.plain)}</p>
+        ${f.content ? `<pre class="dp-pre ${long ? "clip" : ""}" tabindex="0">${esc(f.content)}</pre>${long ? `<button type="button" class="dp-sec" data-more>Show all ${lines.length} lines</button>` : ""}` : `<p class="dp-unk">${esc(plainSrc(f.tried) || "could not read it: nothing found in it")}</p>`}
         <details class="dp-edit"><summary class="dp-sec">Edit</summary>${ask("", f.ask, "f-" + f.id)}</details></article>`;
     }).join(""));
   }
@@ -225,9 +227,9 @@
     if (!host || !r?.id) return;
     try {
       const d = await jget("/api/workspace/job-rules/why?lead=" + encodeURIComponent(r.id)), mark = { pass: "Passed", fail: "Failed", unknown: "Can't tell" };
-      const rule = c => `<li class="dp-w ${c.state}"><b>${esc(c.label)}${c.enabled ? "" : ` <em>off</em>`}</b><span class="dp-st">${mark[c.state]}</span><span>${esc(c.detail)}</span><span class="dp-src">${esc(c.source)}</span></li>`;
+      const rule = c => `<li class="dp-w ${c.state}"><b>${esc(c.label)}${c.enabled ? "" : ` <em>off</em>`}</b><span class="dp-st">${mark[c.state]}</span><span>${esc(c.detail)}</span><span class="dp-src">${esc(plainSrc(c.source))}</span></li>`;
       host.innerHTML = `<p class="dp-verdict ${d.verdict.ok ? "ok" : "warn"}">${esc(d.verdict.text)}</p><p class="dp-dim">${esc(d.intake_source)}${d.intake ? ": " + esc(d.intake) : ""}</p><ul class="dp-wl">${d.checks.map(rule).join("")}</ul>
-        ${timing(d.timing)}<h4 class="dp-h4">About the company</h4><table class="dp-tbl"><tbody>${d.facts.map(x => `<tr><th scope="row">${esc(x.k)}</th><td>${x.v == null ? `<i class="dp-unk">unknown</i>` : esc(x.v)}</td><td class="dp-src">${x.v == null ? "Tried: " + esc(x.source) : esc(x.source)}</td></tr>`).join("")}</tbody></table>
+        ${timing(d.timing)}<h4 class="dp-h4">About the company</h4><table class="dp-tbl"><tbody>${d.facts.map(x => `<tr><th scope="row">${esc(x.k)}</th><td>${x.v == null ? `<i class="dp-unk">unknown</i>` : esc(x.v)}</td><td class="dp-src">${x.v == null ? "Tried: " + esc(plainSrc(x.source)) : esc(plainSrc(x.source))}</td></tr>`).join("")}</tbody></table>
         <p><a href="#settings" data-open-data>Change these rules</a></p>`;
     } catch (e) { host.innerHTML = `<p class="dp-unk">unknown: ${esc(e.message || e)}. Tried: GET /api/workspace/job-rules/why.</p>`; }
   }

@@ -5,6 +5,9 @@ const EEAccounts = (() => {
   const API = "/api/accounts";
   let SELF = "", LIVE = new Map(), LOADED = false;   // the tenant whose accounts these are (the API names it): a next step owned by that person, not an agent, gets the person style
   const css = `
+/* EAGLE-EYE-1220 #9: the Accounts bar fit a 390 px phone (it was 418 px wide: the page scrolled sideways) */
+@media (max-width:520px){body[data-view=accounts] #bar{height:auto;min-height:44px;flex-wrap:wrap;row-gap:6px;padding:6px 16px;overflow:hidden}body[data-view=accounts] #bar>span:last-child{display:none}}
+body[data-view=accounts] #list{overflow-x:hidden}
 .rrow{position:relative;display:grid;grid-template-columns:236px 104px minmax(0,1fr) minmax(0,1.25fr) 112px;align-items:center;column-gap:16px;min-height:72px;
   padding:10px 24px;border-bottom:1px solid var(--ds-gray-300);cursor:pointer;transition:background .14s ease,box-shadow .18s ease}
 .rrow:hover{background:var(--ds-background-100);box-shadow:inset 2px 0 0 var(--uto-color-accent)}

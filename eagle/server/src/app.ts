@@ -27,6 +27,7 @@ import { portfolioFrom } from "./portfolio.ts";
 import { dealCache, parseWebhook, verifySignature, webhookSecret } from "./twenty_deals.ts";
 import { campaignCounts } from "./campaigns.ts";
 import { campaignsOverview } from "./campaign_data.ts";
+import { campaignInbox, campaignStrip } from "./campaign_strip.ts";
 import { applicationEvent, linkedinContact, slugOf } from "./tenant.ts";
 import { listVideos, writeVideo } from "./videos.ts";
 import { accountVideoLog, writeVideoSend } from "./video_log.ts";
@@ -288,6 +289,8 @@ export function buildApp() {
   });
   // knowledge#19850: send / reply / call counts of one campaign hunt (campaigns.ts)
   // fleet-u79fj: the campaigns overview (Utopia email, SalesBlaster email, LinkedIn: totals over 7 days + the daily series), campaign_data.ts
+  app.get("/api/campaigns/inbox", async c => { const { ws } = await readWorkspace(c); return c.json(await campaignInbox(ws)); });   // the owner 12-20: every campaign reply, newest first
+  app.get("/api/campaigns/strip", async c => { const { ws } = await readWorkspace(c); return c.json(await campaignStrip(ws)); });   // the owner 12-20: the 4 campaign cards over all leads
   app.get("/api/campaigns/overview", async c => { const { ws } = await readWorkspace(c); return c.json(await campaignsOverview(ws)); });
   app.get("/api/campaigns", async c => { const { ws } = await readWorkspace(c); return c.json(await withWorkspace(ws, tx => campaignCounts(tx, c.req.query()))); });
   // the sent VSL file itself (knowledge#18576): one data path for the hunt detail page; only a *.mp4 that sits in the sender's own folder
@@ -399,7 +402,7 @@ export function buildApp() {
     app.get(`/api/v2/${base}`, async c => {
       const { ws } = await readWorkspace(c);
       const g = (k: string) => c.req.query(k) || undefined;
-      return c.json(await v2Hunts(ws, { cursor: g("cursor"), limit: Number(c.req.query("limit")) || 10, kind: storedKind(g("kind")), market: g("market"), state: g("state"), posted: g("posted"), since: g("since"), q: g("q"), warm: c.req.query("warm") === "1", active: c.req.query("active") === "1", open: c.req.query("open") === "1", recorded: c.req.query("video") === "recorded", has: parseHas(c.req.query("has")), bucket: ["sending", "not_sending"].includes(c.req.query("bucket") ?? "") ? c.req.query("bucket") as "sending" | "not_sending" : undefined }));
+      return c.json(await v2Hunts(ws, { cursor: g("cursor"), limit: Number(c.req.query("limit")) || 10, kind: storedKind(g("kind")), market: g("market"), state: g("state"), posted: g("posted"), since: g("since"), q: g("q"), warm: c.req.query("warm") === "1", active: c.req.query("active") === "1", open: c.req.query("open") === "1", recorded: c.req.query("video") === "recorded", has: parseHas(c.req.query("has")), bucket: ["sending", "not_sending"].includes(c.req.query("bucket") ?? "") ? c.req.query("bucket") as "sending" | "not_sending" : undefined, lane: g("lane") }));
     });
     // the type registry and the versions (docs/features/hunt-types.md section 7): per type the live build and video version, the hunts, the results per version; and the changelog, newest first
     if (base === "leads") for (const p of ["/api/lead-sources", "/api/hunt-types"]) app.get(p, async c => { const { ws } = await readWorkspace(c); return c.json(await leadSources(ws)); });
