@@ -6,6 +6,7 @@ import { bucketOf, jobRef, jobId4, jobNotSending, type Bucket, type JobFacts } f
 import { leadType, typeLabel } from "./lead_label.ts";
 import { withTimeline, ledgerSentAt } from "./timeline_data.ts";
 import { withTypes } from "./lead_sources_api.ts";
+import { pausedTypes } from "./sources.ts";
 import { withPeople } from "./company_people.ts";
 import { withSalesBlaster } from "./salesblaster.ts";
 import { withJourney } from "./journey.ts";
@@ -254,7 +255,10 @@ export async function v2Hunts(ws: string, o: HuntsQuery) {
   // the owner 12-20: a tap on a campaign card filters the list to that campaign state over ALL leads (campaign_strip.ts), not the 7-day window
   const lane = await laneIds(ws, o.lane);
   if (lane) o = { ...o, bucket: undefined };   // a campaign filter lists every lead in that state, worked or not
-  const sel0 = (await selectHunts(ws, lane ? { ...o, posted: "all", all: true } : o.bucket ? { ...o, all: true } : o)).filter(r => typeLabel(r.type) != null);
+  // 12-20 (total fell 1,247 -> 844 when Freelance marketplaces was paused, #17394): a paused family still leaves the list, but its rows in this same view are counted
+  // and returned as `paused` ({ upwork: 405 }), so the header reads the whole total; nothing is lost, resume brings them back (sources.ts)
+  const pz = o.kind || lane ? new Set<string>() : await pausedTypes(ws);
+  const sel0 = (await selectHunts(ws, lane ? { ...o, posted: "all", all: true } : o.bucket ? { ...o, all: true, withPaused: pz.size > 0 } : { ...o, withPaused: pz.size > 0 })).filter(r => typeLabel(r.type) != null);
   const sel = lane ? sel0.filter(r => lane.has(r.id)) : sel0;   // fleet#10562: calls / application rows are not hunts
   // UTO-16560 (the owner ask 10416): Active and Warm keep their own order, but with a bucket they read the review status too, so a review-stopped row leaves them like every other view
   const { all: ordered, info } = o.warm || o.active ? { all: sel, info: o.bucket ? (await byStatus(ws, sel)).info : new Map() } : { all: byPosted(sel), info: (await byStatus(ws, sel)).info };   // the owner 12-07: newest POSTED first on every tab; the review status still rides on the row   // UTO-8109: the Warm view keeps newest-warm-first; UTO-8685: Active keeps its own order
@@ -262,6 +266,8 @@ export async function v2Hunts(ws: string, o: HuntsQuery) {
   const rep = await repliedIds(ws);
   if (rep.size) { const a = ordered.filter(r => rep.has(r.id)), b = ordered.filter(r => !rep.has(r.id)); ordered.splice(0, ordered.length, ...a, ...b); }
   let all = ordered, counts: { sending: number; not_sending: number } | undefined, why = new Map<string, string | null>();
+  const paused: Record<string, number> = {};
+  const unpause = (rows: typeof ordered) => rows.filter(r => { if (!pz.has(r.type)) return true; paused[r.type] = (paused[r.type] ?? 0) + 1; return false; });
   if (o.bucket) {
     const oc = await outcomesFor(ws, ordered.map(r => r.id));
     const jobs = await jobFactsFor(ws, ordered.map(r => r.id));
@@ -270,17 +276,17 @@ export async function v2Hunts(ws: string, o: HuntsQuery) {
       return [r.id, bucketOf({ sent: r.state.key === "sent" || ["submitted", "sent", "replied"].includes(oc.get(r.id)?.key ?? ""), type: r.type, fitOk: r.fit_ok, planned: plannedRow(r, founderOnly),
         stop: i?.status === "stopped" ? i.reason ?? "" : null, stopReason: oc.get(r.id)?.stop_reason ?? null, outcome: oc.get(r.id) ?? null, job: jobs.get(r.id) ?? null })] as const; }));
     counts = { sending: 0, not_sending: 0 };
-    for (const v of b.values()) counts[v.bucket]++;
-    all = ordered.filter(r => b.get(r.id)!.bucket === o.bucket);
+    for (const r of ordered) if (!pz.has(r.type)) counts[b.get(r.id)!.bucket]++;
+    all = unpause(ordered.filter(r => b.get(r.id)!.bucket === o.bucket));
     for (const r of all) why.set(r.id, b.get(r.id)!.reason);
-  }
+  } else all = unpause(ordered);
   const { at, cursor_found } = huntsPageStart(all, o.cursor);
   const slice = all.slice(at, at + limit);
   const rows = await rowsFor(ws, slice);
   const next = at + limit < all.length ? huntsCursor(at + slice.length - 1, slice[slice.length - 1].id) : null;
   for (const r of rows) { const i = info.get(r.id); r.review = i ? { status: i.status, reason: i.reason } : null; }   // the list highlights Ready, greys Stopped with its reason
   await withJobRefs(ws, rows, o.bucket === "not_sending" ? why : null);
-  return { items: rows, next_cursor: next, total: all.length, ...(counts ? { counts } : {}), ...(cursor_found === false ? { cursor_found } : {}), ms: Date.now() - t0 };
+  return { items: rows, next_cursor: next, total: all.length, ...(counts ? { counts } : {}), ...(Object.keys(paused).length ? { paused } : {}), ...(cursor_found === false ? { cursor_found } : {}), ms: Date.now() - t0 };
 }
 
 /** fleet#10562: each hunt's one-shot job verdict (oneshot_jobs.doc): state, send_off.why, stop_reason, fit. One query for the whole list; a failure leaves the rows as the old rule saw them. */

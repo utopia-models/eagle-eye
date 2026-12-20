@@ -44,6 +44,7 @@ test("a paused family is hidden from the list and the counts; the others do not 
   assert.equal(await total(tok, "&kind=gov_contract"), 2, "asked for by name: listed");
   const list = await api(tok, "GET", "/api/v2/leads?limit=50&posted=all");
   assert.ok(list.body.items.every((r: any) => r.type !== "gov_contract"), "default list: no contracts");
+  assert.deepEqual(list.body.paused, { gov_contract: 2 }, "12-20: the rows the pause keeps off this list are counted beside the total (nothing is lost)");
   assert.equal(all, up, "the default list holds Upwork and no contracts (founder rows are listed once planned)");
   assert.ok(up >= 1 && fo >= 1);
   const rows = (await pool.query("select count(*)::int n from leads where lead_source = 'gov_contract' and deleted_at is null")).rows[0].n;
