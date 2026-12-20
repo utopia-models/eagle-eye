@@ -34,9 +34,7 @@ export function copyEntryFor(what: string | null | undefined, kinds = copyKinds(
   return k ? kinds[k] ?? null : null;
 }
 
-// ADR 0037 (UTO-5950): the row shows its mode, copilot = the owner sends every text from a card; autopilot = the fleet sends. Plan Task 16: the mode is
-// Twenty's `autopilot` flag (the one the send doors read), delivered with the account's CRM record (attachCrm); no profile YAML is read.
-export type AccountMode = "copilot" | "autopilot";
+// fleet#17532 T8 (the owner 12-20): mode is deleted; every message is one tap, so a row carries no copilot/autopilot mode.
 
 const iso = (d: Date | string | null | undefined) => d ? new Date(d).toISOString().replace(/\.\d{3}Z$/, "Z") : null;
 // Upwork notification mail carries no message text ("View your message and send a reply."): a time, never "what they said".
@@ -67,7 +65,6 @@ export type AccountRow = {
   status: string; next: NextStep | null; last: { said: string | null; at: string | null; channel: string | null } | null;
   itemId: string | null; accountId: string | null;
   twentyId?: string | null; // ACCOUNTS One ID (fleet#10690): the person's Twenty id, the ONE account id every reader keys on
-  mode?: AccountMode | null; // ADR 0037: copilot | autopilot from the person's Twenty `autopilot` flag; null = no Twenty record
   copyEntry?: string | null; // T-004186: the resource-kit entry id the next step's message copies
   person?: { id: string; classification: string | null; closeFriend: boolean; likelyClose: boolean; title: string | null } | null;
   // CRM model (the owner 12-02): the person's relationship, the ONE view they show in, and their open deals
@@ -199,7 +196,7 @@ export async function accountRows(tx: Tx): Promise<AccountRow[]> {
   out.length = 0; out.push(...uniq);
   for (const r of out) delete (r as any)._person;
   const kinds = copyKinds();
-  for (const r of out) { r.copyEntry = copyEntryFor(r.next?.what, kinds); r.mode = null; }   // the mode is Twenty's: attachCrm sets it from the person record
+  for (const r of out) { r.copyEntry = copyEntryFor(r.next?.what, kinds); }
   // UTO-13003: deals are Twenty's (the single source of truth); Eagle keeps none. buildAccounts attaches them from the Twenty cache.
   for (const r of out) r.deals = [];
   return sortRows(out);
@@ -252,7 +249,7 @@ export function attachCrm(rows: AccountRow[], crm: { rows: AccountCrm[]; names: 
     const k = key(r.name), c = r.twentyId ? byId.get(r.twentyId) ?? null : byName.get(k) ?? (/\s/.test(k) ? null : byFirst.get(k) ?? null) ?? null;
     r.crm = c && !used.has(c.contact) ? c : null;
     if (r.crm) {
-      used.add(r.crm.contact); r.mode = r.crm.mode ?? r.mode ?? null; r.brand = r.crm.brand ?? null; fillSaid(r);
+      used.add(r.crm.contact); r.brand = r.crm.brand ?? null; fillSaid(r);
       // plan Task 16: the kind is Twenty's (relationship, else accountType), not the accounts.kind cache; accounts.kind stays as it is until the contract task
       if (r.crm.kind) { r.type = r.crm.kind; r.relationship = r.crm.kind; r.view = viewOf(r.crm.kind, !!r.connected); r.status = accountstatus(r.crm.kind, r.status, !!r.connected); }
     }
@@ -261,7 +258,7 @@ export function attachCrm(rows: AccountRow[], crm: { rows: AccountCrm[]; names: 
     // the kind is Twenty's: a prospect is a hunt, never a close friend (UTO-6876)
     const rel = c.kind ?? "close_friend";
     rows.push({ id: "contact:" + c.contact, kind: "account", name: c.name || c.contact, company: null, type: rel, origin: c.channel, status: c.status || "live", twentyId: c.contact,
-      next: null, last: c.lastSaid ? { said: quote(c.lastSaid), at: c.lastSaid.at, channel: c.channel } : c.lastIn ? { said: null, at: c.lastIn, channel: c.channel } : null, itemId: null, accountId: null, mode: c.mode, crm: c, brand: c.brand ?? null,
+      next: null, last: c.lastSaid ? { said: quote(c.lastSaid), at: c.lastSaid.at, channel: c.channel } : c.lastIn ? { said: null, at: c.lastIn, channel: c.channel } : null, itemId: null, accountId: null, crm: c, brand: c.brand ?? null,
       relationship: rel, view: viewOf(rel), deals: [] });
   }
   return sortRows(rows);

@@ -673,6 +673,13 @@
       "when": 1797212123086,
       "tag": "0098_replies_touches_deletable",
       "breakpoints": false
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797212183086,
+      "tag": "0099_accounts_mode_dropped",
+      "breakpoints": false
     }
   ]
 }

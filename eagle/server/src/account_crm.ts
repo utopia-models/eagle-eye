@@ -15,7 +15,7 @@ import { twentyRead, kindOf, type AccountRow as TwentyAccount, type EventRow } f
 import { channelHistory, type ChannelHistory } from "./channel_history.ts";
 
 export type AccountCrm = {
-  contact: string; name: string | null; label: string | null; mode: "copilot" | "autopilot" | null;
+  contact: string; name: string | null; label: string | null;
   /** from Twenty (twenty_read.ts): the kind (relationship, else accountType), stage, last touch, open asks, module URL, paid. null = not written there yet */
   kind: string | null; lane: string | null; accountType: string | null; lifecycleStage: string | null; stageSince: string | null;
   lastInteractionAt: string | null; lastInteractionChannel: string | null; openAsks: number | null; oldestUnansweredAt: string | null;
@@ -25,7 +25,7 @@ export type AccountCrm = {
   brand?: string | null;
   moduleUrl: string | null; paidCents: number; connectionStrength: string | null;
   held: boolean; status: string | null; playbook: string | null;
-  channel: string | null; line: string | null; cadence: string | null; maxPerDay: number | null; autoClasses: string[];
+  channel: string | null; line: string | null; cadence: string | null; maxPerDay: number | null;
   intake: { at: string | null; by: string | null; note: string | null } | null;
   lastIn: string | null; lastOut: string | null; lastSaid: { dir: "in" | "out"; text: string; at: string } | null; cards: number; oldestCard: string | null; sent7d: number;
   next: string | null; goal: string | null; device: string | null; value: string | null;
@@ -34,7 +34,7 @@ export type AccountCrm = {
   brief: string | null; research: string | null; profile: string | null;
 };
 export type Accountsystem = {
-  accounts: number; copilot: number; autopilot: number; held: number; cards: number; in24h: number; sent24h: number; drafts24h: number;
+  accounts: number; held: number; cards: number; in24h: number; sent24h: number; drafts24h: number;
   channels: Record<string, number>; sources: Record<string, "ok" | "missing">;
 };
 
@@ -42,20 +42,16 @@ const iso = (d: Date | string | null | undefined) => d ? new Date(d).toISOString
 const pick = (...xs: (string | undefined)[]) => xs.find(x => x && existsSync(x));
 
 type Directory = { hold_ids: string[]; hold_mtime: number | null; contacts: Record<string, { names: string[]; phones: string[]; intake_at: number; emails: string[] }>;
-  /** the people the doors treat as autopilot (the Twenty flag, or an account group that sends on its own) and Twenty id -> account group */
-  autopilot: { id?: string }[]; groups: Record<string, string> };
+  /** Twenty id -> account group */
+  groups: Record<string, string> };
 export function readDirectory(file?: string): Directory | null {
   const f = pick(file ?? process.env.CONTACTS_HOLD_DIRECTORY ?? "/var/lib/fleet-contacts/hold-directory.json");   // the named file or none: a missing one never falls back to the host's live directory
   if (!f) return null;
   try { const d = JSON.parse(readFileSync(f, "utf8")); return d && typeof d.contacts === "object"
     ? { hold_ids: d.hold_ids || [], hold_mtime: typeof d.hold_mtime === "number" ? d.hold_mtime : null, contacts: d.contacts,
-        autopilot: Array.isArray(d.autopilot) ? d.autopilot : [], groups: d.groups && typeof d.groups === "object" ? d.groups : {} } : null; } catch { return null; }
+        groups: d.groups && typeof d.groups === "object" ? d.groups : {} } : null; } catch { return null; }
 }
 
-/** The mode the doors give this Twenty person (control/contacts/hold_gate.py display_mode): autopilot when the directory's autopilot list has the person
- *  (the flag, or a group that sends on its own: hunt_reply, client), never for a family or ignored group; copilot otherwise. */
-export const displayMode = (d: Pick<Directory, "autopilot" | "groups">, id: string): "copilot" | "autopilot" =>
-  d.autopilot.some(e => e?.id === id) && !["family", "ignored"].includes(String(d.groups[id] ?? "")) ? "autopilot" : "copilot";
 
 /** Held the way hold_gate.is_held reads it: the id is named, or `all` is named and no intake is newer than the hold.
  *  Both times are epoch seconds (the directory's contacts[id].intake_at and hold_mtime); an unknown hold start (null)
@@ -150,7 +146,6 @@ export const lastSaid = (t: { last_in?: Date | string | null; last_out?: Date | 
 const later = (a: string | null, b: string | null) => !a ? b : !b ? a : (Date.parse(a) > Date.parse(b) ? a : b);
 
 const cap = (s: string | null) => s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ") : null;
-const scopeClasses = (a: TwentyAccount): string[] => Array.isArray(a.autopilotScope?.classes) ? a.autopilotScope.classes.map(String) : [];
 
 /** Every account (one per Twenty person with lane ACCOUNT), its CRM fields, and the counts for the system strip. `opts.accounts` stands in for the Twenty read (tests). */
 export async function accountCrm(opts: { accounts?: TwentyAccount[]; directoryFile?: string; noLedger?: boolean } = {}) {
@@ -168,13 +163,13 @@ export async function accountCrm(opts: { accounts?: TwentyAccount[]; directoryFi
     const intakeAt = it?.at ? iso(it.at) : directory?.contacts[id]?.intake_at ? iso(new Date(directory.contacts[id].intake_at * 1000)) : null;
     const ledgerMoney = summarizeMoney(L?.money.get(id) ?? []);
     return {
-      contact: id, name: a.name, label: cap(a.accountType), mode: directory ? displayMode(directory, id) : a.autopilot ? "autopilot" : "copilot",   // the doors' own list; the flag alone when the directory is unreadable
+      contact: id, name: a.name, label: cap(a.accountType),
       kind: kindOf(a), lane: a.lane, accountType: a.accountType, lifecycleStage: a.lifecycleStage, stageSince: a.stageSince,
       lastInteractionAt: a.lastInteractionAt, lastInteractionChannel: a.lastInteractionChannel, openAsks: a.openAsks, oldestUnansweredAt: a.oldestUnansweredAt,
       lastInteractionBy: a.lastInteractionBy ?? null, nextAt: a.nextInteractionAt ?? null, nextStep: a.nextStep ?? null, group: a.accountGroup ?? null, brand: a.brand ?? null,
       moduleUrl: a.moduleUrl, paidCents: a.paidCents, connectionStrength: a.connectionStrength,
       held: directory ? isHeld(id, directory.hold_ids, directory.contacts[id]?.intake_at, directory.hold_mtime) : false, status: a.lifecycleStage, playbook: a.playbook && a.playbook !== "none" ? a.playbook : null,
-      channel: en?.channel || a.lastInteractionChannel, line: en?.line ?? null, cadence: null, maxPerDay: null, autoClasses: scopeClasses(a),
+      channel: en?.channel || a.lastInteractionChannel, line: en?.line ?? null, cadence: null, maxPerDay: null,
       intake: intakeAt || it ? { at: intakeAt, by: it?.by ?? null, note: it?.note ?? null } : null,
       lastIn: iso(t?.last_in), lastOut: later(iso(t?.last_out), iso(s?.last)),
       lastSaid: lastSaid(t), cards: cd?.n ?? 0, oldestCard: iso(cd?.oldest), sent7d: s?.n7 ?? 0,
@@ -188,7 +183,7 @@ export async function accountCrm(opts: { accounts?: TwentyAccount[]; directoryFi
   const channels: Record<string, number> = {};
   for (const r of rows) if (r.channel) channels[r.channel] = (channels[r.channel] || 0) + 1;
   const system: Accountsystem = {
-    accounts: rows.length, copilot: rows.filter(r => r.mode === "copilot").length, autopilot: rows.filter(r => r.mode === "autopilot").length,
+    accounts: rows.length,
     held: rows.filter(r => r.held).length, cards: rows.reduce((n, r) => n + r.cards, 0),
     in24h: L?.system.in24h ?? 0, sent24h: L?.system.sent24h ?? 0, drafts24h: L?.system.drafts24h ?? 0, channels,
     sources: { twenty: twentyOk ? "ok" : "missing", hold: directory ? "ok" : "missing", ledger: L ? "ok" : "missing" },

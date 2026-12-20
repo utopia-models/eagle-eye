@@ -11,8 +11,6 @@ export type AccountRow = {
   personId: string; name: string; lane: string | null; accountType: string | null; lifecycleStage: string | null; stageSince: string | null;
   lastInteractionAt: string | null; lastInteractionChannel: string | null; openAsks: number | null; oldestUnansweredAt: string | null;
   moduleUrl: string | null; paidCents: number; connectionStrength: string | null;
-  /** the Twenty `autopilot` flag and its scope: the mode the send doors read (hold_gate); everyone else is copilot */
-  autopilot: boolean; autopilotScope: any;
   emails: string[]; phones: string[]; playbook: string | null;
   /** Twenty's `relationship` (the label the old accounts.kind cache copied); null when not set */
   relationship: string | null;
@@ -112,7 +110,6 @@ export function toAccountRow(p: any, paidCents = 0): AccountRow {
     personId: String(p.id), name: fullName(p.name) || String(p.id), lane: lower(p.lane), accountType: accountTypeOf(p.accountType), lifecycleStage: lower(p.lifecycleStage),
     stageSince: s(p.stageSince), lastInteractionAt: s(p.lastInteractionAt) ?? later(p.lastIn, p.lastOut), lastInteractionChannel: s(p.lastInteractionChannel), openAsks: num(p.openAsks),
     oldestUnansweredAt: s(p.oldestUnansweredAt), moduleUrl: s(p.moduleUrl), paidCents, connectionStrength: lower(p.connectionStrength),
-    autopilot: p.autopilot === true, autopilotScope: p.autopilotScope && typeof p.autopilotScope === "object" ? p.autopilotScope : null,
     emails: emailOf(p), phones: phoneOf(p), playbook: s(p.playbook), relationship: lower(p.relationship),
     lastInteractionBy: s(p.lastInteractionBy), nextInteractionAt: s(p.nextInteractionAt),
     nextStep: s(p.decisionNextStep && typeof p.decisionNextStep === "object" ? p.decisionNextStep.value : p.decisionNextStep), accountGroup: lower(p.accountGroup),

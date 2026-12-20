@@ -11,7 +11,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { setTwentySource, accounts, accountIds, timelineWithHidden, paidDealCentsOf, type Source } from "../src/twenty_read.ts";
 import { setIgnoredCheck, ignoredIds } from "../src/ignored.ts";
-import { accountCrm, accountPage, displayMode } from "../src/account_crm.ts";
+import { accountCrm, accountPage } from "../src/account_crm.ts";
 import { sinceLabel } from "../src/channel_history.ts";
 
 const ONNA = "00000000-0000-4000-8000-0000000000a1", BOB = "00000000-0000-4000-8000-0000000000b2", MOH = "00000000-0000-4000-8000-0000000000c3";
@@ -107,13 +107,11 @@ test("D4: the page says when the person is not linked to a Twenty person (its le
   assert.equal(some.linked, true);
 });
 
-test("D4: Eagle's mode is the doors' mode: the directory's autopilot list (the flag or a group that sends on its own), family and ignored never", async () => {
-  const d = { hold_ids: [], hold_mtime: null, contacts: {}, autopilot: [{ id: YUSUF }, { id: MAX }, { id: FAM }, { id: MOH }], groups: { [YUSUF]: "hunt_reply", [MAX]: "client", [FAM]: "family" } } as any;
-  assert.equal(displayMode(d, YUSUF), "autopilot"); assert.equal(displayMode(d, MAX), "autopilot"); assert.equal(displayMode(d, MOH), "autopilot");
-  assert.equal(displayMode(d, FAM), "copilot", "a family person is never autopilot at the doors"); assert.equal(displayMode(d, BOB), "copilot");
-  const f = join(dir, "dir.json"); writeFileSync(f, JSON.stringify({ ...d, contacts: {} }));
+test("fleet#17532 T8: no account row carries a mode (every message is one tap)", async () => {
+  const d = { hold_ids: [], hold_mtime: null, contacts: {}, groups: { [YUSUF]: "hunt_reply", [MAX]: "client", [FAM]: "family" } } as any;
+  const f = join(dir, "dir.json"); writeFileSync(f, JSON.stringify(d));
   const crm = await accountCrm({ noLedger: true, directoryFile: f });
-  const mode = (id: string) => crm.rows.find(r => r.contact === id)!.mode;
-  assert.deepEqual([mode(YUSUF), mode(MAX), mode(MOH), mode(BOB), mode(FAM)], ["autopilot", "autopilot", "autopilot", "copilot", "copilot"]);
-  assert.equal(crm.system.autopilot, 3);   // the doors' list, not the Twenty flag alone
+  assert.ok(crm.rows.length > 0);
+  for (const r of crm.rows) assert.equal((r as any).mode, undefined);
+  assert.equal((crm.system as any).autopilot, undefined);
 });

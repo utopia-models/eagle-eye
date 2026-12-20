@@ -65,7 +65,7 @@ test("test_account_page_rows_come_from_twenty", async () => {
   const crm = await accountCrm({ noLedger: true, directoryFile: join(profiles, "none.json") });
   assert.deepEqual(crm.rows.map(r => r.contact).sort(), [MOHAMED, NEW, YUSUF].sort());
   const cm = crm.rows.find(r => r.contact === MOHAMED)!;
-  assert.equal(cm.mode, "autopilot");                                        // the Twenty flag, as the doors read it
+  assert.equal((cm as any).mode, undefined);                                 // fleet#17532 T8: mode is deleted
   assert.equal(crm.rows.find(r => r.contact === YUSUF)!.mode, "copilot");
   assert.deepEqual([cm.accountType, cm.lifecycleStage, cm.openAsks, cm.moduleUrl, cm.paidCents, cm.lastInteractionChannel], ["client", "customer", 2, "https://mohamed.example/", 19500, "upwork"]);
   assert.equal(cm.money?.paid, 195);
@@ -77,7 +77,7 @@ test("test_account_page_rows_come_from_twenty", async () => {
     twentyId: MOHAMED, relationship: "friend", view: "accounts", deals: [] }] as unknown as PageRow[];
   const out = attachCrm(eagle, crm);
   const row = out.find(r => r.twentyId === MOHAMED)!;
-  assert.equal(row.type, "client"); assert.equal(row.relationship, "client"); assert.equal(row.mode, "autopilot");
+  assert.equal(row.type, "client"); assert.equal(row.relationship, "client"); assert.equal((row as any).mode, undefined);
   assert.ok(out.some(r => r.twentyId === YUSUF && r.id === "contact:" + YUSUF), "an account person Eagle has no row for still shows");
   assert.ok(!out.some(r => r.name === "Ghost Profile"));
 });
