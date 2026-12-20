@@ -1,12 +1,12 @@
 {
   "allow": [
+    "site/assets/akhet-live.js",
+    "site/assets/akhet-icon.svg",
     "eagle/ui/design-sheet/index.html",
     "eagle/ui/static/opt/brand-tokens.css",
     "eagle/mobile/src/theme/index.ts",
     "eagle/mobile/app.config.ts",
-    "eagle/video/graphics/remotion/src/tokens.ts",
-    "site/assets/akhet-live.js",
-    "site/assets/akhet-icon.svg"
+    "eagle/video/graphics/remotion/src/tokens.ts"
   ],
   "ignore": [
     "design/**",
