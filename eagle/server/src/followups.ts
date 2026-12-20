@@ -63,6 +63,7 @@ export async function planAll(tx: Tx, now = new Date()) {
     select distinct on (t.item_id) t.workspace_id, t.item_id, t.one_shot_id, t.sent_at, t.thread_id, t.id as head_id, (w.slug <> $2) as dry_run
     from touches t join leads i on i.id = t.item_id join workspaces w on w.id = t.workspace_id
     where t.channel = 'email' and t.status = 'sent' and t.thread_id is not null and coalesce(t.step, '') not like 'fu\\_%'
+      and coalesce(t.details->>'via', '') <> 'google'   -- a Connect Google campaign carries its own follow-ups (google_connect.ts)
       and i.deleted_at is null and i.lead_source <> 'investor' and i.reply_status = any($1) and i.stage not in ('converted','passed')
       and not exists (select 1 from touches f where f.item_id = t.item_id and f.step like 'fu\\_%')
       and not exists (select 1 from lead_replies(t.workspace_id, t.item_id))
