@@ -680,6 +680,20 @@
       "when": 1797212183086,
       "tag": "0099_accounts_mode_dropped",
       "breakpoints": false
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1797298583086,
+      "tag": "0100_counting_role_reads_job_applications",
+      "breakpoints": false
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797298683086,
+      "tag": "0101_company_coverage_one_counter",
+      "breakpoints": false
     }
   ]
 }
