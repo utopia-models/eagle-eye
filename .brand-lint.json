@@ -5,7 +5,8 @@
     "eagle/mobile/src/theme/index.ts",
     "eagle/mobile/app.config.ts",
     "eagle/video/graphics/remotion/src/tokens.ts",
-    "site/assets/akhet-live.js"
+    "site/assets/akhet-live.js",
+    "site/assets/akhet-icon.svg"
   ],
   "ignore": [
     "design/**",
