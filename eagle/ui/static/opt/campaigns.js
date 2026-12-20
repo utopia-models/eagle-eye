@@ -91,6 +91,18 @@ button.ln{cursor:pointer}button.ln:hover,a.ln:hover{border-color:var(--ds-gray-a
 .dt.s-blocked{border-color:var(--ds-red-900)}
 .dt-rep{font-weight:600;color:var(--ds-green-900)}.dt-blk{color:var(--ds-red-900)}
 .dt-pop{flex-basis:100%;padding:6px 8px;border:1px solid var(--ds-gray-alpha-400);border-radius:6px;background:var(--ds-background-100);color:var(--ds-gray-1000)}
+/* THE THREE PARTS (the owner 12-20): every job lead shows Auto-Apply, Direct Outreach (its 4 campaign dots inside) and Personalized URL, each with its real state */
+.pt-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;font:500 12px/1.3 Geist,Inter,sans-serif;color:var(--ds-gray-900)}
+.pt{display:inline-flex;align-items:center;gap:6px;max-width:min(360px,100%);height:26px;padding:0 9px;border:1px solid var(--ds-gray-alpha-400);border-radius:6px;background:var(--ds-gray-alpha-100);font:500 12px/1 Geist,Inter,sans-serif;color:var(--ds-gray-900);white-space:nowrap;overflow:hidden;text-decoration:none}
+.pt>b{font-weight:600;color:var(--ds-gray-1000)}.pt>span:last-child{overflow:hidden;text-overflow:ellipsis}
+a.pt:hover{border-color:var(--ds-gray-alpha-500)}
+.pt .pt-st{width:8px;height:8px;border-radius:50%;flex:none;border:1.5px solid var(--ds-gray-700);background:transparent}
+.pt.s-sent .pt-st,.pt.s-replied .pt-st,.pt.s-live .pt-st{background:var(--ds-green-900);border-color:var(--ds-green-900)}
+.pt.s-queued .pt-st,.pt.s-waiting .pt-st{background:linear-gradient(90deg,var(--ds-blue-900) 50%,transparent 50%);border-color:var(--ds-blue-900)}
+.pt.s-blocked .pt-st{border-color:var(--ds-red-900)}.pt.s-replied>span:last-child{color:var(--ds-green-900);font-weight:600}
+.pt.s-off{background:transparent;border-style:dashed;color:var(--ds-gray-700)}.pt.s-off>b{color:var(--ds-gray-800)}
+.pt .dt{width:10px;height:10px}.pt .dt-dots{gap:4px}
+@media (max-width:640px){.pt{max-width:100%}}
 /* the lead page's 4 campaign timelines (the owner 12-20): one lane each, every touch dated, the text on tap, replies inline, what's next */
 .tl4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .tl4-l{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border:1px solid var(--ds-gray-alpha-400);border-radius:10px;background:var(--ds-background-100)}
@@ -158,7 +170,7 @@ button.ln{cursor:pointer}button.ln:hover,a.ln:hover{border-color:var(--ds-gray-a
   function lanesCard(r, card) {
     if (!r.lanes?.length) return "";
     const on = r.lanes.filter(l => l.state === "sent" || l.state === "live" || l.state === "queued").length;
-    return card("lanes", "send", "Campaign lanes", `${on} of ${r.lanes.length} running`, `<ul class="lnp" data-lanes-card>${r.lanes.map(l => `<li data-lane-k="${esc(l.key)}" class="s-${esc(l.state)}"><b><span class="ln-dot"></span>${esc(l.label)}</b><em>${esc(LSTATE[l.state] || l.state)}</em><span>${l.key === "build" && safeUrl(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)}</a>` : esc(l.text)}${l.at ? ` <span class="ed-dim">${esc(day(l.at))}</span>` : ""}</span></li>`).join("")}</ul>`);
+    return card("lanes", "send", "Auto-Apply, Direct Outreach, Personalized URL", `${on} of ${r.lanes.length} running`, `<ul class="lnp" data-lanes-card>${r.lanes.map(l => `<li data-lane-k="${esc(l.key)}" class="s-${esc(l.state)}"><b><span class="ln-dot"></span>${esc(l.label)}</b><em>${esc(LSTATE[l.state] || l.state)}</em><span>${l.key === "build" && safeUrl(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)}</a>` : esc(l.text)}${l.at ? ` <span class="ed-dim">${esc(day(l.at))}</span>` : ""}</span></li>`).join("")}</ul>`);
   }
 
   function row(r) {
@@ -204,7 +216,7 @@ button.ln{cursor:pointer}button.ln:hover,a.ln:hover{border-color:var(--ds-gray-a
     if (!C) return "";
     const by = Object.fromEntries(C.map(c => [c.type, c]));
     const total = C.reduce((s, c) => s + (c.touches || 0), 0);
-    return card("campaigns", "send", "Campaigns", total ? plural(total, "touch").replace("touchs", "touches") : null, `<div class="cg-grid">${TYPES.map(([t, l]) => cardHTML(by[t], t, l, r.campaign_why, t === "salesblaster_email" ? sbSummary(r.salesblaster) + sbLink() : "")).join("")}</div>`);
+    return card("campaigns", "send", "Direct Outreach: people and touches", total ? plural(total, "touch").replace("touchs", "touches") : null, `<div class="cg-grid">${TYPES.map(([t, l]) => cardHTML(by[t], t, l, r.campaign_why, t === "salesblaster_email" ? sbSummary(r.salesblaster) + sbLink() : "")).join("")}</div>`);
   }
 
   const DAYW = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", {weekday: "narrow"});
@@ -230,9 +242,9 @@ button.ln{cursor:pointer}button.ln:hover,a.ln:hover{border-color:var(--ds-gray-a
   /** The top of Leads: the three campaign types over the last 7 days. */
   function overview() {
     load();
-    const body = OV === undefined ? `<div class="cg-off">Reading the campaigns…</div>` : !Array.isArray(OV?.types) ? `<div class="cg-err">Campaigns unavailable: the overview could not be read</div>`
+    const body = OV === undefined ? `<div class="cg-off">Reading Direct Outreach…</div>` : !Array.isArray(OV?.types) ? `<div class="cg-err">Direct Outreach unavailable: the overview could not be read</div>`
       : `<div class="cg-grid">${OV.types.map(ovCard).join("")}</div>`;
-    return `<section class="cg-ov" data-cg-overview><header>Campaigns<em>last ${esc(OV?.days ?? 7)} days</em></header>${body}</section>`;
+    return `<section class="cg-ov" data-cg-overview><header>Direct Outreach<em>last ${esc(OV?.days ?? 7)} days</em></header>${body}</section>`;
   }
 
   document.addEventListener("click", e => {
@@ -273,17 +285,18 @@ button.ln{cursor:pointer}button.ln:hover,a.ln:hover{border-color:var(--ds-gray-a
     const on = lane(), cardOn = on.startsWith(c.key + ":");
     const reason = st => { const w = st === "waiting" ? c.waiting_why : st === "blocked" ? c.blocked_why : null; return w && w.length ? `<small title="${esc(w.map(x => x.n + " " + x.why).join("\n"))}">${esc(w[0].why)}${w.length > 1 ? ` +${w.length - 1}` : ""}</small>` : ""; };
     return `<div class="cs-card t-${esc(c.key)}${cardOn ? " on" : ""}" data-cs-card="${esc(c.key)}">
-      <button type="button" class="cs-h" data-cs-lane="${esc(c.key)}:all" title="Show every lead in ${esc(c.label)}"><span class="ln-dot"></span>${esc(c.label)}<em>${esc(c.companies)} cos</em></button>
+      <button type="button" class="cs-h" data-cs-lane="${esc(c.key)}:all" title="Show every lead in Direct Outreach: ${esc(c.label)}"><span class="ln-dot"></span>${esc(c.label)}<em>${esc(c.companies)} cos</em></button>
       ${STATES.map(([k, l]) => `<button type="button" class="cs-k k-${k}${on === c.key + ":" + k ? " on" : ""}" data-cs-lane="${esc(c.key)}:${k}"><span style="display:flex;align-items:center;gap:6px"><i></i>${l}</span><span></span><b>${esc(c.counts?.[k] ?? "—")}</b>${reason(k)}</button>`).join("")}
     </div>`;
   }
-  /** The top of Leads: the 4 campaigns over all leads, the last-applied line, the active filter. */
+  /** The top of Leads: Auto-Apply (the last-applied line), Personalized URL (live count), Direct Outreach (the 4 campaigns over all leads), the active filter. */
   function strip() {
     stripLoad();
     const on = lane(), [lk, ls] = on.split(":"), lab = ST?.cards?.find(c => c.key === lk)?.label || lk;
-    const body = ST === undefined ? `<div class="cg-off">Reading the campaigns…</div>` : !Array.isArray(ST?.cards) ? `<div class="cg-err">Campaigns unavailable: the strip could not be read</div>`
+    const body = ST === undefined ? `<div class="cg-off">Reading Direct Outreach…</div>` : !Array.isArray(ST?.cards) ? `<div class="cg-err">Direct Outreach unavailable: the strip could not be read</div>`
       : `<div class="cs-grid">${ST.cards.map(stripCard).join("")}</div>`;
-    return `<section class="cs" data-cs>${inbox()}<div class="cs-top">Campaigns ${appsLine(ST?.applications)}${on ? `<span class="cs-on" data-cs-active>Showing ${esc(lab)} · ${esc(ls === "all" ? "all" : ls)}<button type="button" data-cs-lane="">Clear</button></span>` : ""}</div>${body}</section>`;
+    const pu = ST && ST.personalized_urls != null ? `<span class="cs-top" data-cs-urls>Personalized URL <em><b>${esc(ST.personalized_urls)}</b> live of ${esc(ST.companies)} companies</em></span>` : "";
+    return `<section class="cs" data-cs>${inbox()}<div class="cs-top" data-cs-parts><span class="cs-top">Auto-Apply ${appsLine(ST?.applications) || "<em>—</em>"}</span>${pu}</div><div class="cs-top">Direct Outreach <em>the 4 hiring-team campaigns</em>${on ? `<span class="cs-on" data-cs-active>Showing ${esc(lab)} · ${esc(ls === "all" ? "all" : ls)}<button type="button" data-cs-lane="">Clear</button></span>` : ""}</div>${body}</section>`;
   }
   /** The row's 4 dots (the owner 12-20): filled = sent/replied, half = queued/waiting, empty = blocked; a tap shows the state and reason. */
   function dots(r) {
@@ -295,6 +308,22 @@ button.ln{cursor:pointer}button.ln:hover,a.ln:hover{border-color:var(--ds-gray-a
     else if (r.last_touch) bits.push(`<span>last touch ${esc(agoText(r.last_touch))}</span>`);
     if (!r.replied_at && ut && ut.state === "blocked") bits.push(`<span class="dt-blk">blocked: ${esc(ut.why.toLowerCase())}</span>`);
     return `<div class="dt-row" data-dots>${bits.join("")}<div class="dt-pop" data-dt-pop hidden></div></div>`;
+  }
+  /** The three parts (the owner 12-20; server: service_parts.ts): Auto-Apply, Direct Outreach with its 4 dots, Personalized URL (a link when live); then replied / last touch. */
+  function parts(r) {
+    if (!r.parts?.length) return "";
+    const chip = p => {
+      const inner = p.key === "direct_outreach" && p.dots?.length
+        ? `<span class="pt-st"></span><b>${esc(p.label)}</b><span class="dt-dots">${p.dots.map(d => `<button type="button" class="dt s-${esc(d.state)}" data-dt="${esc(d.key)}" title="${esc(d.label + ": " + d.state + " · " + d.why)}" aria-label="${esc(d.label + ": " + d.state + ", " + d.why)}"></button>`).join("")}</span><span>${esc(p.why)}</span>`
+        : `<span class="pt-st"></span><b>${esc(p.label)}</b><span>${esc(p.why)}</span>`;
+      const cls = `pt s-${esc(p.state)}`, t = esc(p.label + ": " + p.why);
+      if (p.key === "personalized_url" && p.url && /^https:\/\//.test(p.url)) return `<a class="${cls}" data-part="${esc(p.key)}" href="${esc(p.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="${t}">${inner}</a>`;
+      return `<span class="${cls}" data-part="${esc(p.key)}" title="${t}">${inner}</span>`;
+    };
+    const tail = [];
+    if (r.replied_at) tail.push(`<span class="dt-rep">replied!</span>`);
+    else if (r.last_touch) tail.push(`<span>last touch ${esc(agoText(r.last_touch))}</span>`);
+    return `<div class="pt-row" data-parts data-dots>${r.parts.map(chip).join("")}${tail.join("")}<div class="dt-pop" data-dt-pop hidden></div></div>`;
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-cs-lane]");
@@ -339,7 +368,7 @@ button.ln{cursor:pointer}button.ln:hover,a.ln:hover{border-color:var(--ds-gray-a
   function timelines(r, card) {
     if (!r.dots?.length && !r.campaigns?.length) return lanesCard(r, card);
     const L = [["utopia_email", "Utopia Email"], ["salesblaster_email", "SalesBlaster Email"], ["linkedin", "LinkedIn"], ["network_map", "Network Map"]];
-    return card("tl4", "send", "Campaigns", null, `<div class="tl4">${L.map(([k, l]) => timelineOf(k, l, r)).join("")}</div>`);
+    return card("tl4", "send", "Direct Outreach", null, `${parts(r) ? `<div style="margin-bottom:10px">${parts(r)}</div>` : ""}<div class="tl4">${L.map(([k, l]) => timelineOf(k, l, r)).join("")}</div>`);
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-tl4-ev]"); if (!b) return;
@@ -371,6 +400,6 @@ button.ln{cursor:pointer}button.ln:hover,a.ln:hover{border-color:var(--ds-gray-a
   // a tap on "Draft ready" opens the whole draft in place (the card itself still opens the lead)
   document.addEventListener("click", e => { const d = e.target.closest("[data-ib-draft]"); if (!d) return; e.preventDefault(); e.stopPropagation(); const full = d.dataset.ibDraft, open = d.classList.toggle("open"); d.innerHTML = open ? `<b>Draft ready</b> ${esc(full)}` : `<b>Draft ready</b> ${esc(full.slice(0, 90))}${full.length > 90 ? "…" : ""}`; }, true);
   document.addEventListener("click", e => { const b = e.target.closest("[data-ib-open]"); if (!b || !b.dataset.ibOpen) return; e.preventDefault(); if (b.dataset.ibAcct) { location.assign("/account/?a=" + encodeURIComponent(b.dataset.ibAcct)); return; } location.assign(location.pathname + "?lead=" + encodeURIComponent(b.dataset.ibOpen)); });
-  return {inbox, row: rowKeep, page, overview, people, lanesCard, timelines, _rows, strip, stripLoad, dots};
+  return {inbox, row: rowKeep, page, overview, people, lanesCard, timelines, _rows, strip, stripLoad, dots, parts};
 })();
 window.EECampaigns = EECampaigns;

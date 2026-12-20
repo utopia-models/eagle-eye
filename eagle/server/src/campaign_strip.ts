@@ -118,7 +118,7 @@ export function lanesFor(k: any, x: { touches: any[]; replies: any[]; sbHanded: 
 
 export type StripCard = { key: StripKey; label: string; companies: number; counts: Record<StripState, number>; waiting_why: { why: string; n: number }[]; blocked_why: { why: string; n: number }[] };
 export type Applications = { last_at: string | null; today: number; day24: number; detected: number; refused: number; as_of: string } | null;
-export type Strip = { as_of: string; companies: number; leads: number; cards: StripCard[]; applications: Applications; ms: number };
+export type Strip = { as_of: string; companies: number; leads: number; cards: StripCard[]; applications: Applications; personalized_urls: number; ms: number };
 type Built = { strip: Strip; byLead: Map<string, CompanyLanes>; ids: Map<string, Set<string>> };
 
 /** applications.db: the last submit, submits since Cairo midnight and in 24 h, detected not yet applied (24 h), refused (24 h). */
@@ -144,7 +144,7 @@ export async function applicationsLine(db = APPS_DB, now = Date.now()): Promise<
 async function build(ws: string): Promise<Built> {
   const t0 = Date.now();
   const q = await withWorkspace(ws, async tx => ({
-    k: (await tx.query(`select company_id, company, domain, status, why, li_state, li_result, sent_ref, sent_at, e2_at, e3_at,
+    k: (await tx.query(`select company_id, company, domain, status, why, li_state, li_result, sent_ref, sent_at, e2_at, e3_at, (for_url is not null and for_url <> '') as has_url,
         case when jsonb_typeof(contact->'team') = 'array' then contact->'team' else '[]'::jsonb end as team from company_campaign`)).rows,
     map: (await tx.query(`select distinct on (l.id) l.id, coalesce(k1.company_id, k2.company_id) as cid from leads l
         left join company_campaign k1 on k1.company_id = l.company_id
@@ -178,7 +178,7 @@ async function build(ws: string): Promise<Built> {
   }
   const top = (wk: string) => [...(why.get(wk) ?? new Map()).entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w, n]) => ({ why: w, n }));
   for (const c of cards.values()) { c.waiting_why = top(c.key + ":waiting"); c.blocked_why = top(c.key + ":blocked"); }
-  const strip: Strip = { as_of: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), companies: q.k.length, leads: cidOf.size, cards: [...cards.values()], applications: await applicationsLine(), ms: Date.now() - t0 };
+  const strip: Strip = { as_of: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), companies: q.k.length, leads: cidOf.size, cards: [...cards.values()], applications: await applicationsLine(), personalized_urls: q.k.filter((k: any) => k.has_url).length, ms: Date.now() - t0 };
   return { strip, byLead, ids };
 }
 

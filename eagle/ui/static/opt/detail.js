@@ -255,8 +255,8 @@
     if (!V.length) return "";
     return card("variants", "video", "Variants", V.length, `<div class="ed-vgrid" data-variants>${V.map(v => `<div class="ed-vtile"><b>v${esc(v.n)}</b> ${v.variant_id ? `<span class="mono">${esc(v.variant_id)}</span>` : `<span class="ed-dim">variant not recorded</span>`}${v.variant_name ? `<span class="ed-dim">${esc(v.variant_name)}</span>` : ""}${v.at ? `<span class="ed-dim">${esc(exact(v.at))}</span>` : ""}${v.video ? `<video class="ed-take" src="${esc(EE_API + v.video)}" controls playsinline preload="none"></video>` : ""}</div>`).join("")}</div>`);
   }
-  // tabs over the cards: Overview | Application | Campaigns | Company (a card's data-card key decides its tab; the owner 12-17, Feature #16384). An Upwork lead keeps its own word, Proposal, for the Campaigns tab.
-  const TABS = [["overview", "Overview", null], ["application", "Application", /^(application|resume|resumesent|letter)$/], ["campaigns", "Campaigns", /^(campaigns|campaignplan|people|salesblaster|sends|replies)$/], ["company", "Company", /^(company|contact|sources|signal|why)$/]];
+  // tabs over the cards: Overview | Application | Direct Outreach | Company (a card's data-card key decides its tab; the owner 12-17, Feature #16384). An Upwork lead keeps its own word, Proposal, for the Campaigns tab.
+  const TABS = [["overview", "Overview", null], ["application", "Application", /^(application|resume|resumesent|letter)$/], ["campaigns", "Direct Outreach", /^(campaigns|campaignplan|people|salesblaster|sends|replies)$/], ["company", "Company", /^(company|contact|sources|signal|why)$/]];
   const tabLabel = (t, r) => t[0] === "campaigns" && r && r.type === "upwork" ? "Proposal" : t[1];
   const tabOf = k => (TABS.find(t => t[2] && t[2].test(k)) || TABS[0])[0];
   const touchesOf = r => (r.campaigns || []).reduce((s, c) => s + (c.touches || 0), 0);
@@ -300,7 +300,7 @@
   }
   function campaignPlanCard(r) {
     const P = r.campaignPlan; if (!P) return "";
-    return card("campaignplan", "send", "Campaign plan", null, dl([["People planned", esc(P.people)], ["Touches planned", esc(P.planned)], ["Minimum", esc(P.min)], ["Short of minimum", esc(P.short)], ["Configured", esc(P.configured)], ["Sent today", P.today ? esc(`${P.today.email ?? 0} email, ${P.today.linkedin ?? 0} LinkedIn`) : null]]));
+    return card("campaignplan", "send", "Direct Outreach plan", null, dl([["People planned", esc(P.people)], ["Touches planned", esc(P.planned)], ["Minimum", esc(P.min)], ["Short of minimum", esc(P.short)], ["Configured", esc(P.configured)], ["Sent today", P.today ? esc(`${P.today.email ?? 0} email, ${P.today.linkedin ?? 0} LinkedIn`) : null]]));
   }
   function companyCard(r) {
     const CP = r.companyProfile; if (!CP || typeof CP !== "object") return "";

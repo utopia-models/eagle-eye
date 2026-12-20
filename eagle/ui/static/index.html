@@ -373,7 +373,8 @@ function rowHTML(r, view) {
       <div class="flex items-center gap-1.5" data-status-line>${stChip(r)}</div>
       ${r.salesblaster?.enrolled ? `<div class="meta" data-sb-enrolled style="white-space:normal">${esc(r.salesblaster.enrolled.line)}</div>` : ""}
       ${r.nsReason ? `<div class="meta" data-not-sending-reason style="white-space:normal">${esc(r.nsReason)}</div>` : ""}
-      ${r.dots?.length && window.EECampaigns ? EECampaigns.dots(r) : `${window.EECampaigns ? EECampaigns.row(r) : ""}
+      ${r.parts?.length && window.EECampaigns?.parts ? EECampaigns.parts(r) : ""}
+      ${r.dots?.length && window.EECampaigns ? "" : `${window.EECampaigns ? EECampaigns.row(r) : ""}
       ${window.EEJourney ? EEJourney.row(r) : ""}
       ${window.EERecord ? EERecord.slot(r) : ""}`}
     </div>
@@ -407,7 +408,7 @@ function renderBar(view) {
     + `<div class="relative flex shrink-0 items-center"><button type="button" data-pop="filter" aria-haspopup="true" class="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] ${on ? "font-semibold text-pale" : "text-mute"} hover:bg-accent/10">${icon("filter", "!w-3.5 !h-3.5")}Filter<span class="fsum" data-filter-window>${esc((POSTED.find(x => x[0] === (F.posted || "all")) || [])[1] || "All time")}</span>${kindSum ? `<span class="fsum" data-filter-kinds>${esc(kindSum)}</span>` : ""}${on ? ` <b data-filter-on class="fon">${on}</b>` : ""}</button><span class="fnote" data-count data-list-total style="font-weight:600;color:var(--ds-gray-1000)">${countText()}</span><span class="fnote" data-paused-note>${esc(pausedNote())}</span>
     <div data-popbody="filter" hidden role="menu" aria-label="Filters" class="absolute right-0 top-full z-30 mt-1 grid w-[460px] grid-cols-3 gap-2 rounded-lg border border-line bg-ink-2 p-2 shadow-xl" style="background:var(--ds-background-100);width:560px;max-width:calc(100vw - 24px)">
     <div class="fhead col-span-3"><b>Filters</b><button type="button" data-pop="filter" class="fdone">Done</button></div>
-    ${kindCol}${col("State", "state", STATES)}${col("Posted", "posted", POSTED)}${col("Show", "bucket", EE.SHOW)}<div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">View</div><button type="button" data-toggle-campaigns role="menuitemcheckbox" aria-checked="${campOn()}" class="fopt flex w-full items-center gap-2 rounded px-2 py-2 text-left text-[13px] hover:bg-accent/10 ${campOn() ? "font-semibold text-pale" : "text-mute"}"><span class="fbox" aria-hidden="true">${campOn() ? icon("check", "!w-3 !h-3") : ""}</span><span class="flex-1">Campaign stats</span></button></div>
+    ${kindCol}${col("State", "state", STATES)}${col("Posted", "posted", POSTED)}${col("Show", "bucket", EE.SHOW)}<div><div class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-dim">View</div><button type="button" data-toggle-campaigns role="menuitemcheckbox" aria-checked="${campOn()}" class="fopt flex w-full items-center gap-2 rounded px-2 py-2 text-left text-[13px] hover:bg-accent/10 ${campOn() ? "font-semibold text-pale" : "text-mute"}"><span class="fbox" aria-hidden="true">${campOn() ? icon("check", "!w-3 !h-3") : ""}</span><span class="flex-1">Direct Outreach stats</span></button></div>
     <div class="col-span-3 flex items-center justify-between border-t border-line px-2 pt-2 text-[12.5px] text-dim"><span data-count>${countText()}</span>${on ? `<button type="button" data-clear-filters class="rounded px-1 text-pale underline underline-offset-2">Clear</button>` : ""}</div></div></div>`;
 }
 document.addEventListener("click", e => { if (!e.target.closest("[data-clear-filters]")) return; e.stopPropagation(); Object.keys(F).forEach(k => F[k] = null); EE.$("#bar").innerHTML = renderBar("leads"); document.querySelectorAll("[data-popbody]").forEach(b => { b.hidden = false; }); APP.reload(true); }, true);
@@ -448,12 +449,32 @@ function settingsHTML() {
     <p style="margin:10px 0 0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">Job boards and startups are scored against these. Changes save as you go.</p></div>`;
   return (em ? sec("Account", row("Signed in as", esc(em)) + `<div style="margin-top:10px"><button type="button" data-signout class="pill" style="cursor:pointer;height:30px;padding:0 14px">Sign out</button></div>`) : "")
     + (window.EEData ? `<div style="width:100%">${EEData.page()}</div>` : "")
+    + sec("Service", (setTimeout(partsLoad, 0), `<div data-parts-set>${row("Auto-Apply, Direct Outreach, Personalized URL", "Checking")}</div>`))
     + sec("Connect Google", (setTimeout(googleLoad, 0), `<div data-google>${row("Gmail, Calendar, Contacts", "Checking")}</div>`))
     + sec("Job boards and filters", src + `<p style="margin:10px 0 0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">A paused source leaves Leads and every count, and stops bringing in new leads. Nothing is deleted; Resume brings it back.</p>`)
     + sec("One-shot systems", ht)
     + sec("Customize leads", cust)
     + sec("Plan and billing", row("Free", "Self-host from the public repo") + row("Hosted", "$23 per month, no setup") + row("Full Service", "$1,999 founding ($2,999 list), hired in 90 days or your money back"));
 }
+// SERVICE (the owner 12-20): the three parts of Eagle Eye for job boards: Auto-Apply (applies to the post), Direct Outreach (the 4 hiring-team campaigns: Utopia Email,
+// SalesBlaster Email, LinkedIn, Network Map), Personalized URL (a FOR page with a demo, per role). Per account: all three (default, Full Service) or Auto-Apply only.
+// Server: service_parts.ts, GET/PUT /api/settings/parts. Prior art: Linear's workspace settings radio group (one choice, saved on tap).
+async function partsLoad() {
+  const el = document.querySelector("[data-parts-set]"); if (!el) return;
+  const g = await fetch("/api/settings/parts", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!g) { el.innerHTML = `<p style="margin:0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">The service setting is not readable right now.</p>`; return; }
+  const opt = (v, t, d) => `<label class="srow" style="cursor:pointer;align-items:flex-start;padding:8px 0"><input type="radio" name="parts-mode" value="${v}" data-parts-mode ${g.mode === v ? "checked" : ""} style="margin:3px 10px 0 0;accent-color:var(--ds-gray-1000)"><span style="display:flex;flex-direction:column;gap:3px"><span class="sname">${t}</span><span style="font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">${d}</span></span></label>`;
+  el.innerHTML = opt("all", "All three", "Auto-Apply applies to job-board posts. Direct Outreach runs the 4 hiring-team campaigns: Utopia Email, SalesBlaster Email, LinkedIn, Network Map. Personalized URL builds a FOR page with a demo for each role.")
+    + opt("auto_apply", "Auto-Apply only", "Eagle Eye applies to job-board posts and nothing else: no Direct Outreach, no Personalized URL.")
+    + `<p data-parts-note style="margin:8px 0 0;font:500 12.5px/1.4 Geist,sans-serif;color:var(--ds-gray-700)">Every lead shows the three parts with their state.</p>`;
+}
+document.addEventListener("change", async e => {
+  const i = e.target.closest?.("[data-parts-mode]"); if (!i) return;
+  const note = document.querySelector("[data-parts-note]");
+  const r = await fetch("/api/settings/parts", { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: i.value }) }).catch(() => null);
+  if (note) note.textContent = r?.ok ? (i.value === "all" ? "Saved: all three run." : "Saved: Auto-Apply only.") : "Not saved: sign in to change this.";
+  if (!r?.ok) partsLoad(); else if (window.APP?.reload) APP.reload(true);
+});
 // Connect Google (migration 0097, server src/google_connect.ts): a separate consent after sign-in; replies from your leads land in Accounts, campaigns send on their own (the owner 12-20), review is an opt-in
 // the consent's ?google=<result> is read once and taken off the URL, so a later Disconnect or reload never shows a stale "connected"
 let GOOGLE_BACK = new URLSearchParams(location.search).get("google") || "", GOOGLE_POLLS = 0;
@@ -503,7 +524,7 @@ function renderList(view, rows, all = rows) {
   if (F.kind === "playbooks" && window.EEKit) return EEKit.list();   // Playbooks = the resource kit (UTO-6611): entries by ADR-0049 domain, each with the leads and accounts that used it
   NEWEST = all.reduce((m, r) => Math.max(m, r.ts ? Date.parse(r.ts) : 0), 0);   // the whole list, not the window on screen (UTO-7172)
   if (F.kind === "cold_apps" && EE_OWNER && window.EEColdApps && !EE.REVIEW) return EEColdApps.list(EE.data?.coldapps);   // 12-13: one row per application, not the hunts feed
-  // the owner 12-20: the 4 campaigns head the Leads list, always (was the Filter > View option, off by default since 12-16)
+  // the owner 12-20: Auto-Apply, Personalized URL and Direct Outreach (the 4 campaigns) head the Leads list, always (was the Filter > View option, off by default since 12-16)
   const strip = window.EECampaigns && !EE.REVIEW && view === "leads" ? EECampaigns.strip() : "";
   if (!rows.length && PAGE.more) return strip + sentinel();
   if (!rows.length) return strip + `<div class="empty">${icon("inbox")}${EE.REVIEW ? "Nothing is ready to send" : Q.q ? `No lead matches "${esc(Q.q)}" <button data-qclear class="ml-2 rounded px-1 text-pale underline underline-offset-2">Clear</button>` : EE.filtered() ? "No leads match these filters" : "No leads"}</div>`;
