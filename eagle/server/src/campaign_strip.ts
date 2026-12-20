@@ -22,7 +22,7 @@ export const STRIP_KEYS: StripKey[] = ["utopia_email", "salesblaster_email", "li
 export const STRIP_LABELS: Record<StripKey, string> = { utopia_email: "Utopia Email", salesblaster_email: "SalesBlaster Email", linkedin: "LinkedIn", network_map: "Network Map" };
 const STATES: StripState[] = ["sent", "queued", "waiting", "blocked", "replied"];
 
-const SB_DAILY = () => process.env.SALESBLASTER_DAILY_LEDGER || "";   // set by eagle/deploy/eagle-server.service (no home path in the public mirror); unset = no SalesBlaster sends read
+const SB_DAILY = () => process.env.SALESBLASTER_DAILY_LEDGER || "";   // set by the drop-in eagle/deploy/eagle-server-salesblaster.conf (no home path in the public mirror); unset = no SalesBlaster sends read
 const iso = (t: unknown) => { if (t == null || t === "") return null; const d = new Date(t as string); return Number.isNaN(d.getTime()) ? null : d.toISOString().replace(/\.\d{3}Z$/, "Z"); };
 const later = (a: string | null, b: string | null) => (!a ? b : !b ? a : a > b ? a : b);
 const dom = (d: unknown) => String(d ?? "").toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "") || null;
