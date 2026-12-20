@@ -11,7 +11,7 @@ const body = {
   journey: JOURNEY.map(([key, label]) => ({ key, label })),
   states: [{ key: "active", label: "Active" }, { key: "posted", label: "Lead" }, { key: "sent", label: "Contacted" }],
   families: [{ key: "upwork", label: "Freelance marketplaces" }, { key: "founder", label: "Job boards" }, { key: "gov_contract", label: "Government contracts" }, { key: "sprint", label: "Sprint" }, { key: "investor", label: "Investor" }],
-  leadTabs: [{ key: "overview", label: "Overview" }, { key: "application", label: "Application" }, { key: "campaigns", label: "Campaigns", labelFor: { upwork: "Proposal" } }, { key: "company", label: "Company" }],
+  leadTabs: [{ key: "overview", label: "Overview" }, { key: "application", label: "Application" }, { key: "campaigns", label: "Direct Outreach", labelFor: { upwork: "Proposal" } }, { key: "company", label: "Company" }],
   navTabs: [{ key: "leads", label: "Leads", platforms: ["web", "mobile"] }, { key: "accounts", label: "Accounts", platforms: ["web", "mobile"] }, { key: "data", label: "Data", platforms: ["web", "mobile"] },
     { key: "startups", label: "Job boards", platforms: ["mobile"] }, { key: "live", label: "Live", platforms: ["mobile"] }],
   posted: [{ key: "all", label: "All time" }, { key: "week", label: "Last 7 days" }, { key: "3d", label: "Last 3 days" }, { key: "today", label: "Today" }, { key: "hour", label: "Last hour" }],   // 12-20: All time is the default
