@@ -21,12 +21,13 @@
   <nav aria-label="Docs" id="nav">
     <a href="#install"><span>[1]</span><span>Install</span></a>
     <a href="#lanes"><span>[2]</span><span>Leads and accounts</span></a>
-    <a href="#adapters"><span>[3]</span><span>Plug in your agents</span></a>
-    <a href="var(--uto-color-geist-gray-alpha-1000)"><span>[4]</span><span>Feed format</span></a>
-    <a href="#config"><span>[5]</span><span>config.js</span></a>
-    <a href="#check"><span>[6]</span><span>Check the layout</span></a>
-    <a href="/pricing"><span>[7]</span><span>Pricing</span></a>
-    <a href="/"><span>[8]</span><span>Home</span></a>
+    <a href="#parts"><span>[3]</span><span>Job boards: three parts</span></a>
+    <a href="#adapters"><span>[4]</span><span>Plug in your agents</span></a>
+    <a href="#feed"><span>[5]</span><span>Feed format</span></a>
+    <a href="#config"><span>[6]</span><span>config.js</span></a>
+    <a href="#check"><span>[7]</span><span>Check the layout</span></a>
+    <a href="/pricing"><span>[8]</span><span>Pricing</span></a>
+    <a href="/"><span>[9]</span><span>Home</span></a>
   </nav>
   <button class="menu-btn" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false">
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg>
@@ -73,6 +74,19 @@ python3 -m http.server 8000      # or: npx serve .
       </ul>
       <p>It fits whatever screen it is on, with no scroll bar: a phone, a laptop, a 1080p wall, an ultrawide, or half of a desk. At every size leads and accounts sit side by side on top, and the eye takes the room below them.</p>
       <img src="/assets/architecture.svg" alt="Agents feed adapters, adapters write a JSON feed, Eagle Eye draws it" width="900" height="220" loading="lazy">
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="parts">
+    <h2 id="parts">Job boards: three parts</h2>
+    <div class="sec-body">
+      <p class="sec-lead">For a job-board lead, Eagle Eye runs three parts. Every lead shows each one with its real state.</p>
+      <ul class="dots">
+        <li><strong>Auto-Apply</strong>: Eagle Eye applies to the job-board post.</li>
+        <li><strong>Direct Outreach</strong>: four campaigns to the hiring team: Utopia Email, SalesBlaster Email, LinkedIn and Network Map. Each lead shows one dot per campaign.</li>
+        <li><strong>Personalized URL</strong>: a FOR page with a demo, built for that role.</li>
+      </ul>
+      <p>Each account picks <strong>all three</strong> (the default, and always on Full Service) or <strong>Auto-Apply only</strong>, in Settings &gt; Service. With Auto-Apply only, Direct Outreach and Personalized URL read Off on every lead and nothing is sent to the hiring team.</p>
     </div>
   </section>
 
