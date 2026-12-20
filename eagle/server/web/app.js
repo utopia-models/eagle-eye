@@ -125,7 +125,7 @@ function onboarding() {
     catch (err) { e.target.disabled = false; m.className = "msg err"; m.textContent = err.message + (err.body?.upgrade ? " Upgrade in Settings to add more." : ""); }
   };
 }
-// Connect Google (server src/google_connect.ts, migration 0097): a separate consent after sign-in; replies from your leads land in Accounts and agent sends wait for your approval
+// Connect Google (server src/google_connect.ts, migration 0097): a separate consent after sign-in; replies from your leads land in Accounts and campaigns send on their own (the owner 12-20); review is an opt-in
 // the consent's ?google=<result> is read once and taken off the URL, so a later Disconnect or reload never shows a stale "connected"
 let GOOGLE_BACK = new URLSearchParams(location.search).get("google") || "", GOOGLE_POLLS = 0;
 if (GOOGLE_BACK) { const u = new URL(location.href); u.searchParams.delete("google"); history.replaceState(null, "", u); }
@@ -138,15 +138,19 @@ async function google() {
   if (!g) { el.innerHTML = h + '<p class="sub">Not readable right now.</p>'; return; }
   if (!g.available) { el.innerHTML = h + '<p class="sub">Google is not set up on this server.</p>'; return; }
   if (!g.connected) {
-    el.innerHTML = h + `<p class="sub">Gmail, Calendar and Contacts. Replies from your leads show up in Accounts, and Eagle Eye sends only what you approve. Google asks for this separately from sign-in.</p>${back ? `<p class="msg">${esc(back)}</p>` : ""}<button class="btn primary" id="gconn">Connect Google</button><div class="msg" id="gm"></div>`;
+    el.innerHTML = h + `<p class="sub">Gmail, Calendar and Contacts. Replies from your leads show up in Accounts, and your campaigns send on their own schedule, follow-ups included, within the daily cap; a reply or a bounce stops them. Google asks for this separately from sign-in.</p>${back ? `<p class="msg">${esc(back)}</p>` : ""}<button class="btn primary" id="gconn">Connect Google</button><div class="msg" id="gm"></div>`;
     document.getElementById("gconn").onclick = async e => { e.target.disabled = true; try { location.href = (await api("/api/settings/google/connect", { method: "POST", body: "{}" })).url; } catch (er) { e.target.disabled = false; const m = document.getElementById("gm"); m.className = "msg err"; m.textContent = er.message; } };
     return;
   }
   const drafts = (g.drafts || []).map(d => `<div class="card" style="margin:8px 0"><b>${esc(d.to)}</b>: ${esc(d.subject)}<p class="sub" style="white-space:pre-wrap">${esc((d.body || "").slice(0, 600))}</p><button class="btn primary" data-gok="${esc(d.id)}">Send</button> <button class="btn" data-gno="${esc(d.id)}">Discard</button></div>`).join("");
+  const sn = g.sending || {};
+  const sendLine = `<p class="sub">${sn.paused ? `Sending is paused${sn.reason ? ` (${esc(sn.reason)})` : ""}.` : "Sending on its own."} ${sn.sentToday ?? 0} sent today, ${sn.queued ?? 0} scheduled${sn.slotsLeft != null ? `, ${sn.slotsLeft} left under today's cap` : ""}.</p>`;
   const syncing = !g.lastSyncAt && !g.lastError;
   if (syncing && (GOOGLE_POLLS++ < 30)) setTimeout(() => { if (document.getElementById("gcard")) google(); }, 3000);   // the first sync starts at Allow: show it and refresh until it lands
   el.innerHTML = h + `<p>Connected: <b>${esc(g.email)}</b></p><p class="sub">${syncing ? "Syncing your inbox..." : `Last sync ${esc(new Date(g.lastSyncAt).toLocaleString())}${g.lastError ? ` (${esc(g.lastError)})` : ""} · <a href="/?view=accounts" id="gacc">${g.repliesSynced ?? 0} ${g.repliesSynced === 1 ? "reply" : "replies"} in Accounts</a>`}</p>${back ? `<p class="msg ok">${esc(back)}</p>` : ""}
-   ${drafts ? `<p class="sub">Waiting for your approval</p>${drafts}` : ""}<button class="btn" id="gsync">Sync now</button> <button class="btn" id="gdis">Disconnect</button>`;
+   ${sendLine}${drafts ? `<p class="sub">Waiting for your review</p>${drafts}` : ""}<button class="btn" id="gpause">${sn.paused ? "Resume sending" : "Pause sending"}</button> <label class="sub"><input type="checkbox" id="greview"${sn.review ? " checked" : ""}> Review each email before it sends</label><br><button class="btn" id="gsync">Sync now</button> <button class="btn" id="gdis">Disconnect</button>`;
+  document.getElementById("gpause").onclick = async e => { e.target.disabled = true; await api("/api/settings/google/sending", { method: "PUT", body: JSON.stringify({ paused: !sn.paused }) }).catch(() => {}); google(); };
+  document.getElementById("greview").onchange = async e => { await api("/api/settings/google/sending", { method: "PUT", body: JSON.stringify({ review: e.target.checked }) }).catch(() => {}); google(); };
   document.getElementById("gacc")?.addEventListener("click", ev => { ev.preventDefault(); view = "accounts"; history.replaceState(null, "", "/?view=accounts"); shell(); });
   document.getElementById("gsync").onclick = async e => { e.target.disabled = true; await api("/api/settings/google/sync", { method: "POST", body: "{}" }).catch(() => {}); google(); };
   document.getElementById("gdis").onclick = async e => { e.target.disabled = true; el.querySelector(".msg.ok")?.remove(); await api("/api/settings/google", { method: "DELETE" }).catch(() => {}); google(); };

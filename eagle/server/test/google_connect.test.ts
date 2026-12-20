@@ -1,5 +1,6 @@
 // Connect Google (the owner card 12-19, migration 0097): a separate incremental consent, the refresh token sealed per workspace, replies from the
-// workspace's own people pulled into Accounts, sends drafted until a person approves (copilot) and disconnect revokes. Google is faked here.
+// workspace's own people pulled into Accounts, campaign sends that go on their own (the owner 12-20) with the cap, stop-on-reply, bounce and brake
+// kept, the opt-in review that drafts until a person approves, and disconnect revokes. Google is faked here.
 process.env.EAGLE_AUTH_TEST = "1";
 process.env.EAGLE_SECRETS_KEY = "test-sealing-key-test-sealing-key";
 process.env.EAGLE_PUBLIC_HOSTS = "app.test";
@@ -25,7 +26,7 @@ const req = (method: string, path: string, cookie: string, body?: unknown) => ap
 
 // ---- the fake Google
 const calls: { url: string; body?: string }[] = [];
-let inbox: any[] = [], sends = 0;
+let inbox: any[] = [], sends = 0, threadSeq = 0;
 const b64 = (s: string) => Buffer.from(s).toString("base64url");
 G.setGoogleFetch((async (input: any, init: any = {}) => {
   const url = String(input), body = init.body ? String(init.body) : undefined;
@@ -40,7 +41,7 @@ G.setGoogleFetch((async (input: any, init: any = {}) => {
   if (url.endsWith("/users/me/profile")) return ok({ emailAddress: "Mailbox@Example.com", historyId: "500" });
   if (url.includes("/users/me/messages?")) return ok({ messages: inbox.map(m => ({ id: m.id })) });
   if (url.includes("/users/me/history?")) return ok({ historyId: "501", history: [] });
-  if (url.endsWith("/users/me/messages/send")) { sends++; return ok({ id: `sent-${sends}`, threadId: "thr-sent" }); }
+  if (url.endsWith("/users/me/messages/send")) { sends++; const tid = JSON.parse(body!).threadId || (sends === 1 ? "thr-sent" : `thr-${++threadSeq}`); return ok({ id: `sent-${sends}`, threadId: tid }); }
   const m = url.match(/\/users\/me\/messages\/([^?]+)\?format=(full|metadata)/);
   if (m) { const x = inbox.find(y => y.id === m[1]); return x ? ok(x) : new Response("{}", { status: 404 }); }
   return new Response("{}", { status: 404 });
@@ -136,27 +137,110 @@ test("re-match: a lead added after the first sync gets its earlier mail read (th
   assert.equal((await pool.query("select body from replies where provider_id = 'gmail:m3'")).rows[0].body, "Saw your note last week, still keen.");
 });
 
-test("send: a copilot account's send waits as a draft; an API key cannot approve it, a signed-in person can, and it goes through the connected mailbox", async () => {
+test("send: once the mailbox is connected a campaign touch sends on its own, with no press (the owner 12-20, autonomous by default)", async () => {
   const acct = (await pool.query("select account_id from leads where id = $1", [leadId])).rows[0].account_id;
   const tok = await token(["touches:write", "leads:read"], (await pool.query("select slug from workspaces where id = $1", [ws])).rows[0].slug);
+  calls.length = 0;
   const d = await app.request("/api/google/send", { method: "POST", headers: { authorization: `Bearer ${tok}`, ...J, ...H }, body: JSON.stringify({ to: "pat@example.org", subject: "Re: your note", body: "Tuesday 10:00 works.", accountId: acct }) });
+  const dTxt = await d.text(); assert.equal(d.status, 201, dTxt);
+  const id = JSON.parse(dTxt).id;
+  const sent = calls.find(c => c.url.endsWith("/messages/send"))!;
+  assert.ok(sent, "an agent key's send went out with no person pressing anything");
+  const raw = Buffer.from(JSON.parse(sent.body!).raw, "base64url").toString("utf8");
+  assert.match(raw, /^From: mailbox@example\.com\r\nTo: pat@example\.org\r\n/);
+  const t = (await pool.query("select status, thread_id, provider_id from touches where id = $1", [id])).rows[0];
+  assert.deepEqual(t, { status: "sent", thread_id: "thr-sent", provider_id: "gmail:sent-1" });
+  const st: any = await (await req("GET", "/api/settings/google", cookie)).json();
+  assert.equal(st.sending.review, false, "manual review is off by default");
+  assert.equal(st.sending.paused, false);
+});
+
+test("campaign: the first email and its follow-ups go on schedule; a reply stops the rest; the daily cap holds; pause holds; a bounce stops and brakes", async () => {
+  const slug = (await pool.query("select slug from workspaces where id = $1", [ws])).rows[0].slug;
+  const tok = await token(["touches:write", "leads:read"], slug);
+  const ls = (await pool.query("select id from lead_sources where workspace_id = $1 and key = 'cold_apps'", [ws])).rows[0].id;
+  const mkLead = async (n: string) => {
+    const p = (await pool.query("insert into people (workspace_id, full_name, email) values ($1, $2, $3) returning id", [ws, n, `${n}@example.com`])).rows[0].id;
+    return (await pool.query(`insert into leads (workspace_id, lead_source_id, lead_source, external_id, target, signal, signal_at, lane, person_id)
+      values ($1,$2,'cold_apps',$3,$5,'Engineer', now(), 'cold_apps', $4) returning id`, [ws, ls, `c-${n}`, p, `Co ${n}`])).rows[0].id;
+  };
+  const start = (lead: string, n: string) => app.request("/api/google/send", { method: "POST", headers: { authorization: `Bearer ${tok}`, ...J, ...H },
+    body: JSON.stringify({ to: `${n}@example.com`, subject: "Quick idea", body: "Hi, one idea for your team.", leadId: lead, followups: [{ afterDays: 3, body: "One more fix." }, { afterDays: 7, body: "Last note." }] }) });
+  const sendsNow = () => calls.filter(c => c.url.endsWith("/messages/send")).length;
+
+  // 1. the fixture campaign: email 1 sends at once, follow-ups are scheduled in its thread and go when due, all with no press
+  const l1 = await mkLead("fx1");
+  calls.length = 0;
+  const r1: any = await (await start(l1, "fx1")).json();
+  assert.equal(r1.status, "sent"); assert.equal(r1.followups.length, 2); assert.equal(sendsNow(), 1);
+  const fu = (await pool.query("select id, status, step, due_at, details->>'threadId' as th from touches where details->>'head' = $1 order by step", [r1.id])).rows;
+  assert.deepEqual(fu.map(f => [f.status, f.step, f.th]), [["queued", "g_2", r1.threadId], ["queued", "g_3", r1.threadId]]);
+  assert.ok(new Date(fu[0].due_at).getTime() > Date.now() + 2.9 * 86_400_000, "follow-up 1 is due 3 days after email 1");
+  assert.deepEqual(await G.dispatchDue(ws), { sent: 0, held: 0, cancelled: 0 }, "nothing is due yet");
+  await pool.query("update touches set due_at = now() - interval '1 minute' where id = $1", [fu[0].id]);
+  calls.length = 0;
+  assert.equal((await G.dispatchDue(ws)).sent, 1, "follow-up 1 went on its own when due");
+  assert.equal(JSON.parse(calls.find(c => c.url.endsWith("/messages/send"))!.body!).threadId, r1.threadId, "in the same thread");
+
+  // 2. stop on reply: the lead answers, follow-up 2 is cancelled when due
+  await pool.query(`insert into replies (workspace_id, item_id, channel, body, received_at, provider_id, sender) values ($1, $2, 'email', 'Interested', now(), 'r-fx1', 'fx1@example.com')`, [ws, l1]);
+  await pool.query("update touches set due_at = now() - interval '1 minute' where id = $1", [fu[1].id]);
+  calls.length = 0;
+  await G.dispatchDue(ws);   // the reply itself already cancels the queued step (stop on reply, migration 0058); the guard re-checks at send time
+  assert.equal(sendsNow(), 0);
+  const c2 = (await pool.query("select status, details->>'reason' r from touches where id = $1", [fu[1].id])).rows[0];
+  assert.equal(c2.status, "cancelled"); assert.match(c2.r, /reply received/);
+
+  // 3. the daily cap per mailbox: at the cap a new campaign stays queued, and goes once a slot frees
+  await pool.query("update send_limits set per_day = (select count(*) from touches where status = 'sent' and channel = 'email' and sent_at > now() - interval '24 hours') where workspace_id = $1 and channel = 'email'", [ws]);
+  const l2 = await mkLead("fx2");
+  const r2: any = await (await start(l2, "fx2")).json();
+  assert.equal(r2.status, "queued"); assert.match(r2.held, /daily cap/);
+  await pool.query("update send_limits set per_day = 25 where workspace_id = $1 and channel = 'email'", [ws]);
+
+  // 4. a person pauses: nothing goes; resume lets it go
+  const p = await req("PUT", "/api/settings/google/sending", cookie, { paused: true });
+  assert.equal(p.status, 200);
+  assert.equal((await G.dispatchDue(ws)).sent, 0);
+  const keyPause = await app.request("/api/settings/google/sending", { method: "PUT", headers: { authorization: `Bearer ${tok}`, ...J, ...H }, body: JSON.stringify({ paused: false }) });
+  assert.equal(keyPause.status, 403, "an API key cannot change the sending rule");
+  assert.equal((await req("PUT", "/api/settings/google/sending", cookie, { paused: false })).status, 200);
+  calls.length = 0;
+  assert.equal((await G.dispatchDue(ws)).sent, 1, "the held campaign went after resume");
+
+  // 5. a bounce DSN in the thread: touch bounced, rest cancelled; three bounces in a week brake the mailbox (paused with the reason)
+  const r2t = (await pool.query("select thread_id from touches where id = $1", [r2.id])).rows[0].thread_id;
+  inbox = [{ ...mail("dsn1", "Mail Delivery Subsystem <mailer-daemon@example.com>", "Address not found"), threadId: r2t }];
+  await pool.query("update google_connections set history_id = null");
+  await G.syncWorkspace(ws);
+  assert.equal((await pool.query("select status from touches where id = $1", [r2.id])).rows[0].status, "bounced");
+  assert.deepEqual((await pool.query("select distinct status from touches where details->>'head' = $1", [r2.id])).rows.map(r => r.status), ["cancelled"]);
+  assert.equal((await pool.query("select outcome from replies where provider_id = 'gmail:dsn1'")).rows[0].outcome, "bounce");
+  await pool.query("update touches set status = 'bounced' where id in (select id from touches where details->>'via' = 'google' and status = 'sent' and step = 'g_1' and id <> $1 limit 2)", [r2.id]);
+  const l3 = await mkLead("fx3");
+  const r3: any = await (await start(l3, "fx3")).json();
+  assert.equal(r3.status, "queued"); assert.match(r3.held, /bounce brake/);
+  const s: any = await (await req("GET", "/api/settings/google", cookie)).json();
+  assert.equal(s.sending.paused, true); assert.match(s.sending.reason, /bounce brake/);
+  await req("PUT", "/api/settings/google/sending", cookie, { paused: false });
+  await pool.query("update touches set status = 'sent' where status = 'bounced' and id <> $1", [r2.id]);
+});
+
+test("opt-in review: with review on a send is a draft until a signed-in person approves it; an API key cannot approve", async () => {
+  const acct = (await pool.query("select account_id from leads where id = $1", [leadId])).rows[0].account_id;
+  const tok = await token(["touches:write", "leads:read"], (await pool.query("select slug from workspaces where id = $1", [ws])).rows[0].slug);
+  assert.equal((await req("PUT", "/api/settings/google/sending", cookie, { review: true })).status, 200);
+  const d = await app.request("/api/google/send", { method: "POST", headers: { authorization: `Bearer ${tok}`, ...J, ...H }, body: JSON.stringify({ to: "pat@example.org", subject: "Agenda", body: "Agenda below.", accountId: acct }) });
   const dTxt = await d.text(); assert.equal(d.status, 202, dTxt);
   const id = JSON.parse(dTxt).id;
   calls.length = 0;
   const byKey = await app.request(`/api/google/send/${id}/approve`, { method: "POST", headers: { authorization: `Bearer ${tok}`, ...J, ...H } });
   assert.equal(byKey.status, 403);
-  assert.equal(calls.filter(c => c.url.endsWith("/messages/send")).length, 0, "nothing sent without a person");
+  assert.equal(calls.filter(c => c.url.endsWith("/messages/send")).length, 0, "nothing sent without a person while review is on");
   const ok = await req("POST", `/api/google/send/${id}/approve`, cookie);
-  assert.equal(ok.status, 200);
-  const sent = calls.find(c => c.url.endsWith("/messages/send"))!;
-  const raw = Buffer.from(JSON.parse(sent.body!).raw, "base64url").toString("utf8");
-  assert.match(raw, /^From: mailbox@example\.com\r\nTo: pat@example\.org\r\n/);
-  const t = (await pool.query("select status, thread_id, provider_id from touches where id = $1", [id])).rows[0];
-  assert.deepEqual(t, { status: "sent", thread_id: "thr-sent", provider_id: "gmail:sent-1" });
-  // an autopilot account sends at once
-  await pool.query("update accounts set mode = 'autopilot' where id = $1", [acct]);
-  const now = await req("POST", "/api/google/send", cookie, { to: "pat@example.org", subject: "Agenda", body: "Agenda attached below.", accountId: acct });
-  assert.equal(now.status, 201, await now.text());
+  assert.equal(ok.status, 200, await ok.text());
+  assert.equal((await pool.query("select status from touches where id = $1", [id])).rows[0].status, "sent");
+  await req("PUT", "/api/settings/google/sending", cookie, { review: false });
 });
 
 test("disconnect revokes the token at Google and forgets it", async () => {

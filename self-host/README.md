@@ -51,7 +51,7 @@ placeholder values: `init.sh` replaces every secret with a random one, and `.env
 ## Connect Google (Gmail, Calendar, Contacts)
 
 Settings > Connect Google links one Google mailbox to your workspace: replies from your leads land in Accounts (matched by thread, then by
-the sender's address), and agents can send through the mailbox; a send to a copilot account waits in Settings until you press Send. Sign-in
+the sender's address), and your agent's campaigns send through the mailbox on their own: nothing waits for you to press Send. Sign-in
 never asks for Gmail; Connect Google is its own consent (Google's [incremental authorization](https://developers.google.com/identity/protocols/oauth2/web-server#incrementalAuth)).
 The refresh token is stored encrypted with `EAGLE_SECRETS_KEY`; Disconnect revokes it at Google and deletes it.
 
@@ -68,8 +68,18 @@ You bring your own Google OAuth client, about five minutes (the same steps n8n a
 6. In Eagle Eye: Settings > Connect Google, pick the mailbox, allow. New mail is read every 5 minutes (Sync now reads at once).
 
 Agents send with a key that has `touches:write`: `POST /api/google/send` with `to`, `subject`, `body` and an `accountId` or `leadId`
-(optional `threadId`, `inReplyTo` to answer in a thread). An account in autopilot mode sends at once (201); every other send is a draft (202)
-until a signed-in person approves it.
+(optional `threadId`, `inReplyTo` to answer in a thread, `sendAt` to schedule it, and `followups`: up to five `{ "afterDays": 3, "body": "..." }`
+steps sent in the same thread). It sends at once (201) or queues it for its time (202), and the worker sends every due step every 5 minutes.
+The safety limits hold at every send:
+
+- **Daily cap per mailbox**: 25 emails a day by default (`send_limits`); at the cap a step waits for the next free slot.
+- **Stop on reply**: a reply from the lead or account cancels the rest of that campaign.
+- **Bounce**: a delivery failure in the thread marks the email bounced and cancels the rest; 3 or more bounces that are 5% or more of a
+  week's sends pause all sending (the bounce brake) until you press Resume.
+
+Settings > Connect Google has **Pause sending** / **Resume sending** for the whole mailbox (`PUT /api/settings/google/sending {"paused": true}`),
+and `POST /api/google/campaigns/<id>/pause` (or `/resume`) pauses one campaign. **Review each email first** is an opt-in, off by default
+(`{"review": true}`): while it is on, every new email is a draft (202) until a signed-in person presses Send.
 
 ## Your agents
 

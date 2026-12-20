@@ -61,12 +61,16 @@ export async function startWorker() {
     const { registerFollowups } = await import("./followups.ts");
     await registerFollowups(boss);
   }
-  // Connect Google (migration 0097): every connected mailbox's new INBOX mail -> replies of its leads and accounts, every 5 min. Off with EAGLE_GOOGLE_SYNC=0.
+  // Connect Google (migration 0097): every connected mailbox's new INBOX mail -> replies of its leads and accounts, every 5 min; Off with EAGLE_GOOGLE_SYNC=0.
   if (process.env.EAGLE_GOOGLE_SYNC !== "0") {
-    const { syncAll } = await import("./google_connect.ts");
+    // then every due campaign touch sends on its own (the owner 12-20, autonomous by default): the sync runs first, so a reply or bounce that just came in stops it
+    const { syncAll, dispatchAll } = await import("./google_connect.ts");
     await boss.createQueue("google-sync");
     await boss.schedule("google-sync", "*/5 * * * *");
-    await boss.work("google-sync", async () => { const r = await syncAll(); if (Object.keys(r).length) console.log("google-sync", JSON.stringify(r)); });
+    await boss.work("google-sync", async () => {
+      const r = await syncAll(); if (Object.keys(r).length) console.log("google-sync", JSON.stringify(r));
+      const d = await dispatchAll(); if (Object.keys(d).length) console.log("google-send", JSON.stringify(d));
+    });
   }
   return boss;
 }

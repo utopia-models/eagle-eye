@@ -15,9 +15,18 @@
 // an account (-> replies.account_id) or a lead (-> replies.item_id; the connected rule, migration 0041, moves that lead to Accounts). Mail from
 // anyone else is not stored: only the workspace's own people are logged, as HubSpot logs only known contacts.
 //
-// Send: POST /api/google/send makes an email touch (via google). The approval rule is the account's mode (migration 0089): autopilot sends now,
-// copilot (the default, fail closed) leaves it drafted until a signed-in person approves it (Settings, Connect Google). An agent key can draft;
-// only a person can approve.
+// Send (the owner 12-20: "we want it to be as autonomous as possible... let their agent run autonomously and make all decisions for them"):
+// POST /api/google/send makes a campaign touch (via google), optionally with in-thread follow-ups ({afterDays, body}) and a sendAt. Once the
+// mailbox is connected it SENDS ON ITS OWN by default: the head goes now (or at sendAt), each follow-up goes afterDays after the head went, and
+// the worker (every 5 min, after the sync) sends whatever is due. Nothing waits for a per-message press. The safety limits stay, checked at
+// every send: the daily cap per mailbox (send_limits / send_slots_left, migration 0065; at the cap a touch stays queued for the next run),
+// stop on reply (any reply from the lead or account since the campaign started cancels what is left), a bounce (a mailer-daemon/postmaster
+// DSN in the thread marks the touch bounced and cancels the rest), and the bounce brake (3+ bounces that are 5%+ of the last 7 days' sends
+// pause the whole mailbox until a person resumes it). A person can Pause / Resume sending (workspace_settings 'google_send'.paused).
+// Manual review is an opt-in (workspace_settings 'google_send'.review, off by default): when on, every new touch is a draft until a
+// signed-in person approves it (Settings, Connect Google). An agent key can draft or send; only a person approves, pauses or changes the rule.
+// Prior art: Smartlead / Instantly campaigns (sequence steps with a wait in days, per-mailbox daily caps, stop on reply, bounce protection that
+// auto-pauses a campaign, a campaign-level pause) | copy.
 import type { Context, Hono } from "hono";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { withWorkspace, asOwner, HttpError, type Tx } from "./db.ts";
@@ -193,10 +202,17 @@ export async function syncWorkspace(ws: string) {
       const hit = await withWorkspace(ws, tx => matchMessage(tx, h.threadId, from));
       if (!hit) { out.unmatched++; continue; }
       const m = await gapi(tok, `${G}/messages/${id}?format=full`);
+      // a mailer-daemon / postmaster DSN in one of our threads is the provider's bounce (as send/hunt_send.py reads it): the touch is bounced,
+      // the reply is outcome bounce (never a reply), and the rest of that campaign is cancelled
+      const dsn = !!hit.touch_id && /^(mailer-daemon|postmaster)@/.test(from);
       const stored = await withWorkspace(ws, async tx => {
-        const r = await tx.query(`insert into replies (workspace_id, item_id, account_id, touch_id, channel, body, received_at, provider_id, thread_id, sender, subject, source)
-          values ($1, $2, $3, $4, 'email', $5, $6, $7, $8, $9, $10, 'google') on conflict (workspace_id, channel, provider_id) do nothing returning id`,
-          [ws, hit.item_id, hit.account_id, hit.touch_id, plainBody(m), new Date(Number(m.internalDate) || Date.now()).toISOString(), `gmail:${m.id}`, m.threadId, from, header(m, "Subject").slice(0, 500)]);
+        const r = await tx.query(`insert into replies (workspace_id, item_id, account_id, touch_id, channel, body, received_at, provider_id, thread_id, sender, subject, source, outcome)
+          values ($1, $2, $3, $4, 'email', $5, $6, $7, $8, $9, $10, 'google', $11) on conflict (workspace_id, channel, provider_id) do nothing returning id`,
+          [ws, hit.item_id, hit.account_id, hit.touch_id, plainBody(m), new Date(Number(m.internalDate) || Date.now()).toISOString(), `gmail:${m.id}`, m.threadId, from, header(m, "Subject").slice(0, 500), dsn ? "bounce" : null]);
+        if (dsn && r.rowCount) {
+          await tx.query("update touches set status = 'bounced' where id = $1 and status = 'sent'", [hit.touch_id]);
+          await cancelCampaign(tx, hit.touch_id!, "bounce");
+        }
         return !!r.rowCount;
       });
       stored ? out.stored++ : out.unmatched++;
@@ -235,9 +251,115 @@ export async function sendTouch(ws: string, touchId: string) {
   const d = t.details;
   const sent = await gapi(got.token, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send", { method: "POST",
     body: JSON.stringify({ raw: rawMessage({ from: got.row.google_email, to: d.to, subject: d.subject, body: d.body, inReplyTo: d.inReplyTo }), ...(d.threadId ? { threadId: d.threadId } : {}) }) });
-  await withWorkspace(ws, tx => tx.query("update touches set status = 'sent', sent_at = now(), provider_id = $2, thread_id = $3, details = details || $4 where id = $1",
-    [touchId, `gmail:${sent.id}`, sent.threadId, JSON.stringify({ from: got.row.google_email })]));
+  // the head's Message-ID, so each follow-up threads for the recipient too (In-Reply-To / References); best effort
+  const mid = header(await gapi(got.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${sent.id}?format=metadata&metadataHeaders=Message-ID`).catch(() => ({})), "Message-ID");
+  await withWorkspace(ws, async tx => {
+    await tx.query("update touches set status = 'sent', sent_at = now(), provider_id = $2, thread_id = $3, details = details || $4 where id = $1",
+      [touchId, `gmail:${sent.id}`, sent.threadId, JSON.stringify({ from: got.row.google_email, ...(mid ? { messageId: mid } : {}) })]);
+    // this touch's follow-ups: due afterDays from now, in this thread
+    await tx.query(`update touches set due_at = now() + make_interval(days => (details->>'afterDays')::int),
+        details = details || jsonb_build_object('threadId', $2::text) || (case when $3::text <> '' then jsonb_build_object('inReplyTo', $3::text) else '{}'::jsonb end)
+      where details->>'head' = $1::text and status in ('queued', 'drafted') and details->>'via' = 'google'`, [touchId, sent.threadId, mid || ""]);
+  });
   return { id: touchId, status: "sent", gmailId: sent.id, threadId: sent.threadId };
+}
+
+// ---------- autonomous sending: settings, guard, dispatcher ----------
+export type SendSettings = { review: boolean; paused: boolean; pausedAt: string | null; reason: string | null };
+export const SEND_DEFAULTS: SendSettings = { review: false, paused: false, pausedAt: null, reason: null };
+export async function sendSettings(tx: Tx): Promise<SendSettings> {
+  const v = (await tx.query("select value from workspace_settings where key = 'google_send'")).rows[0]?.value || {};
+  return { review: v.review === true, paused: v.paused === true, pausedAt: v.paused === true && typeof v.pausedAt === "string" ? v.pausedAt : null,
+    reason: v.paused === true && typeof v.reason === "string" ? v.reason.slice(0, 200) : null };
+}
+export async function saveSendSettings(tx: Tx, ws: string, patch: Partial<SendSettings>) {
+  const cur = await sendSettings(tx), next = { ...cur, ...patch };
+  if (patch.paused === true && !cur.paused) next.pausedAt = new Date().toISOString();
+  if (next.paused === false) { next.pausedAt = null; next.reason = null; }
+  await tx.query(`insert into workspace_settings (workspace_id, key, value) values ($1, 'google_send', $2::jsonb)
+    on conflict (workspace_id, key) do update set value = excluded.value, updated_at = now()`, [ws, JSON.stringify(next)]);
+  return next;
+}
+/** The bounce brake: 3+ bounced Google sends in 7 days that are 5%+ of that week's Google sends. */
+export const BRAKE = { min: 3, rate: 0.05, days: 7 };
+async function brakeReason(tx: Tx): Promise<string | null> {
+  const r = (await tx.query(`select count(*) filter (where status = 'bounced')::int as b, count(*) filter (where status in ('sent', 'bounced'))::int as n
+    from touches where channel = 'email' and details->>'via' = 'google' and sent_at > now() - make_interval(days => $1)`, [BRAKE.days])).rows[0];
+  return r.b >= BRAKE.min && r.b >= BRAKE.rate * r.n ? `bounce brake: ${r.b} of ${r.n} sends bounced in ${BRAKE.days} days` : null;
+}
+/** Why a queued Google touch must not go now: { hold } stays queued for the next run, { stop } cancels it and the rest of its campaign; null = send. */
+export async function sendGuard(tx: Tx, touchId: string): Promise<{ hold?: string; stop?: string; brake?: string } | null> {
+  const t = (await tx.query(`select t.id, t.status, t.item_id, t.account_id, t.due_at, t.details, coalesce(h.sent_at, t.sent_at) as started, h.status as head_status,
+      i.deleted_at as lead_deleted, i.reply_status, i.stage
+    from touches t left join touches h on h.id::text = t.details->>'head' left join leads i on i.id = t.item_id
+    where t.id = $1 and t.details->>'via' = 'google'`, [touchId])).rows[0];
+  if (!t) return { stop: "no such Google send" };
+  if (t.status !== "queued") return { stop: `this send is ${t.status}` };
+  const s = await sendSettings(tx);
+  if (s.paused) return { hold: `sending is paused${s.reason ? ` (${s.reason})` : ""}` };
+  if (t.details.paused) return { hold: "campaign paused" };
+  if (t.details.head && t.head_status !== "sent") return t.head_status && t.head_status !== "queued" && t.head_status !== "drafted" ? { stop: `the first email is ${t.head_status}` } : { hold: "waiting for the first email" };
+  if (t.due_at && new Date(t.due_at) > new Date()) return { hold: "scheduled" };
+  if (t.lead_deleted) return { stop: "lead deleted" };
+  const to = String(t.details.to || "").toLowerCase();
+  const bounced = (await tx.query(`select 1 from touches where channel = 'email' and status = 'bounced' and (item_id = $1 or account_id = $2 or lower(details->>'to') = $3) limit 1`,
+    [t.item_id, t.account_id, to])).rowCount;
+  if (bounced) return { stop: "bounce" };
+  // stop on reply: an answer the agent writes INTO a thread (inReplyTo on the head itself) is the reply's answer, never stopped by it
+  const answering = !t.details.head && !!t.details.inReplyTo;
+  if (!answering) {
+    const rep = (await tx.query(`select coalesce(outcome, 'reply') as o from replies where coalesce(outcome, '') <> 'bounce' and received_at >= $3
+        and ((item_id is not null and item_id = $1) or (account_id is not null and account_id = $2)) limit 1`, [t.item_id, t.account_id, t.started])).rows[0];
+    if (rep) return { stop: `reply received (${rep.o})` };
+    if (t.item_id && t.reply_status && !["none", "opened", "watched"].includes(t.reply_status)) return { stop: `reply status ${t.reply_status}` };
+  }
+  const brake = await brakeReason(tx);
+  if (brake) return { hold: brake, brake };
+  const left = (await tx.query("select send_slots_left(nullif(current_setting('app.workspace_id', true), '')::uuid, 'email') as n")).rows[0]?.n;
+  if (left !== null && left !== undefined && left <= 0) return { hold: "daily cap reached for this mailbox" };
+  return null;
+}
+async function cancelCampaign(tx: Tx, touchId: string, reason: string) {
+  await tx.query(`update touches set status = 'cancelled', details = details || jsonb_build_object('reason', $2::text)
+    where (id::text = $1::text or details->>'head' = $1::text or (details->>'head' is not null and details->>'head' = (select details->>'head' from touches where id::text = $1::text)))
+      and status in ('queued', 'drafted') and details->>'via' = 'google'`, [touchId, reason]);
+}
+/** One queued Google touch through the guard: sent, held (stays queued, `held` says why) or stopped (cancelled with the rest of its campaign). */
+export async function dispatchTouch(ws: string, touchId: string): Promise<{ id: string; status: string; held?: string; reason?: string; gmailId?: string; threadId?: string }> {
+  const g = await withWorkspace(ws, tx => sendGuard(tx, touchId));
+  if (g?.stop) { await withWorkspace(ws, tx => cancelCampaign(tx, touchId, g.stop!)); return { id: touchId, status: "cancelled", reason: g.stop }; }
+  if (g?.brake) await withWorkspace(ws, tx => saveSendSettings(tx, ws, { paused: true, reason: g.brake }));
+  if (g?.hold) { await withWorkspace(ws, tx => tx.query("update touches set details = details || jsonb_build_object('held', $2::text) where id = $1", [touchId, g.hold])); return { id: touchId, status: "queued", held: g.hold }; }
+  // claim it, so two dispatchers (the worker and the send door) never send the same touch twice; a claim older than 10 minutes is stale
+  const claimed = (await withWorkspace(ws, tx => tx.query(`update touches set details = (details - 'held') || jsonb_build_object('claim', now()) where id = $1 and status = 'queued'
+    and (details->>'claim' is null or (details->>'claim')::timestamptz < now() - interval '10 minutes') returning id`, [touchId]))).rowCount;
+  if (!claimed) return { id: touchId, status: "queued", held: "another run is sending it" };
+  try { return await sendTouch(ws, touchId); }
+  catch (e: any) {
+    await withWorkspace(ws, tx => tx.query("update touches set details = details - 'claim' where id = $1", [touchId])).catch(() => {});
+    // our side failed (token, network): it stays queued and is tried on the next runs; the fourth failure is error_final
+    const n = await withWorkspace(ws, async tx => (await tx.query(`update touches set status = case when coalesce((details->>'attempt')::int, 0) >= 3 then 'error_final' else status end,
+      details = details || jsonb_build_object('attempt', coalesce((details->>'attempt')::int, 0) + 1, 'error', $2::text) where id = $1 returning status`, [touchId, String(e.message).slice(0, 400)])).rows[0]);
+    return { id: touchId, status: n?.status || "queued", held: `send failed: ${String(e.message).slice(0, 200)}` };
+  }
+}
+/** Every due Google touch of one workspace (oldest first), through the guard. */
+export async function dispatchDue(ws: string) {
+  const ids = (await withWorkspace(ws, tx => tx.query(`select id from touches where channel = 'email' and status = 'queued' and details->>'via' = 'google'
+    and (due_at <= now() or (due_at is null and details->>'head' is null)) order by coalesce(due_at, sent_at) limit 200`))).rows.map(r => r.id as string);
+  const out = { sent: 0, held: 0, cancelled: 0 };
+  for (const id of ids) {
+    const r = await dispatchTouch(ws, id);
+    if (r.status === "sent") out.sent++; else if (r.status === "cancelled") out.cancelled++; else out.held++;
+    if (r.held && /^(sending is paused|bounce brake|daily cap)/.test(r.held)) break;   // the rest of this run would hit the same wall
+  }
+  return out;
+}
+export async function dispatchAll() {
+  const wss = (await asOwner(tx => tx.query("select workspace_id from google_connections"))).rows.map(r => r.workspace_id as string);
+  const res: Record<string, unknown> = {};
+  for (const ws of wss) { const r = await dispatchDue(ws).catch(e => ({ error: e.message })); if ((r as any).error || (r as any).sent || (r as any).cancelled) res[ws] = r; }
+  return res;
 }
 
 // ---------- routes ----------
@@ -280,8 +402,23 @@ export function googleConnectRoutes(app: Hono<any>) {
     const r = (await withWorkspace(ws, tx => tx.query("select google_email, scopes, connected_at, last_sync_at, last_error, replies_synced from google_connections"))).rows[0];
     const drafts = r ? (await withWorkspace(ws, tx => tx.query(`select id, details->>'to' as to, details->>'subject' as subject, details->>'body' as body, created_at
       from touches where channel = 'email' and status = 'drafted' and details->>'via' = 'google' order by created_at desc limit 20`))).rows : [];
+    const sending = await withWorkspace(ws, async tx => ({ ...(await sendSettings(tx)),
+      ...(await tx.query(`select count(*) filter (where status = 'queued')::int as queued, count(*) filter (where status = 'sent' and sent_at > now() - interval '24 hours')::int as "sentToday",
+        send_slots_left(nullif(current_setting('app.workspace_id', true), '')::uuid, 'email') as "slotsLeft"
+        from touches where channel = 'email' and details->>'via' = 'google'`)).rows[0] }));
     return c.json({ available: !!client(), redirectUri: REDIRECT(), scopes: SCOPES, connected: !!r,
-      ...(r ? { email: r.google_email, granted: r.scopes, since: r.connected_at, lastSyncAt: r.last_sync_at, lastError: r.last_error, repliesSynced: r.replies_synced } : {}), drafts });
+      ...(r ? { email: r.google_email, granted: r.scopes, since: r.connected_at, lastSyncAt: r.last_sync_at, lastError: r.last_error, repliesSynced: r.replies_synced } : {}), sending, drafts });
+  });
+  // the sending rule: { paused } pauses or resumes every campaign on this mailbox; { review } is the opt-in manual review (off by default). A person only.
+  app.put("/api/settings/google/sending", async c => {
+    const { ws } = await person(c);
+    const b: any = await c.req.json().catch(() => ({}));
+    const patch: Partial<SendSettings> = {};
+    if (typeof b.paused === "boolean") { patch.paused = b.paused; if (b.paused) patch.reason = typeof b.reason === "string" && b.reason.trim() ? b.reason.trim().slice(0, 200) : "paused by a person"; }
+    if (typeof b.review === "boolean") patch.review = b.review;
+    if (!Object.keys(patch).length) throw new HttpError(400, "paused and/or review (booleans) are required");
+    const s = await withWorkspace(ws, tx => saveSendSettings(tx, ws, patch));
+    return c.json(s);
   });
   // start: the page POSTs, gets Google's URL, and goes there (a POST so a view-only member is refused by readWorkspace)
   app.post("/api/settings/google/connect", async c => {
@@ -304,7 +441,8 @@ export function googleConnectRoutes(app: Hono<any>) {
     return c.json({ connected: false, revoked });
   });
 
-  // the send door: an agent (key with touches:write) or a person drafts; the account's mode decides whether it goes now
+  // the send door: an agent (key with touches:write) or a person starts a campaign touch with optional follow-ups; it sends on its own unless
+  // the workspace opted into manual review (then it is a draft until a person approves it)
   app.post("/api/google/send", async c => {
     const { ws, key } = await readWorkspace(c);
     if (key) need(key, "touches", "write");
@@ -312,23 +450,57 @@ export function googleConnectRoutes(app: Hono<any>) {
     const to = String(b.to || "").trim(), subject = String(b.subject || "").trim(), body = String(b.body || "").trim();
     if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to) || !subject || !body) throw new HttpError(400, "to (an email address), subject and body are required");
     if (!b.accountId && !b.leadId) throw new HttpError(400, "accountId or leadId is required: every send belongs to an account or a lead");
+    const fus = Array.isArray(b.followups) ? b.followups : [];
+    if (fus.length > 5) throw new HttpError(400, "at most 5 follow-ups");
+    const steps = fus.map((f: any, i: number) => {
+      const afterDays = Number(f?.afterDays), text = String(f?.body || "").trim();
+      if (!Number.isInteger(afterDays) || afterDays < 1 || afterDays > 60 || !text) throw new HttpError(400, `followups[${i}]: afterDays (1-60 whole days) and body are required`);
+      return { afterDays, body: text, subject: String(f?.subject || "").trim() || (/^re:/i.test(subject) ? subject : `Re: ${subject}`) };
+    });
+    const sendAt = b.sendAt ? new Date(b.sendAt) : null;
+    if (sendAt && isNaN(sendAt.getTime())) throw new HttpError(400, "sendAt must be an ISO time");
+    const by = key ? key.name : await signedInEmail(c);
     const row = await withWorkspace(ws, async tx => {
       if (!(await tx.query("select 1 from google_connections")).rowCount) throw new HttpError(409, "no Google mailbox is connected (Settings, Connect Google)");
-      const acct = b.accountId ? (await tx.query("select id, mode from accounts where id = $1 and deleted_at is null", [b.accountId])).rows[0] : null;
-      if (b.accountId && !acct) throw new HttpError(404, "no such account");
+      if (b.accountId && !(await tx.query("select 1 from accounts where id = $1 and deleted_at is null", [b.accountId])).rowCount) throw new HttpError(404, "no such account");
       if (b.leadId && !(await tx.query("select 1 from leads where id = $1 and deleted_at is null", [b.leadId])).rowCount) throw new HttpError(404, "no such lead");
-      const status = acct?.mode === "autopilot" ? "queued" : "drafted";
-      return (await tx.query(`insert into touches (workspace_id, account_id, item_id, channel, sent_at, status, details) values ($1,$2,$3,'email',now(),$4,$5) returning id, status`,
-        [ws, b.accountId || null, b.leadId || null, status, JSON.stringify({ via: "google", to, subject, body, inReplyTo: b.inReplyTo || undefined, threadId: b.threadId || undefined, by: key ? key.name : await signedInEmail(c) })])).rows[0];
+      const status = (await sendSettings(tx)).review ? "drafted" : "queued";
+      const head = (await tx.query(`insert into touches (workspace_id, account_id, item_id, channel, sent_at, due_at, status, step, details) values ($1,$2,$3,'email',now(),$4,$5,'g_1',$6) returning id, status`,
+        [ws, b.accountId || null, b.leadId || null, sendAt, status, JSON.stringify({ via: "google", to, subject, body, inReplyTo: b.inReplyTo || undefined, threadId: b.threadId || undefined, by })])).rows[0];
+      const followups: string[] = [];
+      for (const [i, f] of steps.entries())
+        followups.push((await tx.query(`insert into touches (workspace_id, account_id, item_id, channel, sent_at, status, step, details) values ($1,$2,$3,'email',now(),$4,$5,$6) returning id`,
+          [ws, b.accountId || null, b.leadId || null, status, `g_${i + 2}`, JSON.stringify({ via: "google", to, subject: f.subject, body: f.body, afterDays: f.afterDays, head: head.id, by })])).rows[0].id);
+      return { ...head, followups };
     });
-    if (row.status === "queued") return c.json(await sendTouch(ws, row.id), 201);
-    return c.json({ id: row.id, status: "drafted", approve: `/api/google/send/${row.id}/approve` }, 202);
+    if (row.status === "drafted") return c.json({ id: row.id, status: "drafted", followups: row.followups, approve: `/api/google/send/${row.id}/approve` }, 202);
+    const r = await dispatchTouch(ws, row.id);
+    return c.json({ ...r, followups: row.followups }, r.status === "sent" ? 201 : 202);
   });
-  app.post("/api/google/send/:id/approve", async c => { const { ws } = await person(c); return c.json(await sendTouch(ws, c.req.param("id"))); });
+  // opt-in review: a person approves a draft; the first email goes now (through the same guard), a follow-up joins its schedule
+  app.post("/api/google/send/:id/approve", async c => {
+    const { ws } = await person(c);
+    const id = c.req.param("id");
+    const t = (await withWorkspace(ws, tx => tx.query("update touches set status = 'queued', details = details || jsonb_build_object('approvedAt', now()) where id = $1 and status = 'drafted' and details->>'via' = 'google' returning details->>'head' as head", [id]))).rows[0];
+    if (!t) throw new HttpError(404, "no such draft");
+    if (t.head) return c.json({ id, status: "queued" });
+    const r = await dispatchTouch(ws, id);
+    return c.json(r, r.status === "sent" ? 200 : 202);
+  });
   app.post("/api/google/send/:id/discard", async c => {
     const { ws } = await person(c);
-    const r = await withWorkspace(ws, tx => tx.query("update touches set status = 'cancelled' where id = $1 and status = 'drafted' and details->>'via' = 'google'", [c.req.param("id")]));
-    if (!r.rowCount) throw new HttpError(404, "no such draft");
-    return c.json({ id: c.req.param("id"), status: "cancelled" });
+    const id = c.req.param("id");
+    const r = await withWorkspace(ws, async tx => { const n = (await tx.query("select 1 from touches where id = $1 and status = 'drafted' and details->>'via' = 'google'", [id])).rowCount; if (n) await cancelCampaign(tx, id, "discarded by a person"); return n; });
+    if (!r) throw new HttpError(404, "no such draft");
+    return c.json({ id, status: "cancelled" });
+  });
+  // pause / resume ONE campaign (its first email and follow-ups): held touches stay queued and go on the worker's next run (5 min) after a resume
+  app.post("/api/google/campaigns/:id/:act{pause|resume}", async c => {
+    const { ws } = await person(c);
+    const id = c.req.param("id"), paused = c.req.param("act") === "pause";
+    const r = await withWorkspace(ws, tx => tx.query(`update touches set details = details || jsonb_build_object('paused', $2::boolean)
+      where (id::text = $1::text or details->>'head' = $1::text) and details->>'via' = 'google' and status in ('queued', 'drafted')`, [id, paused]));
+    if (!r.rowCount) throw new HttpError(404, "no such campaign with anything left to send");
+    return c.json({ id, paused, touches: r.rowCount });
   });
 }
