@@ -19,6 +19,9 @@ export type AccountRow = {
   lastInteractionBy?: string | null; nextInteractionAt?: string | null; nextStep?: string | null; accountGroup?: string | null;
   /** the owner 12-18 brand tag (inbound/crm/brand_tag.py): Twenty person.brand, owner | utopia | both; null = not classified yet */
   brand?: BrandTag | null;
+  /** fleet#17532 T8: the one stage (lead | account | customer | advocate | not_business), where they came from, who introduced them,
+   *  and their Twenty company (Twenty is the one source of truth; the Accounts tab shows one row per company with its people) */
+  stage?: string | null; source?: string | null; introducedBy?: string | null; companyId?: string | null; companyName?: string | null;
 };
 export type BrandTag = "owner" | "utopia" | "both";
 /** Twenty `brand` (OWNER / UTOPIA / BOTH) -> the brand word; anything else -> null (never a guess). */
@@ -114,6 +117,8 @@ export function toAccountRow(p: any, paidCents = 0): AccountRow {
     lastInteractionBy: s(p.lastInteractionBy), nextInteractionAt: s(p.nextInteractionAt),
     nextStep: s(p.decisionNextStep && typeof p.decisionNextStep === "object" ? p.decisionNextStep.value : p.decisionNextStep), accountGroup: lower(p.accountGroup),
     brand: brandOf(p.brand),
+    stage: lower(p.stage), source: lower(p.source), introducedBy: s(p.introducedBy), companyId: s(p.companyId),
+    companyName: s(p.company && typeof p.company === "object" ? p.company.name : null),
   };
 }
 
