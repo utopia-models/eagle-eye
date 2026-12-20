@@ -257,7 +257,7 @@ const EE = (() => {
   // first the hunts waiting for his take (built, not recorded or sent; newest post first), then the rows that changed in the last 24 h. A row sent and quiet drops to Sent.
   const plainHunts = (qs, bust) => fetch(EE_URL("/api/v2/leads", qs + (bust ? "&_=" + Date.now() : "")), bust ? {cache: "no-store"} : undefined).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
   const fetchHunts = (qs, bust) => REVIEW ? readyHunts() : plainHunts(qs, bust);
-  const pageInfo = d => { PAGE.counts = d.counts || null; PAGE.total = d.total ?? null; PAGE.more = !!d.next_cursor; PAGE.cursor = d.next_cursor || null; PAGE.ms = d.ms ?? null; };
+  const pageInfo = d => { PAGE.counts = d.counts || null; PAGE.total = d.total ?? null; PAGE.more = !!d.next_cursor; PAGE.cursor = d.next_cursor || null; PAGE.ms = d.ms ?? null; PAGE.paused = d.paused || null; };   // 12-20: rows a paused source keeps off this list, by type ({upwork: 405}); the header names them beside the total
   async function load() {
     const seq = ++PAGE.seq, t0 = performance.now();
     const d = await fetchHunts(feedQS(null));

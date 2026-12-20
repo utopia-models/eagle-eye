@@ -667,7 +667,7 @@ export function qMatches(r: Light, q: string): boolean {
 // The five hunt types (lead_sources.ts) are the chips. The old chip keys still answer for an old page or the app: job -> founder, funding -> sprint, egypt_jobs -> cold_apps in the Regional market.
 const KIND: Record<string, string[]> = { upwork: ["upwork"], founder: ["founder", "sprint"], startup: ["founder", "sprint"], cold_apps: ["cold_apps"], sprint: ["sprint"], investor: ["investor"], gov_contract: ["gov_contract"], contract: ["gov_contract"], contracts: ["gov_contract"], job: ["founder"], funding: ["sprint"], egypt_jobs: ["cold_apps"] };
 
-export type HuntFilter = { kind?: string; market?: string; state?: string; posted?: string; since?: string; q?: string; all?: boolean; warm?: boolean; active?: boolean; open?: boolean; recorded?: boolean; has?: Has };
+export type HuntFilter = { kind?: string; market?: string; state?: string; posted?: string; since?: string; q?: string; all?: boolean; warm?: boolean; active?: boolean; open?: boolean; recorded?: boolean; has?: Has; withPaused?: boolean };   // withPaused: keep a paused family's rows (v2Hunts counts them beside the total, then drops them)
 /** The hunts a list shows, newest first, after the filters: the last 7 days unless a search or a posted window says otherwise. Shared by /api/feed and /api/v2/leads. */
 /** OPEN ROWS (the owner 12-07 Simplify): the ONE rule behind every Hunts tab count: a row the tab lists that is not sent yet (state Posted, Building or Recorded).
  *  Same window as the list itself (7 days; Sprint and Investor their whole list). Cold apps counts its own hunt rows by this rule too. */
@@ -692,7 +692,7 @@ async function selectHuntsAll(ws: string, o: HuntFilter): Promise<Light[]> {
   const ks = o.kind ? o.kind.split(",").filter(Boolean) : [];   // the Kind filter is multi-select: a comma list is the union of its kinds
   const kindSet = ks.length ? [...new Set(ks.flatMap(k => KIND[k] ?? []))] : [];
   const kinds = kindSet.length ? kindSet : null;
-  const paused = kinds ? null : await pausedTypes(ws);   // a paused family leaves every list and count unless the request names its kind (Filter > Paused > the family)
+  const paused = kinds || o.withPaused ? null : await pausedTypes(ws);   // a paused family leaves every list and count unless the request names its kind (Filter > Paused > the family)
   const founderOnly = ks.some(k => isStartup(k)) || ks.includes("job") || !(await wsRunsBuildPipeline(ws)), market = o.market || (ks.length === 1 && ks[0] === "egypt_jobs" ? "egypt" : undefined);
   const since = o.posted === "hour" ? Date.now() - 3600e3 : o.posted === "week" ? Date.now() - 7 * 864e5 : o.posted === "3d" ? Date.now() - 3 * 864e5
     : o.posted === "today" ? (Date.parse(o.since || "") || new Date().setUTCHours(0, 0, 0, 0)) : null;
