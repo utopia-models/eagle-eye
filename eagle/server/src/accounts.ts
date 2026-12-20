@@ -79,6 +79,8 @@ export type AccountRow = {
   // UTO-17145 (the owner ask 10099, 12-09: "the job ID, just the last 4 digits, on every row ... top right"): the last 4 of the job this row came from, the same number the
   // Leads row shows (hunt_bucket.ts jobId4); an account carries its newest converted lead's; null = the person never came from a job (a contact or friend)
   job_id4?: string | null;
+  // fleet#17532 T8: a company row holds its people (the owner 12-20: one row per company with its people); stage from Twenty
+  people?: { id: string; name: string; stage: string | null; source: string | null; introducedBy: string | null }[]; companyId?: string | null; stage?: string | null;
   relationship: string; view: "accounts" | "hunts"; deals?: { id?: string; pipeline: string; stage: string; title: string; amountCents: number | null; source?: "twenty" }[];
   // the owner card 12-04 (HubSpot "Connected"): they replied or a call was held -> an Account, whatever their relationship; their hunts closed as converted
   connected?: { at: string | null; via: string | null } | null;
@@ -257,7 +259,7 @@ export function attachCrm(rows: AccountRow[], crm: { rows: AccountCrm[]; names: 
   for (const c of crm.rows) if (!used.has(c.contact)) {
     // the kind is Twenty's: a prospect is a hunt, never a close friend (UTO-6876)
     const rel = c.kind ?? "close_friend";
-    rows.push({ id: "contact:" + c.contact, kind: "account", name: c.name || c.contact, company: null, type: rel, origin: c.channel, status: c.status || "live", twentyId: c.contact,
+    rows.push({ id: "contact:" + c.contact, kind: "account", name: c.name || c.contact, company: c.companyName ?? null, type: rel, origin: c.channel, status: c.status || "live", twentyId: c.contact,
       next: null, last: c.lastSaid ? { said: quote(c.lastSaid), at: c.lastSaid.at, channel: c.channel } : c.lastIn ? { said: null, at: c.lastIn, channel: c.channel } : null, itemId: null, accountId: null, crm: c, brand: c.brand ?? null,
       relationship: rel, view: viewOf(rel), deals: [] });
   }
@@ -287,6 +289,35 @@ export async function attachHas(ws: string, tx: Tx, rows: AccountRow[]) {
 }
 export const accountHasOk = (r: AccountRow, h?: Has) => !h || ((!h.video || !!r.has?.video) && (!h.demo || !!r.has?.demo));
 const PERSONAL = new Set(["friend", "close_friend"]);
+/** fleet#17532 T8 (the owner 12-20): "one row per company with its people". The stage is Twenty's (lead | account | customer): an account or
+ *  customer shows in Accounts whatever the older kind says. Two or more rows of one Twenty company fold into ONE row named for the company;
+ *  its subtitle lists the people (and who introduced them), `people` carries each one, and the row opens the first person's record.
+ *  Copied from Close (a lead = a company holding its contacts) and HubSpot's company record with associated contacts. */
+export function byCompany(rows: AccountRow[]): AccountRow[] {
+  for (const r of rows) {
+    const st = r.crm?.stage ?? null;
+    if (st) { r.stage = st; if (st === "account" || st === "customer") { r.view = "accounts"; r.type = st; } }
+    if (r.crm?.companyId) r.companyId = r.crm.companyId;
+  }
+  const groups = new Map<string, AccountRow[]>();
+  for (const r of rows) if (r.companyId) groups.set(r.companyId, [...(groups.get(r.companyId) ?? []), r]);
+  const drop = new Set<AccountRow>();
+  for (const [cid, g] of groups) {
+    if (g.length < 2) continue;
+    const rank = (x: AccountRow) => ["customer", "account", "lead"].indexOf(x.stage ?? "lead");
+    g.sort((a, z) => rank(a) - rank(z) || a.name.localeCompare(z.name));
+    const head = g[0], people = g.map(x => ({ id: x.id, name: x.name, stage: x.stage ?? null, source: x.crm?.source ?? null, introducedBy: x.crm?.introducedBy ?? null }));
+    const intro = [...new Set(people.map(p => p.introducedBy).filter(Boolean))];
+    const latest = g.map(x => x.last).filter(Boolean).sort((a, z) => Date.parse(z!.at || "0") - Date.parse(a!.at || "0"))[0] ?? null;
+    const co = head.crm?.companyName || head.company || cid;
+    head.name = co;
+    head.company = people.map(p => p.name).join(", ") + (intro.length ? " · introduced by " + intro.join(", ") : "");
+    head.people = people; head.last = latest; head.companyId = cid;
+    for (const x of g.slice(1)) drop.add(x);
+  }
+  return rows.filter(r => !drop.has(r));
+}
+
 const TEST_ROW = /\bfleet test\b|\be2e\b.*\btest\b|knowledge#\d+|\[fleet test/i;
 export async function buildAccounts(ws: string, has?: Has) {
   return withWorkspace(ws, async tx => {
@@ -298,7 +329,7 @@ export async function buildAccounts(ws: string, has?: Has) {
     await attachHas(ws, tx, rows).catch(() => {});   // no lead data: every row reads has none
     // EAGLE-EYE-1220 #3: Eagle Eye is a product, not his address book: personal friends and the fleet's test rows ("Fleet Test", "E2E ... Test", knowledge#) leave the list,
     // and every count on the page is this one list's length (total = rows.length)
-    const work = rows.filter(r => !PERSONAL.has(String(r.relationship ?? "")) && !TEST_ROW.test(`${r.name ?? ""} ${r.company ?? ""}`));
+    const work = byCompany(rows.filter(r => !PERSONAL.has(String(r.relationship ?? "")) && !TEST_ROW.test(`${r.name ?? ""} ${r.company ?? ""}`)));
     const shown = has ? work.filter(r => accountHasOk(r, has)) : work;
     return { rows: shown, total: shown.length, pipelines, system, built: iso(new Date()), self };
   });

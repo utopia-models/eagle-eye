@@ -23,6 +23,8 @@ export type AccountCrm = {
   lastInteractionBy?: string | null; nextAt?: string | null; nextStep?: string | null; group?: string | null;
   /** the owner 12-18: the person's Twenty brand tag (owner | utopia | both), null = not classified */
   brand?: string | null;
+  /** fleet#17532 T8: Twenty stage, source, introducer and company (read straight from the person) */
+  stage?: string | null; source?: string | null; introducedBy?: string | null; companyId?: string | null; companyName?: string | null;
   moduleUrl: string | null; paidCents: number; connectionStrength: string | null;
   held: boolean; status: string | null; playbook: string | null;
   channel: string | null; line: string | null; cadence: string | null; maxPerDay: number | null;
@@ -167,6 +169,7 @@ export async function accountCrm(opts: { accounts?: TwentyAccount[]; directoryFi
       kind: kindOf(a), lane: a.lane, accountType: a.accountType, lifecycleStage: a.lifecycleStage, stageSince: a.stageSince,
       lastInteractionAt: a.lastInteractionAt, lastInteractionChannel: a.lastInteractionChannel, openAsks: a.openAsks, oldestUnansweredAt: a.oldestUnansweredAt,
       lastInteractionBy: a.lastInteractionBy ?? null, nextAt: a.nextInteractionAt ?? null, nextStep: a.nextStep ?? null, group: a.accountGroup ?? null, brand: a.brand ?? null,
+      stage: a.stage ?? null, source: a.source ?? null, introducedBy: a.introducedBy ?? null, companyId: a.companyId ?? null, companyName: a.companyName ?? null,
       moduleUrl: a.moduleUrl, paidCents: a.paidCents, connectionStrength: a.connectionStrength,
       held: directory ? isHeld(id, directory.hold_ids, directory.contacts[id]?.intake_at, directory.hold_mtime) : false, status: a.lifecycleStage, playbook: a.playbook && a.playbook !== "none" ? a.playbook : null,
       channel: en?.channel || a.lastInteractionChannel, line: en?.line ?? null, cadence: null, maxPerDay: null,
