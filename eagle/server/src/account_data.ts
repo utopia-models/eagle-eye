@@ -65,7 +65,7 @@ export async function accountData(ws: string, ref: string) {
     if (row.accountId) { try { company = await accountCompany(tx, row.accountId); } catch (e: any) { companyError = String(e?.message ?? e).slice(0, 160); } }
     const coName = company?.company?.name ?? row.company ?? (row.person ? null : row.name) ?? null;
     return {
-      account: { id: row.id, name: row.name, relationship: row.relationship, type: row.type ?? null, status: row.status ?? null, mode: row.mode ?? null, next: row.next ?? null, twentyId: row.twentyId ?? null },
+      account: { id: row.id, name: row.name, relationship: row.relationship, type: row.type ?? null, status: row.status ?? null, next: row.next ?? null, twentyId: row.twentyId ?? null },
       threads: await threadsOf(tx, row, first), videos: row.videos ?? [], student: null, hub: null, twenty: null, linked: false, readAt: new Date().toISOString(),
       sources: [], sends: [], youtube: [], youtubeError: null, activity: [], activityError: null, company, companyError,
       interviews: await interviewsOf(tx, row, coName),

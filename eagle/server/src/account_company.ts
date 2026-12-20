@@ -20,7 +20,7 @@ export type CompanyTouch = { id: string; channel: string; step: string | null; s
 export type CompanyReply = { id: string; channel: string; at: string | null; from: string | null; subject: string | null; outcome: string | null; body: string | null; lead: string | null };
 export type CompanyEvent = { at: string | null; type: string; lead: string | null; data: Record<string, unknown> };
 export type AccountCompany = {
-  account: { id: string; kind: string; mode: string; stage: string | null; connectedAt: string | null; connectedVia: string | null; primary: string | null };
+  account: { id: string; kind: string; stage: string | null; connectedAt: string | null; connectedVia: string | null; primary: string | null };
   company: { id: string; name: string; domain: string | null } | null;
   contacts: CompanyContact[]; builds: CompanyBuild[]; forPages: { url: string; source: string }[];
   touches: { byChannel: Record<string, number>; rows: CompanyTouch[] }; replies: CompanyReply[]; timeline: CompanyEvent[]; merged: string[];
@@ -45,7 +45,7 @@ export async function accountCompany(tx: Tx, ref: string, demoUrl: (doc: any) =>
   const id = await resolveAccount(tx, ref);
   if (!id) return null;
   const a = (await tx.query(
-    `select a.id, a.kind, a.mode, a.stage, a.connected_at, a.connected_via, a.company_id, p.full_name primary_name, co.name co_name, co.domain co_domain
+    `select a.id, a.kind, a.stage, a.connected_at, a.connected_via, a.company_id, p.full_name primary_name, co.name co_name, co.domain co_domain
        from accounts a left join people p on p.id = a.person_id left join companies co on co.id = a.company_id where a.id = $1`, [id])).rows[0];
   // the accounts merged into this one (0090): their events are append-only and stay on them, so the timeline reads them too
   const merged = (await tx.query(`with recursive m(id) as (select $1::uuid union select (e.data->>'from')::uuid from events e join m on e.account_id = m.id
@@ -77,7 +77,7 @@ export async function accountCompany(tx: Tx, ref: string, demoUrl: (doc: any) =>
   for (const c of camp.rows) { if (c.for_url) pages.set(c.for_url, "company_campaign"); if (c.demo_url && !pages.has(c.demo_url)) pages.set(c.demo_url, "company_campaign demo"); }
   for (const b of builtRows) if (b.url && !pages.has(b.url)) pages.set(b.url, `build ${b.slug}`);
   return {
-    account: { id: a.id, kind: a.kind, mode: a.mode, stage: a.stage ?? null, connectedAt: iso(a.connected_at), connectedVia: a.connected_via ?? null, primary: a.primary_name ?? null },
+    account: { id: a.id, kind: a.kind, stage: a.stage ?? null, connectedAt: iso(a.connected_at), connectedVia: a.connected_via ?? null, primary: a.primary_name ?? null },
     company: a.company_id ? { id: a.company_id, name: a.co_name, domain: a.co_domain ?? null } : null,
     contacts: contacts.rows.map((c: any) => ({ personId: c.person_id, name: c.full_name, email: c.email ?? null, title: c.title ?? null, twentyId: c.twenty_id ?? null,
       role: c.role, source: c.source ?? null, firstTouchAt: iso(c.first_touch_at), repliedAt: iso(c.replied_at) })),
