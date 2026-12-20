@@ -13,6 +13,7 @@ import { withWorkspace } from "./db.ts";
 import { nameKey, nameKeySql } from "./cc_join.ts";
 import { readNetwork } from "./campaign_data.ts";
 import { APPS_DB } from "./outcome.ts";
+import { email1Counts, type Email1 } from "./email1.ts";
 
 export type StripKey = "utopia_email" | "salesblaster_email" | "linkedin" | "network_map";
 export type StripState = "replied" | "sent" | "queued" | "waiting" | "blocked";
@@ -118,7 +119,7 @@ export function lanesFor(k: any, x: { touches: any[]; replies: any[]; sbHanded: 
 
 export type StripCard = { key: StripKey; label: string; companies: number; counts: Record<StripState, number>; waiting_why: { why: string; n: number }[]; blocked_why: { why: string; n: number }[] };
 export type Applications = { last_at: string | null; today: number; day24: number; detected: number; refused: number; as_of: string } | null;
-export type Strip = { as_of: string; companies: number; leads: number; cards: StripCard[]; applications: Applications; personalized_urls: number; ms: number };
+export type Strip = { as_of: string; companies: number; leads: number; email1: Email1 | null; cards: StripCard[]; applications: Applications; personalized_urls: number; ms: number };
 type Built = { strip: Strip; byLead: Map<string, CompanyLanes>; ids: Map<string, Set<string>> };
 
 /** applications.db: the last submit, submits since Cairo midnight and in 24 h, detected not yet applied (24 h), refused (24 h). */
@@ -154,6 +155,7 @@ async function build(ws: string): Promise<Built> {
     touches: (await tx.query(`select item_id, channel, status, sent_at, due_at from touches where channel in ('email', 'linkedin') and status in ('sent', 'bounced', 'queued', 'drafted')`)).rows,
     replies: (await tx.query(`select item_id, channel, outcome, reply_class, sender, subject, received_at, source from replies where channel in ('email', 'linkedin') and item_id is not null`)).rows,
     dash: (await tx.query(`select details->'replyList' as rl from leads where external_id = 'salesblaster_dashboard' and deleted_at is null limit 1`)).rows[0]?.rl ?? null,
+    email1: await email1Counts(tx).catch(() => null),
   }));
   const cidOf = new Map<string, string>(q.map.map((r: any) => [r.id, r.cid]));
   const leadsOf = new Map<string, string[]>();
@@ -178,7 +180,7 @@ async function build(ws: string): Promise<Built> {
   }
   const top = (wk: string) => [...(why.get(wk) ?? new Map()).entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w, n]) => ({ why: w, n }));
   for (const c of cards.values()) { c.waiting_why = top(c.key + ":waiting"); c.blocked_why = top(c.key + ":blocked"); }
-  const strip: Strip = { as_of: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), companies: q.k.length, leads: cidOf.size, cards: [...cards.values()], applications: await applicationsLine(), personalized_urls: q.k.filter((k: any) => k.has_url).length, ms: Date.now() - t0 };
+  const strip: Strip = { as_of: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), companies: q.k.length, leads: cidOf.size, email1: q.email1, cards: [...cards.values()], applications: await applicationsLine(), personalized_urls: q.k.filter((k: any) => k.has_url).length, ms: Date.now() - t0 };
   return { strip, byLead, ids };
 }
 

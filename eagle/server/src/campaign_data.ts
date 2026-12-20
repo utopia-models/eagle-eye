@@ -17,6 +17,7 @@ import { wsRunsBuildPipeline } from "./tenant.ts";
 import { readFileSync, statSync } from "node:fs";
 import { withWorkspace, type Tx } from "./db.ts";
 import { ccJoin, nameKey } from "./cc_join.ts";
+import { email1Counts, type Email1 } from "./email1.ts";
 
 export type CType = "utopia_email" | "salesblaster_email" | "linkedin";
 export type CTouchState = "sent" | "bounced" | "queued" | "at_desk" | "refused" | "failed";
@@ -375,11 +376,13 @@ export function planOf(t: any): PlanSummary | null {
   return { min: p.min, companies_at_min: p.companies_at_min, companies_total: p.companies_total, touches_today: p.touches_today, company_daily_cap: p.company_daily_cap ?? null, as_of: p.as_of ?? null };
 }
 
-export async function campaignsOverview(ws: string, n = 7): Promise<{ days: number; types: OverviewType[]; plan: PlanSummary | null }> {
+export async function campaignsOverview(ws: string, n = 7): Promise<{ days: number; types: OverviewType[]; plan: PlanSummary | null; email1: Email1 | null }> {
   const t = readTrack();
   const [ut, sbt] = overviewFromTrack(t);
   let li: OverviewType;
   try { li = await withWorkspace(ws, tx => overviewLinkedIn(tx, n)); }
   catch (e: any) { li = { ...overviewFromTrack(null)[0], type: "linkedin", label: LABELS.linkedin, error: `LinkedIn ledger unreadable (${e?.code ?? e?.message ?? "error"})` }; }
-  return { days: t?.days ?? n, types: [ut, sbt, li], plan: planOf(t) };
+  // UTO-23458: the one Email 1 (company_campaign.sent_at, lead_counts.py), people from contact.team as its labeled sub-count; the utopia card's touches/people stay the ledger's own
+  const email1 = await withWorkspace(ws, tx => email1Counts(tx, n)).catch(() => null);
+  return { days: t?.days ?? n, types: [ut, sbt, li], plan: planOf(t), email1 };
 }
