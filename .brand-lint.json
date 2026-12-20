@@ -4,7 +4,8 @@
     "eagle/ui/static/opt/brand-tokens.css",
     "eagle/mobile/src/theme/index.ts",
     "eagle/mobile/app.config.ts",
-    "eagle/video/graphics/remotion/src/tokens.ts"
+    "eagle/video/graphics/remotion/src/tokens.ts",
+    "site/assets/akhet-live.js"
   ],
   "ignore": [
     "design/**",
@@ -12,5 +13,9 @@
     "demo/**/*.png",
     "eagle/mobile/update-server/**",
     "eagle/ui/static/account/a/**"
-  ]
+  ],
+  "goldAllow": [
+    "site/assets/akhet-live.js"
+  ],
+  "_goldAllow_why": "The animated gold Utopia mark in the eagleeye.sh top bar (same file as Services): Tyler 12-20 ~20:28 Cairo, the same animated gold Utopia logo in the top bar (overrides gold-only-on-home for this logo only)."
 }
