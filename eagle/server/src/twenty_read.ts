@@ -150,6 +150,15 @@ export async function accounts(): Promise<AccountRow[]> {
   for (const d of paidDeals) if (d.personId) dealsOf.set(String(d.personId), [...(dealsOf.get(String(d.personId)) ?? []), d]);
   // one money: a person's payment Events and their paid deals describe the same money, so the larger of the two stands (never the sum)
   const cents = (id: string) => Math.max(paidCentsOf(paid.get(id) ?? []), paidDealCentsOf(dealsOf.get(id) ?? []));
+  // fleet#17532 T8: the company name for the one-row-per-company Accounts view (the people list carries only companyId)
+  const cids = [...new Set(people.map(p => p.companyId).filter(Boolean).map(String))];
+  const names = new Map<string, string>();
+  for (let i = 0; i < cids.length; i += 50) {
+    const part = cids.slice(i, i + 50);
+    const rows = await all("companies", { filter: `id[in]:[${part.map(c => JSON.stringify(c)).join(",")}]` }).catch(() => [] as any[]);
+    for (const c of rows) if (c?.id && c?.name) names.set(String(c.id), String(c.name));
+  }
+  for (const p of people) if (p.companyId && !p.company && names.has(String(p.companyId))) p.company = { name: names.get(String(p.companyId)) };
   return people.map(p => toAccountRow(p, cents(String(p.id)))).sort((a, b) => a.name.localeCompare(b.name));
 }
 
