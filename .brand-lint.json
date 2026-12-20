@@ -14,8 +14,5 @@
     "eagle/mobile/update-server/**",
     "eagle/ui/static/account/a/**"
   ],
-  "goldAllow": [
-    "site/assets/akhet-live.js"
-  ],
-  "_goldAllow_why": "The animated gold Utopia mark in the eagleeye.sh top bar (same file as Services): Tyler 12-20 ~20:28 Cairo, the same animated gold Utopia logo in the top bar (overrides gold-only-on-home for this logo only)."
+  "_allow_akhet_why": "The animated gold Utopia mark in the eagleeye.sh top bar (same file as Services): Tyler 12-20 ~20:28 Cairo, the same animated gold Utopia logo in the top bar (overrides gold-only-on-home for this logo only)."
 }
