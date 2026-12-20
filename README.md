@@ -30,7 +30,7 @@ git clone https://github.com/utopia-models/eagle-eye && cd eagle-eye/self-host
 ```
 
 Postgres 18, the server and the UI on one port: see [self-host/README.md](self-host/README.md) and [eagleeye.sh/self-host](https://eagleeye.sh/self-host).
-Rather not run it? [Pro: we host it, $23/mo](https://app.eagleeye.sh/) · [Full Service: we run it for you, from $500/mo](https://utopiamodels.ai/eagle).
+Rather not run it? [Pro: we host it, $23/mo](https://app.eagleeye.sh/) · [Full Service: we run your job search, $1,999 founding ($2,999 list), hired in 90 days or your money back](https://utopiamodels.ai/hired).
 
 ### The whole suite
 
