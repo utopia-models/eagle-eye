@@ -20,7 +20,8 @@ export const PART_KEYS: PartKey[] = ["auto_apply", "direct_outreach", "personali
 export const PART_LABELS: Record<PartKey, string> = { auto_apply: "Auto-Apply", direct_outreach: "Direct Outreach", personalized_url: "Personalized URL" };
 export const MODES: PartsMode[] = ["all", "auto_apply"];
 const OFF = "Off: this account runs Auto-Apply only";
-const day = (t: unknown) => (t ? String(t).slice(0, 10) : "");
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = (t: unknown) => { const d = t ? new Date(String(t)) : null; return d && !Number.isNaN(d.getTime()) ? `${d.getUTCDate()} ${MON[d.getUTCMonth()]}` : ""; };   // "20 Dec"
 
 /** Auto-Apply from the lead's outcome (outcome.ts outcomeOf). */
 export function autoApplyPart(o: { key?: string; label?: string; at?: string | null; stop_reason?: string | null } | null | undefined): Part {
@@ -41,7 +42,7 @@ export function outreachPart(dots: { key: string; label?: string; state: string;
   const n = (s: string) => dots.filter(d => d.state === s).length;
   const state: PartState = n("replied") ? "replied" : n("sent") ? "sent" : n("queued") ? "queued" : n("waiting") ? "waiting" : "blocked";
   const running = dots.filter(d => ["sent", "replied", "queued"].includes(d.state)).length;
-  const why = state === "replied" ? "They replied" : state === "blocked" ? `Blocked: ${dots[0]?.why ?? "no contact"}` : `${running} of ${dots.length} campaigns running`;
+  const why = state === "replied" ? "They replied" : state === "blocked" ? `Blocked: ${dots[0]?.why ?? "no contact"}` : `${running} of ${dots.length} running`;
   return { ...b, state, why, dots };
 }
 
@@ -52,7 +53,7 @@ export function urlPart(lanes: { key: string; state: string; text: string; url?:
   const l = lanes?.find(x => x.key === "build");
   if (!l) return { ...b, state: "waiting", why: "Not built yet" };
   if (l.state === "live" && l.url) return { ...b, state: "live", why: `Live${l.at ? " since " + day(l.at) : ""}`, url: /^https:\/\//.test(l.url) ? l.url : null, at: l.at ?? null };
-  return { ...b, state: l.state === "blocked" ? "blocked" : "waiting", why: String(l.text || "Not built yet").replace(/\/for page/g, "Personalized URL") };
+  return { ...b, state: l.state === "blocked" ? "blocked" : "waiting", why: /not built yet/i.test(String(l.text)) ? "Not built yet" : String(l.text || "Not built yet").replace(/\/for page/g, "Personalized URL") };
 }
 
 export function partsOf(r: any, mode: PartsMode = "all"): Part[] {
