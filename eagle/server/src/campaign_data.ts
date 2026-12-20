@@ -237,7 +237,7 @@ export function lanesOf(x: { campaigns?: CStat[] | null; why?: Why | null; sales
   const n = x.network;
   out.push(n?.state === "sent" ? { key: "network_map", label: LANE_LABELS.network_map, state: "sent", text: `Referral ask sent to ${n.person ?? "a 1st-degree connection"}`, at: n.at }
     : n?.state === "queued" ? { key: "network_map", label: LANE_LABELS.network_map, state: "queued", text: `Referral ask to ${n.person ?? "a 1st-degree connection"} at the desk`, at: n.at }
-    : n?.state === "match" ? { key: "network_map", label: LANE_LABELS.network_map, state: "waiting", text: `${n.person ?? "A 1st-degree connection"} works here; asked only on the day of an application` }
+    : n?.state === "match" ? { key: "network_map", label: LANE_LABELS.network_map, state: "waiting", text: `${n.person ?? "A 1st-degree connection"} works here; ask not sent yet (asked only on the day of an application)` }
     : { key: "network_map", label: LANE_LABELS.network_map, state: "none", text: "No 1st-degree connection works here" });
   const b = x.build;
   out.push(b?.for_url ? { key: "build", label: LANE_LABELS.build, state: "live", text: `/for page live${b.page_at ? " since " + dayOf(b.page_at) : ""}`, url: b.for_url, at: b.page_at }
