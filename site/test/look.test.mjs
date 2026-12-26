@@ -50,6 +50,16 @@ try {
     assert.deepEqual(pale, [], `${f}: pale gold text on ivory`);
     await p.context().close();
   }
+  // selected states read on ivory: bronze, not pale gold
+  for (const [url, sel, prop] of [['/start.html', '.kind input', 'accentColor'], ['/leads.html', 'button.chip[aria-pressed="true"]', 'borderTopColor']]) {
+    const p = await open({ viewport: { width: 1440, height: 900 } }, url);
+    // no page renders a .kind radio today (the rule is kept for it), so put one there
+    if (sel === '.kind input') await p.evaluate(() => document.querySelector('main').insertAdjacentHTML('beforeend', '<label class="kind"><input type="radio" checked></label>'));
+    assert.equal(await p.locator(sel).first().evaluate((e, k) => getComputedStyle(e)[k], prop), 'rgb(109, 93, 44)', `${url} ${sel}: bronze`);
+    await p.context().close();
+  }
+  // link previews carry the family images, not the old cached URLs
+  for (const f of pages) assert.doesNotMatch(fs.readFileSync(path.join(site, f), 'utf8'), /og-(card|live)\.png\?v=(?!family1)/, `${f}: stale link preview`);
   if (process.env.SHOTS) {
     for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 } }], ['iphone', devices['iPhone 15']]]) {
       const p = await open(opts, '/');

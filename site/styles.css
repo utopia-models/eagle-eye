@@ -179,7 +179,7 @@ main, .foot-main { margin-left: 289.6px; padding: 82px 24px 0 16px; max-width: 1
 .chip { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/18px var(--mono); padding: 2px 9px; border: 1px solid var(--uto-color-geist-gray-alpha-500); border-radius: 999px; background: var(--uto-color-bg); color: var(--uto-color-ink); white-space: nowrap; }
 button.chip { cursor: pointer; font-size: 13px; padding: 4px 11px; }
 button.chip span { color: var(--uto-color-ink-2); }
-button.chip[aria-pressed="true"] { background: var(--uto-color-accent); color: var(--uto-color-accent-ink); border-color: var(--uto-color-accent); }
+button.chip[aria-pressed="true"] { background: var(--uto-color-accent); color: var(--uto-color-accent-ink); border-color: var(--uto-color-link); }
 button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
 .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--uto-color-ink-2); }
 .chip[data-kind=""]::before { display: none; }
@@ -282,7 +282,7 @@ button.chip[aria-pressed="true"] span { color: inherit; opacity: .7; }
 .kinds { margin-top: 20px; border: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .kind { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--uto-color-geist-gray-alpha-500); cursor: pointer; }
 .kind:hover { background: var(--uto-color-bg); }
-.kind input { margin-top: 4px; accent-color: var(--uto-color-accent); flex: none; }
+.kind input { margin-top: 4px; accent-color: var(--uto-color-link); flex: none; }
 .kind b { display: block; font-weight: 500; font-size: 15px; line-height: 22px; }
 .kind small { display: block; color: var(--uto-color-ink-2); font-size: 14px; line-height: 20px; }
 .kind:has(input:checked) { border-color: var(--uto-color-ink); }
