@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -28,14 +28,14 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="https://brand.utopiamodels.ai/v1/tokens.css">
-<link rel="stylesheet" href="https://brand.utopiamodels.ai/v1/eagle-tokens.css"><!-- Clear sky, the Eagle palette (fleet-v2z4w) -->
+<link rel="stylesheet" href="https://brand.utopiamodels.ai/v1/eagle-tokens.css"><!-- the Eagle family palette (fleet#18945) -->
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="rail" id="top">
-  <a class="logo" href="/" aria-label="Eagle Eye home"><span class="utopia-mark" aria-hidden="true"><img src="/assets/akhet-icon.svg" alt="" width="25" height="25"></span><span class="logo-text">Eagle Eye</span></a>
+  <a class="logo" href="/" aria-label="Eagle Eye home"><span class="wing" aria-hidden="true"><img src="/assets/wing.svg" alt="" width="33" height="25"></span><span class="logo-text">Eagle Eye</span></a>
   <nav aria-label="Primary" id="nav">
     <a href="/docs"><span>[1]</span><span>Docs</span></a>
     <a href="/demo/"><span>[2]</span><span>Demo</span></a>
@@ -69,10 +69,8 @@
     </div>
 
     <figure class="demo" style="margin:0">
-      <a class="demo-media" href="/demo/" aria-label="Open the live demo">
-        <video autoplay muted loop playsinline preload="metadata" poster="/assets/demo-poster.jpg" width="1280" height="720">
-          <source src="/assets/demo.mp4" type="video/mp4">
-        </video>
+      <a class="demo-media" data-theme="dark" href="/demo/" aria-label="Open the live demo">
+        <img src="/assets/demo-poster.jpg?v=2" alt="Eagle Eye on a phone: a list of sample leads" width="1280" height="720">
       </a>
       <figcaption>
         <h3>Live demo</h3>
@@ -183,6 +181,5 @@
 </footer>
 
 <script src="/site.js" defer></script>
-<script type="module" src="/assets/utopia-mark.js"></script>
 </body>
 </html>
