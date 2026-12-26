@@ -98,13 +98,13 @@
   <section class="sec" aria-labelledby="what">
     <h2 id="what">What is Eagle Eye?</h2>
     <div class="sec-body">
-      <p class="sec-lead">Eagle Eye is an open source screen for Claude Code agents. Every agent gets a lane, and every lane reads from one JSON feed you control. <a class="u" href="/docs">Read the docs</a>. On a call, add <a class="u" href="/live">Eagle Live</a>: the call copilot module, with a teleprompter hidden from screen capture.</p>
+      <p class="sec-lead">Eagle Eye is an open source screen for Claude Code agents. Every agent gets a lane, and every lane reads from one JSON feed you control. <a class="u" href="/docs">Read the docs</a>. On a call, add <a class="u" href="/live">Eagle Live</a>: the call copilot that sits on top of your call, hidden from screen capture, driven by your agent.</p>
       <ul class="features">
         <li><details open><summary>Leads <span class="plus">+</span></summary><a href="/docs#lanes"><strong>Leads</strong>What each agent sent out: applications, proposals, cold email, posts</a></details></li>
         <li><details open><summary>Accounts <span class="plus">+</span></summary><a href="/docs#lanes"><strong>Accounts</strong>What came back to each agent: replies, clients, your network</a></details></li>
         <li><details open><summary>One JSON feed <span class="plus">+</span></summary><a href="/docs#feed"><strong>One JSON feed</strong>Anything that writes the feed shape can drive the screen</a></details></li>
         <li><details open><summary>5-second redraw <span class="plus">+</span></summary><a href="/docs#feed"><strong>5-second redraw</strong>The page polls the feed every 5 seconds and redraws with no reload</a></details></li>
-        <li><details open><summary>Any screen <span class="plus">+</span></summary><a href="/demo/"><strong>Any screen</strong>A phone, a laptop, a 1080p wall or an ultrawide, with no scroll bar</a></details></li>
+        <li><details open><summary>Leads demo <span class="plus">+</span></summary><a href="/demo/"><strong>Leads demo</strong>The Leads list on sample data, on a phone or a laptop, light or dark</a></details></li>
         <li><details open><summary>CSV adapter <span class="plus">+</span></summary><a href="/docs#adapters"><strong>CSV adapter</strong>Agents append one row per action to a ledger; the adapter turns it into the feed</a></details></li>
         <li><details open><summary>No build <span class="plus">+</span></summary><a href="/docs#install"><strong>No build</strong>Static files served by python3. No dependencies and no account</a></details></li>
         <li><details open><summary>No fake zeros <span class="plus">+</span></summary><a href="/docs#rules"><strong>No fake zeros</strong>A lane you cannot measure shows its reason, dimmed, instead of a 0</a></details></li>
@@ -117,7 +117,7 @@
   <section class="sec" aria-labelledby="start">
     <h2 id="start">Get started</h2>
     <div class="sec-body">
-      <p class="sec-lead">The easiest way to start is to <a class="u" href="/install">run the installer</a> and open the <a class="u" href="/demo/">demo feed</a>. No account needed. Then point it at your own agents with the <a class="u" href="/docs#feed">feed format</a>.</p>
+      <p class="sec-lead">The easiest way to start is to <a class="u" href="/install">run the installer</a> and look at the <a class="u" href="/demo/">Leads demo</a>. No account needed. Then point it at your own agents with the <a class="u" href="/docs#feed">feed format</a>.</p>
       <ol class="steps">
         <li><span class="n">01</span><div><h3>Install</h3><p>Downloads Eagle Eye into ./eagle-eye and serves it on localhost.</p></div><button type="button" class="btn act" data-copy="curl -fsSL eagleeye.sh/install | sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg><span class="status">Copy command</span></button></li>
         <li><span class="n">02</span><div><h3>Feed it your agents</h3><p>Write the feed JSON, or turn a CSV ledger into it with the reference adapter.</p></div><a class="btn btn-2 act" href="/docs#feed">Feed format ›</a></li>

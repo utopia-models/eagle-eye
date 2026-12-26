@@ -3,7 +3,7 @@
 // The site links brand tokens live. BRAND_DIST=<brand clone>/packages/tokens/dist serves a local build instead.
 // SHOTS=<dir> also writes site-desktop.png (1440) and site-iphone.png (iPhone 15). Uses the box's Playwright webkit.
 import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-import assert from 'node:assert/strict'; import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict'; import { fileURLToPath } from 'node:url'; import test from 'node:test';
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= '/srv/ms-playwright';
 const { webkit, devices } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || '/srv/playwright-mcp/node_modules/playwright');
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,7 +26,45 @@ async function open(options, url) {
   return page;
 }
 const pages = fs.readdirSync(site).filter((f) => f.endsWith('.html'));
+// /demo/ is the current product (fleet#19109 D2): the Leads view on sample data, not the old wall screen.
+const read = (f) => fs.readFileSync(path.join(site, f), 'utf8');
+const htmlFiles = (dir) => fs.readdirSync(path.join(site, dir), { withFileTypes: true }).flatMap((d) =>
+  d.isDirectory() ? (d.name === 'test' ? [] : htmlFiles(path.join(dir, d.name))) : d.name.endsWith('.html') ? [path.join(dir, d.name)] : []);
+test('demo is the current product', () => {
+  const demo = read('demo/index.html');
+  assert.match(demo, /<script[^>]+src="\/leads\.js"/, 'demo loads leads.js');
+  assert.doesNotMatch(demo, /eagle-eye\.js|config\.js/, 'demo does not load the wall screen');
+  assert.equal(fs.existsSync(path.join(site, 'demo/eagle-eye.js')), false, 'demo/eagle-eye.js is gone');
+  assert.equal(fs.existsSync(path.join(site, 'demo/config.js')), false, 'demo/config.js is gone');
+});
+test('demo follows the device', () => {
+  assert.doesNotMatch(read('demo/index.html').match(/<html[^>]*>/)[0], /data-theme=/, 'no data-theme on <html>');
+});
+test('no legacy copy', () => {
+  for (const f of htmlFiles('.')) {
+    assert.doesNotMatch(read(f), /teleprompter/i, `${f}: teleprompter`);
+    assert.doesNotMatch(read(f), /1080p wall/i, `${f}: 1080p wall`);
+  }
+});
+test('sample data only', () => {
+  const rows = JSON.parse(read('demo/data.json')).rows;
+  assert.ok(rows.length >= 8, 'demo has rows');
+  for (const r of rows) assert.match(r.title, /^Sample /, `not a sample lead: ${r.title}`);
+});
 try {
+  // the demo renders sample rows from demo/data.json only, and follows the device
+  for (const [scheme, want] of [['light', 'rgb(250, 247, 240)'], ['dark', 'rgb(14, 14, 16)']]) {
+    const hits = [];
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+    const p = await context.newPage();
+    p.on('request', (r) => hits.push(new URL(r.url()).pathname));
+    await p.goto(base + '/demo/', { waitUntil: 'networkidle' });
+    assert.ok(await p.locator('#rows tr').count() > 0, `demo ${scheme}: sample rows render`);
+    assert.equal(await p.$eval('body', (e) => getComputedStyle(e).backgroundColor), want, `demo ${scheme}: page colour`);
+    assert.deepEqual(hits.filter((h) => /data\.json$/.test(h)), ['/demo/data.json'], `demo ${scheme}: reads only demo/data.json`);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `demo ${scheme}: no sideways scroll`);
+    await context.close();
+  }
   // a dark device still gets the ivory public page
   const page = await open({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' }, '/');
   const bg = (p, sel) => p.$eval(sel, (e) => getComputedStyle(e).backgroundColor);

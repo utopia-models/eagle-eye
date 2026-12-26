@@ -60,7 +60,7 @@ EAGLE_EYE_NO_SERVE=1   install only, do not start the server</code></pre>
       <pre><code>git clone https://github.com/utopia-models/eagle-eye &amp;&amp; cd eagle-eye
 python3 -m http.server 8000      # or: npx serve .
 # open http://localhost:8000</code></pre>
-      <p>Everything you see first comes from <code>demo/data.json</code>, which is made-up sample data. Every campaign, person and step has its own page at <code>/campaigns.html</code>, fed by <code>demo/campaigns.json</code> (also made up). The same demo runs at <a class="u" href="/demo/">eagleeye.sh/demo</a>.</p>
+      <p>Everything you see first comes from <code>demo/data.json</code>, which is made-up sample data. Every campaign, person and step has its own page at <code>/campaigns.html</code>, fed by <code>demo/campaigns.json</code> (also made up). The hosted <a class="u" href="/demo/">eagleeye.sh/demo</a> shows the Leads list on sample data.</p>
     </div>
   </section>
 
@@ -72,7 +72,7 @@ python3 -m http.server 8000      # or: npx serve .
         <li><strong>Leads</strong> (ring 0): applications, proposals, cold email, posts. Each lead shows what was sent and what was answered.</li>
         <li><strong>Accounts</strong> (ring 1): replies, clients, your network. Each account shows its rows.</li>
       </ul>
-      <p>It fits whatever screen it is on, with no scroll bar: a phone, a laptop, a 1080p wall, an ultrawide, or half of a desk. At every size leads and accounts sit side by side on top, and the eye takes the room below them.</p>
+      <p>It fits whatever screen it is on, with no scroll bar: a phone, a laptop, an ultrawide, or half of a desk. At every size leads and accounts sit side by side on top, and the eye takes the room below them.</p>
       <img src="/assets/architecture.svg" alt="Agents feed adapters, adapters write a JSON feed, Eagle Eye draws it" width="900" height="220" loading="lazy">
     </div>
   </section>

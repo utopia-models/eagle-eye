@@ -1,15 +1,58 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demo: Eagle Eye</title>
+<meta name="description" content="The Eagle Eye Leads list on made-up sample data: Upwork, founder, job and funding leads in one list.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://eagleeye.sh/demo/">
+<link rel="icon" href="/favicon.ico?v=5" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg?v=5" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="https://brand.utopiamodels.ai/v1/tokens.css">
-<link rel="stylesheet" href="https://brand.utopiamodels.ai/v1/eagle-tokens.css"><!-- Clear sky, the Eagle palette (fleet-v2z4w) -->
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Eagle Eye</title>
-<style>html,body{margin:0;width:100vw;height:100vh;overflow:hidden;background:var(--uto-color-bg)}</style>
+<link rel="stylesheet" href="https://brand.utopiamodels.ai/v1/eagle-tokens.css"><!-- the Eagle family: ivory, or the dark block on a dark device (fleet#18945) -->
+<link rel="stylesheet" href="/styles.css">
 </head>
-<body>
-<script src="config.js"></script>
-<script type="module" src="eagle-eye.js"></script>
+<!-- /demo/ is the current product (fleet#19109): leads.html's Leads view, fed by sample rows in /demo/data.json (data-src below),
+     never the live source. No data-theme: the app follows the device. -->
+<body class="doc leads">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="rail" id="top">
+  <a class="logo" href="/" aria-label="Eagle Eye home"><span class="wing" aria-hidden="true"><picture><source srcset="/assets/wing-gold.svg" media="(prefers-color-scheme: dark)"><img src="/assets/wing.svg" alt="" width="33" height="25"></picture></span><span class="logo-text">Eagle Eye</span></a>
+  <nav aria-label="Primary" id="nav">
+    <a href="/demo/"><span>[1]</span><span>Demo</span></a>
+    <a href="/docs"><span>[2]</span><span>Docs</span></a>
+    <a href="/pricing"><span>[3]</span><span>Pricing</span></a>
+    <a href="https://github.com/utopia-models/eagle-eye"><span>[4]</span><span>GitHub</span></a>
+    <a href="/"><span>[5]</span><span>Home</span></a>
+  </nav>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg>
+  </button>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <h1 id="hero-title">Leads</h1>
+      <p class="lead">The live demo on made-up sample data: Upwork, founder, job and funding leads in one list. <a class="u" href="https://app.eagleeye.sh/">Open Eagle Eye</a> to see your own.</p>
+    </div>
+  </section>
+
+  <section class="lead-list" aria-label="Leads" data-src="/demo/data.json">
+    <div class="hv-tabs" role="tablist" aria-label="View" id="views"></div>
+    <div class="hk-chips" role="group" aria-label="Kind" id="kinds"></div>
+    <p class="h-status" id="status" role="status">Loading leads…</p>
+    <table class="h-table" id="table" hidden>
+      <thead><tr><th scope="col">Kind</th><th scope="col">Lead</th><th scope="col">State</th><th scope="col">Posted</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button type="button" class="h-more" id="more" hidden></button>
+  </section>
+</main>
+<script src="/site.js" defer></script>
+<script src="/leads.js" defer></script>
 </body>
 </html>
