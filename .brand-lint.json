@@ -15,5 +15,13 @@
     "eagle/mobile/update-server/**",
     "eagle/ui/static/account/a/**"
   ],
-  "_allow_akhet_why": "The animated gold Utopia mark in the eagleeye.sh top bar (same file as Services): Tyler 12-20 ~20:28 Cairo, the same animated gold Utopia logo in the top bar (overrides gold-only-on-home for this logo only)."
+  "_allow_akhet_why": "The animated gold Utopia mark was in the eagleeye.sh top bar (Tyler 12-20); the top bar now shows the bronze wing (fleet#18945) and no page loads these two files. They stay in the repo, so they stay allowed.",
+  "familyGoldAllow": [
+    "site/styles.css",
+    "site/assets/wing.svg",
+    "site/favicon.svg",
+    "site/assets/logo-eagle.svg",
+    "site/assets/eagle-live-favicon.svg",
+    ".github/eagle-lockup-*.svg"
+  ]
 }
