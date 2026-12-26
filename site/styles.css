@@ -34,7 +34,6 @@ code, pre { font-family: var(--mono); }
 .rail nav { margin-top: 32px; }
 .rail nav a, .foot-nav a { display: flex; gap: 10px; padding: 5.5px 0; font: 400 15px/20px var(--mono); color: var(--uto-color-ink-2); text-decoration: none; }
 .rail nav a:hover, .foot-nav a:hover { color: var(--uto-color-ink); }
-.rail nav a span:first-child, .foot-nav a span:first-child { opacity: .7; }
 .gh { position: fixed; top: 18px; right: 17px; width: 40px; height: 40px; display: grid; place-items: center; color: var(--uto-color-ink); z-index: 6; }
 .gh svg { width: 21px; height: 21px; }
 .menu-btn { display: none; }
