@@ -4,7 +4,7 @@ name: deploy-site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'site-worker/**', 'eagle-eye.js', '.brand-lint*', '.github/workflows/deploy-site.yml']
+    paths: ['site/**', 'site-worker/**', '.brand-lint*', '.github/workflows/deploy-site.yml']
   workflow_dispatch: {}
 jobs:
   brand-lint:
