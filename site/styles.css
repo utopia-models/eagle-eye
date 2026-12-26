@@ -136,6 +136,7 @@ main, .foot-main { margin-left: 289.6px; padding: 82px 24px 0 16px; max-width: 1
 /* footer: rail links + outline wordmark + copyright */
 .foot { position: relative; margin-top: 72px; padding-bottom: 32px; }
 .foot-nav { position: absolute; left: 22px; top: 0; }
+@media (min-width: 901px) { .foot-main { min-height: 330px; } }  /* the absolute link rail is ~320px tall; keep the copyright below it */
 .foot-main { padding-top: 0; }
 .wordmark { max-width: 1110px; font: 400 clamp(56px, 13.4vw, 196px)/1 var(--mono); letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 1px var(--uto-color-geist-gray-alpha-500); white-space: nowrap; overflow: hidden; user-select: none; }
 .copy-line { margin: 40px 0 0 22px; font: 400 13px/18px var(--mono); color: var(--uto-color-ink-2); }
