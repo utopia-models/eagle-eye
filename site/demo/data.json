@@ -1,26 +1,135 @@
 {
-  "updated": "2026-11-15T09:00:00Z",
-  "applied": 214, "replied": 31, "screens": 12, "interviews": 7, "offers": 2, "signed": 1,
-  "leads": {
-    "job_boards": {"sent": 214, "answered": 31, "status": "live", "window": "last 30 days",
-                   "what": "sent = applications submitted; came back = any employer reply",
-                   "source": "demo/data.json", "last_action": {"ts": "2026-11-15T08:41:00Z", "event": "applied"}},
-    "referrals":  {"sent": 9, "answered": 5, "status": "live", "window": "last 30 days", "source": "demo/data.json"},
-    "cold_email": {"sent": 120, "answered": 6, "status": "live", "window": "last 30 days", "source": "demo/data.json"},
-    "linkedin":   {"sent": 44, "answered": 3, "status": "partial", "window": "last 30 days", "source": "demo/data.json",
-                   "reason": "hand-sent messages only; the connector is not plugged in"},
-    "events":     {"sent": null, "answered": null, "status": "empty",
-                   "reason": "no events recorded yet: plug an adapter into this lane"}
+ "_note": "Made-up sample data for eagleeye.sh/demo (fleet#19109). No real people, companies or contacts. Same shape as /leads/data.json.",
+ "view": "all",
+ "at": "2026-12-26T09:00:00Z",
+ "partial": false,
+ "rows": [
+  {
+   "kind": "upwork",
+   "title": "Sample Studio: rebuild a Shopify storefront in Next.js",
+   "state": {
+    "key": "building",
+    "label": "Video building"
+   },
+   "posted_at": "2026-12-26T08:36:00Z",
+   "fit": null
   },
-  "accounts": {
-    "clients": {"rows": [
-      {"name": "Northwind Labs", "lead": "referrals", "stage": "contract", "contracts": 1, "paid": "$4,800"},
-      {"name": "Acme Robotics", "lead": "cold_email", "stage": "proposal", "contracts": 0, "paid": "$0"}
-    ]},
-    "network": {"rows": [
-      {"name": "A. Rivera (recruiter)", "lead": "linkedin", "stage": "interview", "contracts": 0, "paid": ""},
-      {"name": "J. Chen (hiring manager)", "lead": "job_boards", "stage": "screen call", "contracts": 0, "paid": ""},
-      {"name": "M. Okafor", "lead": "events", "stage": "met", "contracts": 0, "paid": ""}
-    ]}
+  {
+   "kind": "founder",
+   "title": "Sample Founder Co: seed-stage team hiring its first engineer",
+   "state": {
+    "key": "recorded",
+    "label": "Video recorded"
+   },
+   "posted_at": "2026-12-26T07:00:00Z",
+   "fit": 82
+  },
+  {
+   "kind": "cold_apps",
+   "title": "Sample Analytics: senior frontend engineer, remote",
+   "state": {
+    "key": "building",
+    "label": "Video building"
+   },
+   "posted_at": "2026-12-26T04:00:00Z",
+   "fit": null
+  },
+  {
+   "kind": "sprint",
+   "title": "Sample Ventures: pre-seed sprint, applications open",
+   "state": {
+    "key": "new",
+    "label": "New"
+   },
+   "posted_at": "2026-12-26T00:00:00Z",
+   "fit": null
+  },
+  {
+   "kind": "investor",
+   "title": "Sample Capital: angel who backs developer tools",
+   "state": {
+    "key": "recorded",
+    "label": "Video recorded"
+   },
+   "posted_at": "2026-12-25T19:00:00Z",
+   "fit": null
+  },
+  {
+   "kind": "upwork",
+   "title": "Sample Agency: React Native app for a booking service",
+   "state": {
+    "key": "sent",
+    "label": "Sent"
+   },
+   "posted_at": "2026-12-25T13:00:00Z",
+   "fit": null
+  },
+  {
+   "kind": "founder",
+   "title": "Sample Robotics: founder looking for a full-stack lead",
+   "state": {
+    "key": "sent",
+    "label": "Sent"
+   },
+   "posted_at": "2026-12-25T07:00:00Z",
+   "fit": 74
+  },
+  {
+   "kind": "cold_apps",
+   "title": "Sample Health: product engineer, TypeScript and Postgres",
+   "state": {
+    "key": "recorded",
+    "label": "Video recorded"
+   },
+   "posted_at": "2026-12-25T02:00:00Z",
+   "fit": null
+  },
+  {
+   "kind": "upwork",
+   "title": "Sample Shop: fix checkout bugs and speed up the site",
+   "state": {
+    "key": "new",
+    "label": "New"
+   },
+   "posted_at": "2026-12-24T17:00:00Z",
+   "fit": null
+  },
+  {
+   "kind": "investor",
+   "title": "Sample Partners: fund that writes first checks in AI tools",
+   "state": {
+    "key": "sent",
+    "label": "Sent"
+   },
+   "posted_at": "2026-12-24T05:00:00Z",
+   "fit": null
+  },
+  {
+   "kind": "sprint",
+   "title": "Sample Accelerator: twelve-week program for solo founders",
+   "state": {
+    "key": "building",
+    "label": "Video building"
+   },
+   "posted_at": "2026-12-23T11:00:00Z",
+   "fit": null
+  },
+  {
+   "kind": "founder",
+   "title": "Sample Labs: two founders building an AI note taker",
+   "state": {
+    "key": "new",
+    "label": "New"
+   },
+   "posted_at": "2026-12-22T09:00:00Z",
+   "fit": 68
   }
+ ],
+ "totals": {
+  "upwork": 3,
+  "founder": 3,
+  "cold_apps": 2,
+  "sprint": 2,
+  "investor": 2
+ }
 }

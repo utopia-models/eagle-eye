@@ -38,7 +38,7 @@ Rather not run it? [Pro: we host it, $23/mo](https://app.eagleeye.sh/) · [Full 
 curl -fsSL eagleeye.sh/install | EAGLE_EYE_SUITE=1 sh   # Eagle Eye, plus Eagle Live and Agent Eagle beside it
 ```
 
-[Eagle Live](https://github.com/utopia-models/vizier) is the teleprompter and call screen an agent drives over HTTP or MCP;
+[Eagle Live](https://github.com/utopia-models/vizier) is the call copilot an agent drives over HTTP or MCP: one window on top of your call, hidden from screen capture;
 [Agent Eagle](https://github.com/utopia-models/agent-eagle) is the recording-desk agent's tools. They go together with Eagle Eye.
 
 ## Why

@@ -7,8 +7,12 @@
   const qs = new URLSearchParams(location.search);
   const S = { view: VIEWS.some(v => v[0] === qs.get('view')) ? qs.get('view') : 'needs', kind: LABEL[qs.get('kind')] ? qs.get('kind') : null, data: null, limit: 40 };
   const $ = id => document.getElementById(id);
+  // The page names its data: /leads reads the worker's /leads/data.json; /demo/ sets data-src="/demo/data.json" (sample rows,
+  // filtered here by the same view states the worker uses) and never calls the live source (fleet#19109).
+  const SRC = document.querySelector('[data-src]')?.dataset.src || null;
+  const STATES = { needs: ['building', 'recorded'], sent: ['sent'], all: null };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ago = t => { const m = (Date.now() - Date.parse(t)) / 6e4; if (!(m >= 0)) return ''; return m < 60 ? `${Math.round(m)}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+  const ago = t => { const m = ((S.now || Date.now()) - Date.parse(t)) / 6e4; if (!(m >= 0)) return ''; return m < 60 ? `${Math.round(m)}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
   const url = () => { const q = new URLSearchParams(); if (S.view !== 'needs') q.set('view', S.view); if (S.kind) q.set('kind', S.kind);
     history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); };
 
@@ -30,9 +34,12 @@
   async function load() {
     S.data = null; render(); $('status').textContent = 'Loading leads…'; $('table').hidden = true;
     try {
-      const r = await fetch(`/leads/data.json?view=${S.view}`);
+      const r = await fetch(SRC || `/leads/data.json?view=${S.view}`);
       if (!r.ok) throw new Error(r.status);
-      S.data = await r.json();
+      const d = await r.json();
+      // sample rows keep their age: times are read against the file's own `at`
+      if (SRC) { const keep = STATES[S.view]; d.rows = (d.rows || []).filter(x => !keep || keep.includes(x.state?.key)); S.now = Date.parse(d.at) || null; }
+      S.data = d;
     } catch (e) { $('status').textContent = 'Leads could not load. Reload the page to try again.'; return; }
     render();
   }
