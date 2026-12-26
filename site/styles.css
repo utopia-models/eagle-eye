@@ -9,6 +9,8 @@
   --sans: var(--uto-font-family-sans, Geist, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);
   color-scheme: light;
 }
+/* /demo/ is the app on sample data and follows the device: no data-theme on <html> (fleet#19109). */
+:root:not([data-theme]) { color-scheme: light dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--uto-color-bg); -webkit-text-size-adjust: 100%; }
