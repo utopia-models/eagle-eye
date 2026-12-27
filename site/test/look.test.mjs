@@ -38,7 +38,10 @@ test('demo is the current product', () => {
   assert.equal(fs.existsSync(path.join(site, 'demo/config.js')), false, 'demo/config.js is gone');
 });
 test('demo follows the device', () => {
-  assert.doesNotMatch(read('demo/index.html').match(/<html[^>]*>/)[0], /data-theme=/, 'no data-theme on <html>');
+  const demo = read('demo/index.html');
+  for (const tag of ['html', 'body']) assert.doesNotMatch(demo.match(new RegExp(`<${tag}[^>]*>`))[0], /data-theme=/, `no data-theme on <${tag}>`);
+  assert.match(read('index.html'), /<script src="\/site\.js"/, 'the home page theme script');
+  assert.match(demo, /<script src="\/site\.js"/, 'demo loads the same script');
 });
 test('no legacy copy', () => {
   for (const f of htmlFiles('.')) {
@@ -86,6 +89,20 @@ try {
       && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && getComputedStyle(e).color === 'rgb(235, 226, 194)'
       && !e.closest('[data-theme="dark"]')).map((e) => e.tagName + ':' + e.textContent.trim().slice(0, 30)));
     assert.deepEqual(pale, [], `${f}: pale gold text on ivory`);
+    // link span text meets AA on light (fleet#19180): the [n] in the nav and footer, as drawn (opacity included), 4.5:1
+    const low = await p.evaluate(() => {
+      const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+      const lum = (c) => c.map((v) => v / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const bg = rgb(getComputedStyle(document.body).backgroundColor);
+      return [...document.querySelectorAll('.rail nav a span:first-child, .foot-nav a span:first-child')].map((e) => {
+        const alpha = Number(getComputedStyle(e).opacity);
+        const fg = rgb(getComputedStyle(e).color).map((v, i) => v * alpha + bg[i] * (1 - alpha));
+        const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+        return { text: e.parentElement.textContent.trim(), ratio: Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100 };
+      }).filter((r) => r.ratio < 4.5);
+    });
+    assert.deepEqual(low, [], `${f}: link span text meets AA on light`);
     await p.context().close();
   }
   // selected states read on ivory: bronze, not pale gold

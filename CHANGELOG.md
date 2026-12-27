@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **eagleeye.sh contrast**: the `[n]` numbers in the top and footer link lists read at AA on ivory (they were drawn at 70% opacity, 3.02:1; fleet#19180).
+
 - **Install is private by default**: the installer no longer reads your folder or calls an AI unless you set `EAGLE_EYE_ONBOARD=1`
   (was on whenever `claude` was installed). `EAGLE_EYE_NO_RUN` is gone.
 - **Release scrub**: removed a committed wrangler dev cache (it carried a developer's network location), the phone install log and
