@@ -36,6 +36,8 @@ async function harness() {
   const hits = { assets: 0, install: 0, waitlist: [], urls: [], upstream: 200 };
   globalThis.fetch = async (u) => {
     hits.install++; hits.urls.push(String(u)); assert.match(String(u), /install\.sh$/);
+    if (hits.upstream === 'throw') throw new TypeError('fetch failed');
+    if (hits.upstream === 'html') return new Response('<!doctype html><h1>Error 1101</h1>', { status: 200, headers: { 'Content-Type': 'text/html' } });
     return new Response(hits.upstream === 200 ? '#!/bin/sh\n' : 'Not Found', { status: hits.upstream, headers: { 'Content-Type': 'text/html' } });
   };
   const env = {
@@ -110,4 +112,18 @@ test('/install answers 502 with a shell-safe line when GitHub does not serve the
   assert.equal(status, 502);
   assert.equal(res.headers.get('Cache-Control'), 'no-store');
   assert.match(await res.text(), /^echo "eagle-eye: .*" >&2; exit 1\n$/);
+});
+
+test('/install answers the shell-safe 502 when fetch throws or GitHub answers 200 with something that is not a script', async () => {
+  const { run, hits } = await harness();
+  for (const mode of ['throw', 'html']) {
+    hits.upstream = mode;
+    for (const p of ['/install', '/install/demo']) {
+      const [status, , , res] = await run(p);
+      assert.equal(status, 502, `${mode} ${p}`);
+      assert.equal(res.headers.get('Cache-Control'), 'no-store');
+      assert.equal(res.headers.get('Content-Type'), 'text/plain; charset=utf-8');
+      assert.match(await res.text(), /^echo "eagle-eye: .*" >&2; exit 1\n$/, `${mode} ${p}`);
+    }
+  }
 });

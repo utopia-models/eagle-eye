@@ -6,9 +6,12 @@
 #   EAGLE_EYE_REF=main      branch or tag
 #   OWNER_EMAIL=you@x.com   skip the question (needed when there is no terminal): curl -fsSL eagleeye.sh/install | OWNER_EMAIL=you@x.com sh
 #   EAGLE_EYE_NO_START=1    set up .env only
+#   EAGLE_EYE_ENV=path      use this .env (an older install's self-host/.env) instead of writing a new one: how you update
+#   Update: mv eagle-eye eagle-eye.old && curl -fsSL eagleeye.sh/install | EAGLE_EYE_ENV=eagle-eye.old/self-host/.env sh
 # Licensed under the Apache License 2.0. Source: https://github.com/utopia-models/eagle-eye
 set -eu
 
+bad_email() { die "enter one email address, like you@example.com"; }
 say() { printf '\033[38;2;217;179;91m▲\033[0m %s\n' "$*"; }
 die() { printf 'eagle-eye: %s\n' "$*" >&2; exit 1; }
 
@@ -38,10 +41,24 @@ main() {
     mkdir -p "$dir"
     cp -R "$tmp/src/." "$dir/"
   else
-    say "Using the existing ${dir} as it is (not updated; your .env is kept). To update: cd ${dir} && git pull, or remove it and run this again"
+    say "Using the existing ${dir} as it is (not updated; your .env is kept)."
+    say "To update: mv ${dir} ${dir}.old && curl -fsSL eagleeye.sh/install | EAGLE_EYE_ENV=${dir}.old/self-host/.env sh"
   fi
 
+  if [ -n "${EAGLE_EYE_ENV:-}" ] && [ ! -f "$dir/self-host/.env" ]; then
+    [ -f "$EAGLE_EYE_ENV" ] || die "EAGLE_EYE_ENV=$EAGLE_EYE_ENV is not a file"
+    cp "$EAGLE_EYE_ENV" "$dir/self-host/.env" && chmod 600 "$dir/self-host/.env"
+    say "Using the .env from ${EAGLE_EYE_ENV} (same sign-in, same database password)"
+  fi
   cd "$dir/self-host"
+  # One Eagle Eye per Docker: the compose project is always "eagle-eye", so its database volume outlives any folder. A new .env
+  # would hold a new database password the old volume does not know (the server would never come up), and a second folder would
+  # take over the first one's containers.
+  if [ ! -f .env ] && docker volume inspect eagle-eye_eagle-db >/dev/null 2>&1; then
+    die "an Eagle Eye database already exists in this Docker (volume eagle-eye_eagle-db), made by another install.
+  Keep it: run this again with EAGLE_EYE_DIR set to that install's folder, or EAGLE_EYE_ENV=<that folder>/self-host/.env
+  Delete it and all its data: docker compose -p eagle-eye down -v   (then run this again)"
+  fi
   email="${OWNER_EMAIL:-}"
   if [ -z "$email" ] && ! grep -q '^OWNER_EMAIL=.' .env 2>/dev/null; then
     if { : </dev/tty; } 2>/dev/null; then
@@ -50,20 +67,30 @@ main() {
       die "no terminal to ask your email; run again with OWNER_EMAIL=you@example.com"
     fi
   fi
-  if [ -z "$email" ]; then grep -q "^OWNER_EMAIL=." .env 2>/dev/null || die "enter one email address, like you@example.com"
-  else case "$email" in *" "*|*@*@*|@*|*@|*[!@]) case "$email" in *[!@]*@*.*[!.]) [ "${email#* }" = "$email" ] || die "enter one email address, like you@example.com";; *) die "enter one email address, like you@example.com";; esac;; *) die "enter one email address, like you@example.com";; esac; fi
+  if [ -z "$email" ]; then grep -q "^OWNER_EMAIL=." .env 2>/dev/null || bad_email
+  else
+    # one plain address: no spaces, one @, a dot in the domain, none of the characters a shell or init.sh's sed would act on
+    case "$email" in *[[:space:]]*|*@*@*|*[\|\&\\\$\`\;\<\>\"\'\(\)\*\?\[]*|*.) bad_email ;; ?*@?*.?*) ;; *) bad_email ;; esac
+  fi
   ./init.sh "$email"
   [ -n "${EAGLE_EYE_NO_START:-}" ] && { say "Ready. Start it: cd ${dir}/self-host && docker compose up -d"; exit 0; }
 
+  port="$(grep '^EAGLE_PORT=' .env | cut -d= -f2-)"; port="${port:-8798}"
+  move_port="pick another port: docker compose down -v (deletes this install's data, none yet on a first install), then EAGLE_PORT=9000 ./init.sh you@example.com --force, then run this again"
+  # the port must be free before the first start, unless it is this install's own server already listening there
+  if [ -z "$(docker compose ps -q eagle 2>/dev/null)" ] && command -v curl >/dev/null 2>&1; then
+    rc=0; curl -s -o /dev/null --max-time 3 "http://127.0.0.1:${port}/" || rc=$?
+    [ "$rc" -eq 7 ] || die "port ${port} is taken by another program on this machine; ${move_port}"
+  fi
   say "Starting (first start builds the image: about a minute)"
   docker compose up -d --build
   tries=0
   until [ "$(docker compose ps --format '{{.Health}}' eagle 2>/dev/null)" = "healthy" ]; do
-    case "$(docker compose ps --format '{{.State}} {{.Health}}' eagle 2>/dev/null)" in *unhealthy*|exited*|dead*) docker compose logs --tail 40 eagle; die "the server failed to start; logs above (port ${EAGLE_PORT:-8798} taken? run: EAGLE_PORT=9000 ./init.sh you@example.com --force)";; esac
+    case "$(docker compose ps --format '{{.State}} {{.Health}}' eagle 2>/dev/null)" in *unhealthy*|exited*|dead*) docker compose logs --tail 40 eagle; die "the server failed to start; logs above (port ${port} taken? ${move_port})";; esac
     tries=$((tries + 1)); [ "$tries" -lt 120 ] || { docker compose logs --tail 40 eagle; die "did not become healthy in 10 min; logs above"; }
     sleep 5
   done
-  port="$(grep '^EAGLE_PORT=' .env | cut -d= -f2-)"; url="$(grep '^EAGLE_URL=' .env | cut -d= -f2-)"; url="${url:-http://localhost:${port:-8798}}"
+  url="$(grep '^EAGLE_URL=' .env | cut -d= -f2-)"; url="${url:-http://localhost:${port}}"
   say "Eagle Eye is running on ${url}"
   say "Sign in with   email: $(grep '^OWNER_EMAIL=' .env | cut -d= -f2-)   password: $(grep '^OWNER_PASSWORD=' .env | cut -d= -f2-)"
   say "(both are in $(pwd)/.env; keep that file private). Stop: docker compose down (your data stays in a Docker volume)."

@@ -5,12 +5,20 @@ const INSTALL = 'https://raw.githubusercontent.com/utopia-models/eagle-eye/main/
 const INSTALL_DEMO = 'https://raw.githubusercontent.com/utopia-models/eagle-eye/main/install.sh';
 const INSTALLS = { '/install': INSTALL, '/install.sh': INSTALL, '/install/demo': INSTALL_DEMO, '/install/demo.sh': INSTALL_DEMO };
 
-// a shell script as text: never an HTML page or a download prompt, and cached for five minutes so a push to main reaches curl soon
+// a shell script as text: never an HTML page or a download prompt, and cached for five minutes so a push to main reaches curl soon.
+// Anything that is not a shell script (a thrown fetch, a non-2xx, a 200 HTML page) becomes a 502 whose body is itself a safe shell line,
+// so `curl eagleeye.sh/install | sh` without -f prints the reason and exits instead of running an error page.
+const notScript = (why) => new Response(`echo "eagle-eye: the installer could not be fetched (${why}); try again in a minute" >&2; exit 1\n`,
+  { status: 502, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 async function installScript(src) {
-  const r = await fetch(src);
-  if (!r.ok) return new Response(`echo "eagle-eye: the installer could not be fetched (${r.status}); try again in a minute" >&2; exit 1\n`,
-    { status: 502, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
-  return new Response(r.body, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+  let text;
+  try {
+    const r = await fetch(src);
+    if (!r.ok) return notScript(r.status);
+    text = await r.text();
+  } catch (_) { return notScript('network error'); }
+  if (!text.startsWith('#!/bin/sh')) return notScript('not a shell script');
+  return new Response(text, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
 }
 // The demo is served from site/demo/ as static assets (UTO-15885: the jsDelivr proxy gave 530s and a feed path that 404ed).
 
