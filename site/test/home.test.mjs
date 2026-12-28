@@ -3,7 +3,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url'; import test from 'node:test';
 import { parseHTML } from 'linkedom';
-import { T, tools, soonModels, soonTools, links, install } from '../build/strings.mjs';
+import { T, tools, soonModels, soonTools, install } from '../build/strings.mjs';
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
@@ -77,9 +77,9 @@ test('soon tags', () => {
   assert.deepEqual(tl.map(soon), [...tools.map(() => false), ...soonTools.map(() => true)]);
   const failing = Object.entries(claims).filter(([, c]) => !c.ok).map(([k]) => k);
   for (const k of failing) {
-    const el = document.querySelector(`[data-claim~="${k}"]`);
-    assert.ok(el, `claim ${k} has no item`);
-    assert.ok(soon(el) || /soon/i.test(el.textContent), `claim ${k} shows no soon`);
+    const els = q(`[data-claim~="${k}"]`);
+    assert.ok(els.length, `claim ${k} has no item`);
+    for (const el of els) assert.ok(soon(el) || /soon/i.test(el.textContent), `claim ${k} shows no soon on ${el.outerHTML.slice(0, 80)}`);
   }
 });
 
@@ -90,17 +90,19 @@ test('works with', () => {
 });
 
 test('links', () => {
+  // R12, R12a, R12b, written out as the spec states them.
+  const repo = 'https://github.com/utopia-models/eagle-eye';
   const pairs = [
-    ['Docs', links.docs], ['Product', links.product], ['Data', links.data], ['Console', links.console],
-    ['Playbooks', links.playbooks], ['Subscriptions', links.pricing], ['Full Service', links.fullService],
-    ['Use your Anthropic or OpenAI key in Eagle Eye. Learn more', links.pricing], ['your own AI key', links.pricing],
-    ['Read the docs', links.docs], ['Open Eagle Eye', links.app], ['Start for free', links.app],
-    ['Read docs', links.adapters], ['adapters', links.adapters], ['Free version', links.selfHost], ['free version', links.selfHost],
-    ['Eagle Eye Pro', links.pricing], ['Eagle Eye subscription', links.pricing], ['connectors', links.docs],
-    ['playbooks', links.playbooks], ['Star on GitHub', links.repo], ['Apache-2.0 licensed', links.licence],
-    ['Contribute', links.contributing], ['Utopia Models', links.utopia], ['Browser', links.app],
-    ['Community', links.issues], ['Changelog', links.changelog], ['Resource kit', links.resourceKit],
-    ['Brand', links.brand], ['Legal', links.legal],
+    ['Docs', '/docs'], ['Product', '/#products-track'], ['Data', '/open'], ['Console', 'https://app.eagleeye.sh/'],
+    ['Playbooks', `${repo}/tree/main/library`], ['Subscriptions', '/pricing'], ['Full Service', 'https://services.utopiamodels.ai/#eagle-eye'],
+    ['Use your Anthropic or OpenAI key in Eagle Eye. Learn more', '/pricing'], ['your own AI key', '/pricing'],
+    ['Read the docs', '/docs'], ['Open Eagle Eye', 'https://app.eagleeye.sh/'], ['Start for free', 'https://app.eagleeye.sh/'],
+    ['Read docs', '/docs#adapters'], ['adapters', '/docs#adapters'], ['Free version', '/self-host'], ['free version', '/self-host'],
+    ['Eagle Eye Pro', '/pricing'], ['Eagle Eye subscription', '/pricing'], ['connectors', '/docs'],
+    ['playbooks', `${repo}/tree/main/library`], ['Star on GitHub', repo], ['Apache-2.0 licensed', `${repo}/blob/main/LICENSE`],
+    ['Contribute', `${repo}/blob/main/CONTRIBUTING.md`], ['Utopia Models', 'https://utopiamodels.ai'], ['Browser', 'https://app.eagleeye.sh/'],
+    ['Community', `${repo}/issues`], ['Changelog', `${repo}/blob/main/CHANGELOG.md`], ['Resource kit', 'https://github.com/utopia-models/resource-kit'],
+    ['Brand', 'https://brand.utopiamodels.ai'], ['Legal', '/terms'],
   ];
   const as = q('a').map((a) => [squash((a.querySelector(':scope > [data-slot=label], [data-slot=full]') || a).textContent.replace(/\(opens in a new tab\)/, '').replace(/^\[[^\]]*\]/, '')), a.getAttribute('href')]);
   for (const [text, href] of pairs) {
@@ -135,7 +137,7 @@ test('prices', () => {
 test('title and preview (R15)', () => {
   assert.equal(document.title, 'Eagle Eye, the #1 networking machine');
   assert.equal(one('meta[property="og:title"]').getAttribute('content'), 'Eagle Eye, the #1 networking machine');
-  assert.equal(one('meta[property="og:image"]').getAttribute('content'), '/assets/og.png');
+  assert.equal(one('meta[property="og:image"]').getAttribute('content'), 'https://eagleeye.sh/assets/og.png');
 });
 
 test('wing', () => {
@@ -149,5 +151,13 @@ test('wing', () => {
 
 test('footer wordmark spells eagle eye', () => {
   const wm = one('[data-component=site-footer] [data-component=wordmark]');
-  assert.equal(one('svg', wm).getAttribute('aria-label'), 'eagle eye');
+  const face = one('svg[data-slot=face]', wm);
+  assert.equal(face.getAttribute('aria-label'), 'eagle eye');
+  assert.deepEqual(q('[data-slot=letter]', face).map((g) => g.getAttribute('aria-label')[0]).join(''), 'eagleeye');
+  assert.ok(wm.querySelector('[data-slot=sr-only][role=status]'), 'the drag announcer stays');
+  // OpenCode's drag code draws from its data module, which carries the same word and shapes.
+  const dir = path.join(site, 'vendor/opencode/_build/assets');
+  const mod = fs.readdirSync(dir).filter((f) => /^wordmark-.*\.js$/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).find((js) => /var t=\[\{kind:/.test(js));
+  assert.match(mod, /\[\.\.\.`eagleeye`\]/);
+  assert.doesNotMatch(mod, /`opencode`/);
 });

@@ -2,7 +2,7 @@
 // Motion lives in ../assets/home-art.css; every picture at rest is the approved still.
 
 // "eagle eye" on a 6-unit pixel grid: [path, is it the darker inner fill].
-const G = {
+export const G = {
   e: [['M24 24V30H6V24H24Z', 1], ['M24 24H6V30H24V36H0V6H24V24ZM6 18H18V12H6V18Z', 0]],
   a: [['M6 24H18V30H6Z', 1], ['M0 6H24V36H0V18H18V12H0ZM6 24V30H18V24Z', 0]],
   g: [['M6 18H18V30H6Z', 1], ['M0 6H24V48H0V42H18V36H0ZM6 12V30H18V12Z', 0]],

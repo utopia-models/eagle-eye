@@ -141,10 +141,23 @@ test('phone menu and accordion open', async () => {
   await context.close();
 });
 
-test('footer letters drag', { todo: 'site/build/home.mjs puts a static svg in the footer wordmark (no svg[data-slot=face]); see task-5-report' }, async () => {
+test('footer letters drag', async () => {
   const { page, context } = await open(DESKTOP, '/');
   const face = page.locator('[data-component=wordmark] svg[data-slot=face]');
   assert.equal(await face.count(), 1, 'the draggable letters are there');
+  await face.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(2500);
+  const order = () => page.$$eval('[data-component=wordmark] [data-slot=letter]', (gs) => gs.map((g) => [g.getAttribute('aria-label')[0], g.getBoundingClientRect().x]).sort((a, b) => a[1] - b[1]).map(([c]) => c).join(''));
+  assert.equal(await order(), 'eagleeye', 'the letters spell eagle eye');
+  // Drag the first letter past the next two: OpenCode's drag code reorders them.
+  const first = (await page.locator('[data-component=wordmark] [data-slot=letter][data-letter="0"]').boundingBox());
+  const third = (await page.locator('[data-component=wordmark] [data-slot=letter][data-letter="2"]').boundingBox());
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) await page.mouse.move(first.x + first.width / 2 + ((third.x + third.width * 0.8 - first.x) * i) / 12, first.y + first.height / 2);
+  await page.mouse.up();
+  await page.waitForTimeout(1200);
+  assert.notEqual(await order(), 'eagleeye', 'a dragged letter moves');
   await context.close();
 });
 
@@ -198,8 +211,8 @@ test('no horizontal scroll at 390', async () => {
 
 test('terms links privacy, acceptable use and the notices (R8)', () => {
   const terms = fs.readFileSync(path.join(site, 'terms.html'), 'utf8');
-  for (const h of ['/privacy', '/acceptable-use', '/vendor/opencode/LICENSE', '/vendor/opencode/OFL.txt']) assert.match(terms, new RegExp(`href="${h}"`), h);
-  for (const f of ['vendor/opencode/LICENSE', 'vendor/opencode/OFL.txt']) assert.ok(fs.existsSync(path.join(site, f)), f);
+  for (const h of ['/privacy', '/acceptable-use', '/vendor/opencode/LICENSE.txt', '/vendor/opencode/OFL.txt']) assert.match(terms, new RegExp(`href="${h}"`), h);
+  for (const f of ['vendor/opencode/LICENSE.txt', 'vendor/opencode/OFL.txt']) assert.ok(fs.existsSync(path.join(site, f)), f);
 });
 
 test('no customer logos ship (R6)', () => {

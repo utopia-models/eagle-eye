@@ -131,10 +131,14 @@ cp "$oc_site/public/providers/meta.svg" "$out/logos/providers/meta.svg"
 cp "$oc_site"/public/logos/tools/*.svg "$out/logos/tools/"
 
 # R6 (Task 2): no contributor faces on our site, and no OpenCode analytics funnel (it would 404 here).
-rm -rf "$out/avatars"
+# OpenCode's own name and pictures are not served either: its manifest, icons and card stills (no page uses them).
+rm -rf "$out/avatars" "$out/media" "$out/site.webmanifest" "$out"/favicon-v3.ico "$out"/favicon-96x96-v3.png "$out"/apple-touch-icon-v3.png
+grep -q 'e(`/console/funnel/v1.js`)' "$out"/_build/assets/entry-*.js || { echo "vendor: funnel import not found in the entry bundle" >&2; exit 1; }
 sed -i 's#e(`/console/funnel/v1.js`)#Promise.reject()#' "$out"/_build/assets/entry-*.js
+# The footer's letters: site/build/home.mjs puts our shapes into the wordmark data module (site/build/face.mjs).
 
 cp "$OC_DIR/LICENSE" "$out/LICENSE"
+cp "$OC_DIR/LICENSE" "$out/LICENSE.txt"   # the same notice with an extension, linked from /terms (R8)
 cp "$oc_site/src/asset/fonts/OpenMono-OFL.txt" "$out/OFL.txt"
 cat > "$out/SOURCE" <<EOF
 OpenCode homepage (/), vendored as built.

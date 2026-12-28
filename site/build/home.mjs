@@ -4,7 +4,8 @@
 // Run from the repo root:  node site/build/home.mjs
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { parseHTML } from 'linkedom';
-import { art, wordmark } from './art.mjs';
+import { art } from './art.mjs';
+import { faceMarkup, patchModule } from './face.mjs';
 import { T, tools, soonModels, soonTools, worksWith, install, links } from './strings.mjs';
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,25 +49,23 @@ one('title', head).insertAdjacentHTML('afterend', [
   '<meta property="og:url" content="https://eagleeye.sh/">', '<meta property="og:type" content="website">',
   `<meta property="og:site_name" content="${NAME}">`, '<meta property="og:locale" content="en_US">',
   `<meta property="og:title" content="${TITLE}">`, `<meta property="og:description" content="${attr(DESCRIPTION)}">`,
-  '<meta property="og:image" content="/assets/og.png">', '<meta property="og:image:type" content="image/png">',
+  '<meta property="og:image" content="https://eagleeye.sh/assets/og.png">', '<meta property="og:image:type" content="image/png">',
   '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
   `<meta property="og:image:alt" content="${TITLE}">`,
   '<meta name="twitter:card" content="summary_large_image">', `<meta name="twitter:title" content="${TITLE}">`,
-  `<meta name="twitter:description" content="${attr(DESCRIPTION)}">`, '<meta name="twitter:image" content="/assets/og.png">',
+  `<meta name="twitter:description" content="${attr(DESCRIPTION)}">`, '<meta name="twitter:image" content="https://eagleeye.sh/assets/og.png">',
   '<link rel="icon" type="image/svg+xml" href="/favicon.svg">', '<link rel="icon" type="image/png" href="/favicon-64.png" sizes="64x64">',
   '<link rel="shortcut icon" href="/favicon.ico">', '<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">',
   '<link rel="manifest" href="/manifest.webmanifest">', `<meta name="apple-mobile-web-app-title" content="${NAME}">`,
   '<link rel="stylesheet" href="/assets/home-art.css">',
   // The few things OpenCode's page has no class for: the "soon" tag (R9), the Works-with names and the tool names, as refs/full.js drew them.
   `<style id="ee-home">
-[data-ee=soon]{font:400 11px/1 OpenMono,monospace;color:rgb(107,107,107);margin-inline-start:6px;vertical-align:middle;letter-spacing:0;text-transform:none}
+[data-ee=soon]{font:400 11px/1 OpenMono,monospace;color:var(--text-weak);margin-inline-start:6px;vertical-align:middle;letter-spacing:0;text-transform:none}
 [data-component=tools]>li{position:relative}
 [data-component=tools]>li>[data-ee=soon]{position:absolute;right:8px;top:7px;margin:0}
 [data-ee=work]{display:inline-flex;align-items:center;gap:8px;font:500 17px/1 Inter,sans-serif;opacity:.62;white-space:nowrap;color:var(--text-strong,currentColor)}
 [data-ee=work] [data-ee=mark]{inline-size:20px;block-size:20px;display:block;background:currentColor;-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat}
-[data-ee=tool]{font:600 18px/1 Inter,sans-serif;letter-spacing:-.02em;color:rgb(92,92,92);white-space:nowrap}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) [data-ee=tool]{color:rgb(170,170,170)}}
-[data-theme=dark] [data-ee=tool]{color:rgb(170,170,170)}
+[data-ee=tool]{font:600 18px/1 Inter,sans-serif;letter-spacing:-.02em;color:var(--text);white-space:nowrap}
 @media (max-width:40rem){[data-component=logo-wall]:not([data-ee]) [data-slot=slot]:nth-child(n+4){display:none}}
 [data-site] [data-component=announcement][data-style=chip]{grid-template-rows:1fr;opacity:1;visibility:visible}
 [data-site] button[data-slot=orb]{display:none!important}
@@ -122,7 +121,7 @@ one('[data-slot=media]', api).setAttribute('aria-label', 'API');
 one('[data-component=site-split]', desk).outerHTML = `<a href="${links.app}" data-component="site-button">Open Eagle Eye</a>`;
 q('[data-component=sheet]', desk).forEach((e) => e.remove());
 // Terminal: the one install command (R12b).
-const copyRow = (slot) => `<button type="button" data-slot="${slot}" role="${slot === 'install' ? 'menuitem' : ''}" data-funnel-copy="terminal" data-funnel-method="curl"><span data-slot="method">curl</span><span data-slot="command">${install}</span><span data-slot="status">${slot === 'install' ? '<span data-slot="idle">Copy</span><span data-slot="done">Copied</span>' : 'Copy'}</span></button>`.replace(' role=""', '');
+const copyRow = (slot) => `<button type="button" data-slot="${slot}" role="${slot === 'install' ? 'menuitem' : ''}" data-funnel-copy="terminal" data-funnel-method="curl"><span data-slot="method">curl</span><span data-slot="command">${install}</span><span data-slot="status" aria-live="polite">${slot === 'install' ? '<span data-slot="idle" aria-hidden="false">Copy</span><span data-slot="done" aria-hidden="true">Copied</span>' : 'Copy'}</span></button>`.replace(' role=""', '');
 one('[data-slot=menu]', term).innerHTML = copyRow('install');
 one('[data-component=sheet] ul', term).innerHTML = `<li>${copyRow('row')}</li>`;
 claim(term, ['one-line-install'], one('h3', term));
@@ -219,7 +218,7 @@ planned.forEach((e) => tUl.append(e));
 const os = one('[data-section=openSource]');
 one('[data-slot=lead]', os).innerHTML = `With over <strong>${floor10(facts.kit)}</strong> playbook sources and over <strong>${floor10(facts.commits)}</strong> commits, Eagle Eye is built in the open so anyone can network without the manual work.`;
 const reels = (v) => [...String(v)].map((ch) => (/\d/.test(ch) ? `<span data-slot="reel"><span data-slot="strip"><span>${ch}</span></span></span>` : `<span>${ch}</span>`)).join('');
-const stats = [[facts.kit, 'Playbook sources', 'free-self-host'], ['$0', 'To self-host', 'zero-dollar'], [facts.commits, 'Commits', '']];
+const stats = [[facts.kit, 'Playbook sources', ''], ['$0', 'To self-host', 'zero-dollar'], [facts.commits, 'Commits', '']];
 q('dl[data-component=stats] > div', os).forEach((d, i) => {
   const [v, l, c] = stats[i];
   one('dt', d).textContent = l;
@@ -234,7 +233,7 @@ const [star, contribute] = q('[data-slot=actions] > a', os);
 star.setAttribute('href', links.repo);
 q('[data-slot=count]', star).forEach((e) => e.remove());
 q('[data-slot=sr-only]', star).forEach((e) => { if (/stars/.test(e.textContent)) e.remove(); });
-claim(star, ['star-button'], document.createElement('span'));
+claim(star, ['star-button']);
 contribute.setAttribute('href', links.contributing);
 
 // ---- dark box.
@@ -248,11 +247,18 @@ const footHref = [links.issues, links.changelog, links.resourceKit, links.brand,
 q('[data-component=secondary-nav] li', foot).forEach((li) => {
   if (li.getAttribute('data-slot') === 'language' || li.querySelector('[data-component=status]')) return li.remove();
 });
-q('[data-component=secondary-nav] li > a', foot).forEach((a, i) => a.setAttribute('href', footHref[i]));
+const footLinks = q('[data-component=secondary-nav] li > a', foot);
+if (footLinks.length !== footHref.length) throw new Error(`home.mjs: footer has ${footLinks.length} links, expected ${footHref.length}`);
+footLinks.forEach((a, i) => a.setAttribute('href', footHref[i]));
 // OpenCode's Markdown view (site/client/footer.ts) has no use here; the theme switch stays (R4).
 q('[data-slot=footer-controls] a[data-funnel^="markdown-view"]', foot).forEach((e) => e.remove());
 one('[data-slot=copyright]', foot).innerHTML = `<bdi dir="ltr">©2026 <a href="${links.utopia}" aria-label="Utopia Models">Utopia Models</a></bdi>`;
-one('[data-component=wordmark]', foot).innerHTML = wordmark();
+// The draggable letters (R4): OpenCode's face with our glyphs, and its data module given the same shapes.
+one('[data-component=wordmark] svg[data-slot=face]', foot).outerHTML = faceMarkup();
+const assets = path.join(site, 'vendor/opencode/_build/assets');
+const dataModule = fs.readdirSync(assets).filter((f) => /^wordmark-.*\.js$/.test(f)).find((f) => /var t=\[\{kind:/.test(fs.readFileSync(path.join(assets, f), 'utf8')));
+if (!dataModule) throw new Error('home.mjs: wordmark data module not found');
+fs.writeFileSync(path.join(assets, dataModule), patchModule(fs.readFileSync(path.join(assets, dataModule), 'utf8')));
 q('[data-component=letters-bar]').forEach((e) => e.remove());
 
 // ---- write.
