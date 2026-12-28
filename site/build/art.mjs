@@ -87,7 +87,7 @@ function ball() {
       dots += `<circle cx="${n(cx + x)}" cy="${n(cy + y)}" r="${n(1.75 * (0.25 + 0.75 * depth ** 0.7))}" opacity="${n(Math.min(1, light * depth ** 0.6))}"/>`;
     }
     const phase = Math.asin(Math.max(-1, Math.min(1, x / grid))) / (2 * Math.PI);
-    columns += `<g class="ee-wave" style="--d:${n((phase - 0.5) * turn)}s">${dots}</g>`;
+    columns += `<g class="ee-wave" style="--d:${n((phase + 0.25) * turn)}s">${dots}</g>`;
   }
   return `<defs><radialGradient id="ee-ball-shell" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#2c2c2c"/><stop offset=".45" stop-color="#0b0b0b"/><stop offset="1" stop-color="#030303"/></radialGradient>
 <linearGradient id="ee-ball-rim" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>

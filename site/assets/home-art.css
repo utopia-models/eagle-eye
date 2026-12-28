@@ -43,7 +43,7 @@
 }
 
 [data-ours] .ee-type {
-  animation: var(--ee-type, none) 5s steps(24, end) calc(var(--wait, 0s) + var(--d, 0s)) infinite backwards;
+  animation: var(--ee-type, none) 5s steps(24, end) calc(var(--wait, 0s) + var(--d, 0s)) infinite;
 }
 
 [data-ours] :is(.ee-caret, .ee-cursor) {
@@ -58,11 +58,16 @@
   animation: var(--ee-wave, none) 6s ease-in-out calc(var(--wait, 0s) + var(--d, 0s)) infinite;
 }
 
+/* Typing starts from the full line (the still), erases it and types it back. */
 @keyframes ee-type {
-  0% {
+  0%,
+  20% {
+    clip-path: inset(-20% 0 -20% 0);
+  }
+  45% {
     clip-path: inset(-20% 100% -20% 0);
   }
-  40%,
+  80%,
   100% {
     clip-path: inset(-20% 0 -20% 0);
   }
@@ -79,12 +84,12 @@
 
 @keyframes ee-spin {
   0%,
-  30% {
-    fill: #5b9cf5;
-  }
   60%,
   100% {
     fill: #33425c;
+  }
+  30% {
+    fill: #5b9cf5;
   }
 }
 
@@ -95,7 +100,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-slot="media"] [data-ours] {
+  [data-slot="media"] [data-ours],
+  [data-slot="media"]:hover [data-ours] {
     transition: none;
     scale: none;
   }

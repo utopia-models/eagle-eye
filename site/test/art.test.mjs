@@ -63,3 +63,25 @@ test('reduced motion stills the card art', () => {
   const css = readFileSync(new URL('../assets/home-art.css', import.meta.url), 'utf8');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\[data-ours\] \*[^{}]*\{[^}]*animation: none/);
 });
+
+const styles = () => readFileSync(new URL('../assets/home-art.css', import.meta.url), 'utf8');
+
+test('rest state: no animation applies its first frame during the delay', () => {
+  assert.doesNotMatch(styles(), /animation[^;{}]*\b(backwards|both)\b/);
+});
+
+test('rest state: no delay offset is negative', () => {
+  const offsets = art().join('').match(/--d:[^;"]+/g);
+  assert.ok(offsets.length > 0);
+  for (const d of offsets) assert.ok(parseFloat(d.slice(4)) >= 0, d);
+});
+
+test('motion starts from the still: typing and spinner begin at their resting look', () => {
+  assert.match(styles(), /@keyframes ee-type \{\s*0%,[^{]*\{\s*clip-path: inset\(-20% 0 -20% 0\);/);
+  assert.match(styles(), /@keyframes ee-spin \{\s*0%,\s*60%,\s*100% \{\s*fill: #33425c;/);
+});
+
+test('reduced motion also cancels the hover scale', () => {
+  const reduced = styles().slice(styles().indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduced, /\[data-slot="media"\]:hover \[data-ours\][^{}]*\{[^}]*scale: none/);
+});
