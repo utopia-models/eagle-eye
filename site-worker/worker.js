@@ -1,5 +1,17 @@
 // proxied paths and headers the site needs.
-const INSTALL = 'https://raw.githubusercontent.com/utopia-models/eagle-eye/main/install.sh';
+// /install is the whole product (self-host/install.sh: Docker, Postgres, the app, your sign-in); /install/demo is the demo
+// viewer's script (install.sh at the root: a static feed on sample data). Both come from main's raw files, served as text.
+const INSTALL = 'https://raw.githubusercontent.com/utopia-models/eagle-eye/main/self-host/install.sh';
+const INSTALL_DEMO = 'https://raw.githubusercontent.com/utopia-models/eagle-eye/main/install.sh';
+const INSTALLS = { '/install': INSTALL, '/install.sh': INSTALL, '/install/demo': INSTALL_DEMO, '/install/demo.sh': INSTALL_DEMO };
+
+// a shell script as text: never an HTML page or a download prompt, and cached for five minutes so a push to main reaches curl soon
+async function installScript(src) {
+  const r = await fetch(src);
+  if (!r.ok) return new Response(`echo "eagle-eye: the installer could not be fetched (${r.status}); try again in a minute" >&2; exit 1\n`,
+    { status: 502, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  return new Response(r.body, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+}
 // The demo is served from site/demo/ as static assets (UTO-15885: the jsDelivr proxy gave 530s and a feed path that 404ed).
 
 function withHeaders(res, pathname) {
@@ -295,9 +307,8 @@ export default {
     }
     if (pathname === '/leads/data.json') return withHeaders(await leadsData(url, env, ctx), pathname);
     if (pathname === '/accounts/data.json') return withHeaders(await accountsData(env, ctx), pathname);
-    if (pathname === '/install' || pathname === '/install.sh') {
-      return withHeaders(await fetch(INSTALL), pathname);
-    }
+    const install = INSTALLS[pathname.replace(/(.)\/$/, '$1')];
+    if (install) return withHeaders(await installScript(install), pathname);
     return withHeaders(await env.ASSETS.fetch(request), pathname);
   },
 };

@@ -10,6 +10,7 @@ const TABLE = {
   '/': [200, null, 'assets'],
   '/install': [200, null, 'install'],
   '/install.sh': [200, null, 'install'],
+  '/install/demo': [200, null, 'install'],
   '/demo': [307, 'https://eagleeye.sh/demo/', null],
   '/demo/': [200, null, 'assets'],
   '/start': [200, null, 'assets'],
@@ -32,8 +33,11 @@ const TABLE = {
 
 async function harness() {
   const worker = (await import(pathToFileURL(path.resolve(__dirname, 'worker.js')).href)).default;
-  const hits = { assets: 0, install: 0, waitlist: [] };
-  globalThis.fetch = async (u) => { hits.install++; assert.match(String(u), /install\.sh$/); return new Response('#!/bin/sh\n', { status: 200 }); };
+  const hits = { assets: 0, install: 0, waitlist: [], urls: [], upstream: 200 };
+  globalThis.fetch = async (u) => {
+    hits.install++; hits.urls.push(String(u)); assert.match(String(u), /install\.sh$/);
+    return new Response(hits.upstream === 200 ? '#!/bin/sh\n' : 'Not Found', { status: hits.upstream, headers: { 'Content-Type': 'text/html' } });
+  };
   const env = {
     ASSETS: { fetch: async () => { hits.assets++; return new Response('<!doctype html>', { status: 200, headers: { 'Content-Type': 'text/html' } }); } },
     WAITLIST: {
@@ -83,4 +87,27 @@ test('every page the table serves from ASSETS is in site/', () => {
     const f = u.endsWith('/') ? `${u}index.html` : `${u}.html`;
     assert.ok(fs.existsSync(path.resolve(__dirname, '../site', `.${f}`)), `${p} -> site${f}`);
   }
+});
+
+// fix 2 (fleet#19270, the lead's item 6): /install is the whole product, /install/demo the demo viewer's old script
+test('/install serves self-host/install.sh and /install/demo the demo viewer script, as text', async () => {
+  const { run, hits } = await harness();
+  const RAW = 'https://raw.githubusercontent.com/utopia-models/eagle-eye/main/';
+  for (const [p, src] of [['/install', 'self-host/install.sh'], ['/install.sh', 'self-host/install.sh'], ['/install/', 'self-host/install.sh'],
+    ['/install/demo', 'install.sh'], ['/install/demo.sh', 'install.sh']]) {
+    const [status, , via, res] = await run(p);
+    assert.deepEqual([status, via, hits.urls.at(-1)], [200, 'install', RAW + src], p);
+    assert.equal(res.headers.get('Content-Type'), 'text/plain; charset=utf-8', p);
+    assert.equal(res.headers.get('Cache-Control'), 'public, max-age=300', p);
+    assert.equal(await res.text(), '#!/bin/sh\n', p);
+  }
+});
+
+test('/install answers 502 with a shell-safe line when GitHub does not serve the script', async () => {
+  const { run, hits } = await harness();
+  hits.upstream = 404;
+  const [status, , , res] = await run('/install');
+  assert.equal(status, 502);
+  assert.equal(res.headers.get('Cache-Control'), 'no-store');
+  assert.match(await res.text(), /^echo "eagle-eye: .*" >&2; exit 1\n$/);
 });

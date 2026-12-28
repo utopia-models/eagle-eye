@@ -68,15 +68,18 @@
   <section class="sec" aria-labelledby="install">
     <h2 id="install">Install</h2>
     <div class="sec-body">
-      <p class="sec-lead">One line. It downloads Eagle Eye into <code>./eagle-eye</code> and serves the demo on <code>http://localhost:8000</code>.</p>
+      <p class="sec-lead">One line, with Docker. It downloads Eagle Eye into <code>./eagle-eye</code>, asks your email, starts the server, the database and the app on <code>http://localhost:8798</code> and prints the password you sign in with.</p>
       <pre><code>curl -fsSL eagleeye.sh/install | sh</code></pre>
-      <p>Running it again updates the app files and keeps your <code>config.js</code>. Options, as environment variables:</p>
-      <pre><code>EAGLE_EYE_DIR=path     where to install            (default: ./eagle-eye)
-EAGLE_EYE_PORT=8000    port for the local server   (default: 8000)
+      <p>Running it again keeps the folder and your <code>.env</code>. Options, as environment variables:</p>
+      <pre><code>OWNER_EMAIL=you@x.com  your sign-in email, so it asks nothing (needed with no terminal: a server, CI)
+EAGLE_EYE_DIR=path     where to install            (default: ./eagle-eye)
 EAGLE_EYE_REF=main     branch or tag to install    (default: main)
-EAGLE_EYE_NO_SERVE=1   install only, do not start the server</code></pre>
-      <h3>By hand</h3>
-      <p>No build, no dependencies, no account.</p>
+EAGLE_EYE_NO_START=1   write .env only, do not start it</code></pre>
+      <p>More, by hand and on a server: <a class="u" href="/self-host">eagleeye.sh/self-host</a>.</p>
+      <h3>Only the viewer, no Docker</h3>
+      <p>The feed viewer on sample data, served on <code>http://localhost:8000</code>. No build, no dependencies, no account.</p>
+      <pre><code>curl -fsSL eagleeye.sh/install/demo | sh</code></pre>
+      <p>Its options: <code>EAGLE_EYE_DIR</code>, <code>EAGLE_EYE_PORT</code> (default 8000), <code>EAGLE_EYE_REF</code>, <code>EAGLE_EYE_NO_SERVE=1</code> (install only). Running it again updates the app files and keeps your <code>config.js</code>. Or by hand:</p>
       <pre><code>git clone https://github.com/utopia-models/eagle-eye &amp;&amp; cd eagle-eye
 python3 -m http.server 8000      # or: npx serve .
 # open http://localhost:8000</code></pre>

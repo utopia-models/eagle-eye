@@ -1,7 +1,7 @@
 #!/bin/sh
 # Eagle Eye installer.
 #
-#   curl -fsSL eagleeye.sh/install | sh
+#   curl -fsSL eagleeye.sh/install/demo | sh      (eagleeye.sh/install is the whole product: self-host/install.sh)
 #
 # Downloads Eagle Eye into ./eagle-eye and serves it on http://localhost:8000 with python3.
 # Opt in with EAGLE_EYE_ONBOARD=1 and, if an AI is available (the claude CLI, or EE_AI), it also onboards you: it reads the README,
@@ -96,7 +96,9 @@ main() {
     tries=$((tries + 1)); [ "$tries" -lt 20 ] || die "no free port from ${EAGLE_EYE_PORT:-8000} up; set EAGLE_EYE_PORT"
     port=$((port + 1))
   done
-  if [ -n "${EAGLE_EYE_ONBOARD:-}" ] && { [ -n "${EE_AI:-}" ] || command -v claude >/dev/null 2>&1; }; then
+  if [ -n "${EAGLE_EYE_ONBOARD:-}" ] && [ ! -f "$dir/packages/toolkit/onboard.py" ]; then
+    say "Onboarding is not in this release (packages/toolkit/onboard.py is not shipped); skipping it."
+  elif [ -n "${EAGLE_EYE_ONBOARD:-}" ] && { [ -n "${EE_AI:-}" ] || command -v claude >/dev/null 2>&1; }; then
     say "Onboarding from $(pwd): the screen switches to your live feed when it finishes (reload once)."
     python3 "$dir/packages/toolkit/onboard.py" --dir "$(pwd)" \
       ${EAGLE_EYE_BASIS:+--basis "$EAGLE_EYE_BASIS"} </dev/null &
