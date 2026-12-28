@@ -1,0 +1,107 @@
+/* Motion for the card pictures in build/art.mjs, on OpenCode's card timings (card-video.ts,
+   products.css): a card rests on its still and plays on hover or focus; on touch screens it rests
+   for 2s, then plays. Media scales 1.02 over 300ms and the still swaps back over 150ms. */
+
+[data-slot="media"] [data-ours] {
+  transition: scale 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+[data-ours] * {
+  transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Phones lay the card's words over the lower part of the picture, so the picture sits higher. */
+@media (max-width: 640px) {
+  [data-slot="media"] [data-ours] {
+    translate: 0 -38px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="media"]:hover [data-ours] {
+    scale: 1.02;
+  }
+}
+
+/* Naming the animations is what plays a card. At rest the names are unset, so the still shows. */
+@media (hover: none), (pointer: coarse) {
+  [data-slot="media"] [data-ours] {
+    --ee-type: ee-type;
+    --ee-blink: ee-blink;
+    --ee-spin: ee-spin;
+    --ee-wave: ee-wave;
+    --wait: 2s;
+  }
+}
+
+[data-slot="media"]:is(:hover, :focus-visible, [data-active]) [data-ours] {
+  --ee-type: ee-type;
+  --ee-blink: ee-blink;
+  --ee-spin: ee-spin;
+  --ee-wave: ee-wave;
+  --wait: 0s;
+}
+
+[data-ours] .ee-type {
+  animation: var(--ee-type, none) 5s steps(24, end) calc(var(--wait, 0s) + var(--d, 0s)) infinite backwards;
+}
+
+[data-ours] :is(.ee-caret, .ee-cursor) {
+  animation: var(--ee-blink, none) 1.06s step-end var(--wait, 0s) infinite;
+}
+
+[data-ours] .ee-spin {
+  animation: var(--ee-spin, none) 0.8s linear calc(var(--wait, 0s) + var(--d, 0s)) infinite;
+}
+
+[data-ours] .ee-wave {
+  animation: var(--ee-wave, none) 6s ease-in-out calc(var(--wait, 0s) + var(--d, 0s)) infinite;
+}
+
+@keyframes ee-type {
+  0% {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  40%,
+  100% {
+    clip-path: inset(-20% 0 -20% 0);
+  }
+}
+
+@keyframes ee-blink {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes ee-spin {
+  0%,
+  30% {
+    fill: #5b9cf5;
+  }
+  60%,
+  100% {
+    fill: #33425c;
+  }
+}
+
+@keyframes ee-wave {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="media"] [data-ours] {
+    transition: none;
+    scale: none;
+  }
+
+  [data-ours] * {
+    animation: none !important;
+    transition: none;
+  }
+}
