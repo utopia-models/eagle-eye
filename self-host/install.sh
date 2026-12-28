@@ -43,8 +43,7 @@ main() {
     cp -R "$tmp/src/." "$dir/"
   else
     say "Using the existing ${dir} as it is (not updated; your .env is kept)."
-    b="${dir}.old-$(date +%Y%m%d-%H%M%S)"
-    say "To update: mv ${dir} ${b} && curl -fsSL eagleeye.sh/install | ${EAGLE_EYE_DIR:+EAGLE_EYE_DIR=${dir} }EAGLE_EYE_ENV=${b}/self-host/.env sh"
+    say "To update (run from this folder's parent): b=${dir}.old-\$(date +%Y%m%d-%H%M%S) && mv ${dir} \"\$b\" && curl -fsSL eagleeye.sh/install | ${EAGLE_EYE_DIR:+EAGLE_EYE_DIR=${dir} }EAGLE_EYE_ENV=\"\$b/self-host/.env\" sh"
   fi
 
   if [ -n "${EAGLE_EYE_ENV:-}" ] && [ ! -f "$dir/self-host/.env" ]; then
@@ -78,7 +77,7 @@ main() {
   [ -n "${EAGLE_EYE_NO_START:-}" ] && { say "Ready. Start it: cd ${dir}/self-host && docker compose up -d"; exit 0; }
 
   port="$(grep '^EAGLE_PORT=' .env | cut -d= -f2-)"; port="${port:-8798}"
-  move_port="pick another port: cd $(pwd), set EAGLE_PORT=9000 and EAGLE_URL=http://localhost:9000 in .env (keeps your data and sign-in), then run this again"
+  move_port="pick another port: cd $(pwd), set EAGLE_PORT=9000 and EAGLE_URL=http://localhost:9000 in .env (keeps your data and sign-in), then: docker compose up -d --build"
   # the port must be free before the first start, unless it is this install's own server already listening there
   if [ -z "$(docker compose ps -q eagle 2>/dev/null)" ] && command -v curl >/dev/null 2>&1; then
     rc=0; curl -s --noproxy '*' -o /dev/null --max-time 3 "http://127.0.0.1:${port}/" || rc=$?
