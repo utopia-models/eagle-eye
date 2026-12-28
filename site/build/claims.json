@@ -12,8 +12,8 @@
     "how": "2026-12-28. `curl https://eagleeye.sh/pricing`: 'Free, self-host $0 / month'; eagleeye.sh/self-host: 'What does self-hosting cost? Nothing.' LICENSE is Apache-2.0. $0 is the software; the user pays their own server and model key."
   },
   "one-line-install": {
-    "ok": false,
-    "how": "2026-12-28. FAILS: the command runs, but installs only a demo viewer on sample data, not the product the page describes (R10, so 'soon'). `curl -fsSL eagleeye.sh/install | EAGLE_EYE_NO_SERVE=1 sh` in an empty folder installed into ./eagle-eye; `python3 -m http.server` there answered 200. The served script is identical to install.sh on main; it reports 'The demo feed is eagle-eye/demo/data.json'. The full app is self-host/install.sh, which needs Docker."
+    "ok": true,
+    "how": "2026-12-28. PASSES (fix 2): eagleeye.sh/install now serves self-host/install.sh, the whole product (site-worker/worker.js; the demo viewer moved to /install/demo). One real run, piped like the homepage command, in a throwaway docker:29-dind container (created, then removed): `curl -fsSL https://raw.githubusercontent.com/utopia-models/eagle-eye/21738b6/self-host/install.sh | OWNER_EMAIL=ci-owner@example.com EAGLE_EYE_REF=21738b6 sh` in an empty folder built the image, started db and eagle (both healthy), printed the sign-in; GET / 200, /api/app/signin-options {password:true}, POST /api/auth/sign-in/email with the printed password 200 and a session for that email, a wrong password 401. Needs Docker with Compose v2."
   },
   "api-card": {
     "ok": true,
