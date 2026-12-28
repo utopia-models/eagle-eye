@@ -146,18 +146,22 @@ test('footer letters drag', async () => {
   const face = page.locator('[data-component=wordmark] svg[data-slot=face]');
   assert.equal(await face.count(), 1, 'the draggable letters are there');
   await face.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(2500);
+  // OpenCode's drag code sets data-ready on the face once its entrance has drawn and the letters take drags.
+  await page.waitForSelector('[data-component=wordmark] svg[data-slot=face][data-ready]', { timeout: 15000 });
   const order = () => page.$$eval('[data-component=wordmark] [data-slot=letter]', (gs) => gs.map((g) => [g.getAttribute('aria-label')[0], g.getBoundingClientRect().x]).sort((a, b) => a[1] - b[1]).map(([c]) => c).join(''));
   assert.equal(await order(), 'eagleeye', 'the letters spell eagle eye');
   // Drag the first letter past the next two: OpenCode's drag code reorders them.
-  const first = (await page.locator('[data-component=wordmark] [data-slot=letter][data-letter="0"]').boundingBox());
-  const third = (await page.locator('[data-component=wordmark] [data-slot=letter][data-letter="2"]').boundingBox());
-  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+  const first = await page.locator('[data-component=wordmark] [data-slot=letter][data-letter="0"]').boundingBox();
+  const third = await page.locator('[data-component=wordmark] [data-slot=letter][data-letter="2"]').boundingBox();
+  const y = first.y + first.height / 2;
+  await page.mouse.move(first.x + first.width / 2, y);
   await page.mouse.down();
-  for (let i = 1; i <= 12; i++) await page.mouse.move(first.x + first.width / 2 + ((third.x + third.width * 0.8 - first.x) * i) / 12, first.y + first.height / 2);
+  for (let i = 1; i <= 12; i++) await page.mouse.move(first.x + first.width / 2 + ((third.x + third.width * 0.8 - first.x) * i) / 12, y, { steps: 2 });
   await page.mouse.up();
-  await page.waitForTimeout(1200);
-  assert.notEqual(await order(), 'eagleeye', 'a dragged letter moves');
+  await page.waitForFunction(() => {
+    const gs = [...document.querySelectorAll('[data-component=wordmark] [data-slot=letter]')];
+    return gs.map((g) => [g.getAttribute('aria-label')[0], g.getBoundingClientRect().x]).sort((a, b) => a[1] - b[1]).map(([c]) => c).join('') !== 'eagleeye';
+  }, null, { timeout: 10000 });
   await context.close();
 });
 
