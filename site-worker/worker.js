@@ -6,7 +6,7 @@ function withHeaders(res, pathname) {
   const out = new Response(res.body, res);
   out.headers.set('X-Content-Type-Options', 'nosniff');
   out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  if (res.ok && /^\/(assets|vendor|fonts)\//.test(pathname)) out.headers.set('Cache-Control', 'public, max-age=604800');
+  if ((res.ok || res.status === 304) && /^\/(assets|vendor|fonts)\//.test(pathname)) out.headers.set('Cache-Control', 'public, max-age=604800');
   if (pathname.startsWith('/.well-known/')) {
     out.headers.set('Content-Type', 'application/json');
     out.headers.set('Cache-Control', 'public, max-age=3600');
