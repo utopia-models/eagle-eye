@@ -4,7 +4,8 @@
     "eagle/ui/static/opt/brand-tokens.css",
     "eagle/mobile/src/theme/index.ts",
     "eagle/mobile/app.config.ts",
-    "eagle/video/graphics/remotion/src/tokens.ts"
+    "eagle/video/graphics/remotion/src/tokens.ts",
+    "site/vendor/opencode/**"
   ],
   "ignore": [
     "design/**",

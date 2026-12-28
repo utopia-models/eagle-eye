@@ -130,6 +130,10 @@ for p in anthropic openai google xai deepseek mistral moonshotai; do cp "$oc_sit
 cp "$oc_site/public/providers/meta.svg" "$out/logos/providers/meta.svg"
 cp "$oc_site"/public/logos/tools/*.svg "$out/logos/tools/"
 
+# R6 (Task 2): no contributor faces on our site, and no OpenCode analytics funnel (it would 404 here).
+rm -rf "$out/avatars"
+sed -i 's#e(`/console/funnel/v1.js`)#Promise.reject()#' "$out"/_build/assets/entry-*.js
+
 cp "$OC_DIR/LICENSE" "$out/LICENSE"
 cp "$oc_site/src/asset/fonts/OpenMono-OFL.txt" "$out/OFL.txt"
 cat > "$out/SOURCE" <<EOF

@@ -39,7 +39,8 @@ test('the hooks later tasks use are intact', () => {
 
 test('every src/href starting with / resolves to a file under site/', () => {
   const missing = [];
-  for (const m of html().matchAll(/\s(?:src|href)="(\/(?!\/)[^"#?]*)/g)) {
+  // Contributor faces are deleted (R6, Task 2); the source page keeps its <img> tags and is not served.
+  for (const m of html().matchAll(/\s(?:src|href)="(\/(?!\/|vendor\/opencode\/avatars\/)[^"#?]*)/g)) {
     let p = path.join(site, decodeURIComponent(m[1]));
     if (m[1].endsWith('/')) p = path.join(p, 'index.html');
     if (!fs.existsSync(p)) missing.push(m[1]);
