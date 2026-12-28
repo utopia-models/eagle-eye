@@ -24,16 +24,6 @@
 .u { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; color: var(--uto-color-link); }
 .u:hover { text-decoration-thickness: 2px; }
 
-/* ── left rail (opencode: header 290 wide, pad 25 16 0 21.7; nav rows 31 px, mono 15, muted) ── */
-.rail { position: fixed; top: 0; left: 0; width: 290px; padding: 25px 16px 0 22px; z-index: 5; }
-.logo { display: inline-flex; align-items: center; gap: 10px; height: 25px; color: var(--uto-color-ink); text-decoration: none; font: 600 16px/1 var(--sans); }
-.logo-text { white-space: nowrap; }
-.rail nav { margin-top: 32px; }
-.rail nav a, .foot-nav a { display: flex; gap: 10px; padding: 5.5px 0; font: 400 15px/20px var(--mono); color: var(--uto-color-ink-2); text-decoration: none; }
-.rail nav a:hover, .foot-nav a:hover { color: var(--uto-color-ink); }
-.gh { position: fixed; top: 18px; right: 17px; width: 40px; height: 40px; display: grid; place-items: center; color: var(--uto-color-ink); z-index: 6; }
-.gh svg { width: 21px; height: 21px; }
-.menu-btn { display: none; }
 
 /* ── main column ── */
 .col { max-width: 1110px; }
@@ -113,13 +103,6 @@
 .band .band-faq strong { color: var(--uto-color-ink); font-weight: 500; }
 .band .band-faq a { color: var(--uto-color-ink); }
 
-/* footer: rail links + outline wordmark + copyright */
-.foot { position: relative; margin-top: 72px; padding-bottom: 32px; }
-.foot-nav { position: absolute; left: 22px; top: 0; }
-@media (min-width: 901px) { .foot-main { min-height: 330px; } }  /* the absolute link rail is ~320px tall; keep the copyright below it */
-.foot-main { padding-top: 0; }
-.wordmark { max-width: 1110px; font: 400 clamp(56px, 13.4vw, 196px)/1 var(--mono); letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 1px var(--uto-color-geist-gray-alpha-500); white-space: nowrap; overflow: hidden; user-select: none; }
-.copy-line { margin: 40px 0 0 22px; font: 400 13px/18px var(--mono); color: var(--uto-color-ink-2); }
 
 /* docs page */
 .doc h2 { scroll-margin-top: 24px; }
@@ -136,12 +119,6 @@
 
 /* ── phone (opencode at 390: top bar logo | GitHub + menu, 24 px gutters, one column, features as rows) ── */
 @media (max-width: 900px) {
-  .rail { position: absolute; width: 100%; padding: 24px 24px 0; display: flex; align-items: center; height: 70px; padding-top: 0; }
-  .rail nav { display: none; position: absolute; top: 70px; left: 0; right: 0; margin: 0; padding: 8px 24px 16px; background: var(--uto-color-bg); border-bottom: 1px solid var(--uto-color-geist-gray-alpha-500); }
-  .rail.open nav { display: block; }
-  .gh { position: absolute; top: 15px; right: 56px; }
-  .menu-btn { display: grid; place-items: center; position: absolute; top: 15px; right: 12px; width: 40px; height: 40px; border: 0; background: none; color: var(--uto-color-ink); cursor: pointer; z-index: 6; }
-  .menu-btn svg { width: 20px; height: 20px; }
   .hero h1 { font-size: 40px; line-height: 42px; letter-spacing: -.02em; margin-top: 0; }
   .lead { margin-top: 24px; }
   .demo-media { aspect-ratio: 4 / 3; margin: 0 -4px; }
@@ -162,9 +139,6 @@
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .band { grid-template-columns: minmax(0, 1fr); margin: 72px -24px 0; padding: 40px 24px 48px; }
   .band-body { grid-column: 1; padding: 0; }
-  .foot-nav { position: static; padding: 0 24px; }
-  .foot-main { padding-top: 32px; }
-  .copy-line { margin-left: 24px; }
 }
 
 /* ── /leads (fleet#10554): Linear's custom views: view tabs, kind chips, one table ── */

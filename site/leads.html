@@ -9,11 +9,6 @@
 <meta name="theme-color" content="#0c0c0c" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="Eagle Eye">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="icon" type="image/png" href="/favicon-64.png" sizes="64x64">
-<link rel="shortcut icon" href="/favicon.ico">
-<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
-<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/vendor/opencode/fonts/inter-latin-BsVPJDxa.woff2" as="font" type="font/woff2" crossorigin="anonymous">
 <link rel="preload" href="/vendor/opencode/fonts/openmono-regular-latin-Dt1DA-0c.woff2" as="font" type="font/woff2" crossorigin="anonymous">
 <style id="ee-home">
@@ -27,6 +22,11 @@
 [data-site] [data-component=announcement][data-style=chip]{grid-template-rows:1fr;opacity:1;visibility:visible}
 [data-site] button[data-slot=orb]{display:none!important}
 </style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon-64.png" sizes="64x64">
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <!-- ee-head -->
 <title>Leads: Eagle Eye</title>
 <meta name="description" content="Every lead Eagle Eye runs, Upwork, founder, job and funding, in one list.">
@@ -48,6 +48,11 @@
       <p class="lead">Every lead in one list: Upwork, founder, job and funding.</p>
     </div>
   </section>
+<nav data-ee="page-menu" aria-label="Pages"><ul>
+  <li><a href="/leads"><span data-slot="index" aria-hidden="true">[1]</span><span data-slot="label">Leads</span></a></li>
+  <li><a href="/accounts"><span data-slot="index" aria-hidden="true">[2]</span><span data-slot="label">Accounts</span></a></li>
+  <li><a href="/docs"><span data-slot="index" aria-hidden="true">[3]</span><span data-slot="label">Docs</span></a></li>
+</ul></nav>
 
   <section class="lead-list" aria-label="Leads">
     <div class="hv-tabs" role="tablist" aria-label="View" id="views"></div>

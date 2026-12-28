@@ -40,3 +40,9 @@
 /* the shell colours every link in [data-site]; a filled button keeps its own ink */
 [data-site] [data-ee-page] :is(a.btn:not(.btn-2), a.eui-btn:not(.eui-btn--secondary, .eui-btn--tertiary)) { color: var(--uto-color-accent-ink); }
 [data-site] [data-ee-page] .band a.btn-2 { color: var(--uto-color-ink); }
+/* the page's own menu (the old rail's in-site links, kept in the page): OpenCode's index menu rows ([n] label, mono, muted) */
+[data-site] [data-ee-page] [data-ee=page-menu] { margin-top: 32px; }
+[data-site] [data-ee-page] [data-ee=page-menu] ul { display: flex; flex-wrap: wrap; gap: 4px 24px; list-style: none; margin: 0; padding: 0; }
+[data-site] [data-ee-page] [data-ee=page-menu] a { display: flex; gap: 10px; padding: 5.5px 0; font: 400 15px/20px var(--font-mono); color: var(--text); text-decoration: none; }
+[data-site] [data-ee-page] [data-ee=page-menu] a:hover { color: var(--link); }
+[data-site] [data-ee-page] [data-ee=page-menu] [data-slot=index] { color: var(--text-weak); }

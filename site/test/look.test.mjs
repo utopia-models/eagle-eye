@@ -3,7 +3,7 @@
 // SHOTS=<dir> also writes site-desktop.png (1440), site-iphone.png (iPhone 15), pricing-1440.png and pricing-390.png.
 // Pages are served the way the Worker serves them: / -> index.html, extensionless -> .html, a trailing slash -> index.html.
 import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-import assert from 'node:assert/strict'; import { fileURLToPath } from 'node:url'; import test from 'node:test';
+import assert from 'node:assert/strict'; import os from 'node:os'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import test from 'node:test';
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= '/srv/ms-playwright';
 const { webkit, devices } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || '/srv/playwright-mcp/node_modules/playwright');
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -176,8 +176,16 @@ test('reduced motion stills', async () => {
   await page.waitForTimeout(1500);
   const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity).length);
   assert.equal(running, 0, 'no looping animation runs');
-  const art = await page.$$eval('[data-card-art] animate, [data-card-art] animateTransform, [data-card-art] animateMotion', (els) => els.length);
-  if (art) assert.equal(await page.$eval('[data-card-art]', (s) => s.animationsPaused?.() ?? true), true, 'card art SMIL paused');
+  const art = await page.$$eval('[data-card-art]', (els) => els.map((s) => {
+    s.scrollIntoView();
+    return [s.dataset.cardArt, s.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length,
+      s.querySelectorAll('animate, animateTransform, animateMotion').length === 0 || s.animationsPaused()];
+  }));
+  assert.deepEqual(art.map(([n]) => n).sort(), ['api', 'desktop', 'mobile', 'terminal'], 'all four card pictures are there');
+  await page.waitForTimeout(800);
+  const again = await page.$$eval('[data-card-art]', (els) => els.map((s) => [s.dataset.cardArt, s.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length,
+    s.querySelectorAll('animate, animateTransform, animateMotion').length === 0 || s.animationsPaused()]));
+  for (const [n, running, paused] of again) { assert.equal(running, 0, `${n}: no animation runs`); assert.equal(paused, true, `${n}: SMIL paused`); }
   await context.close();
 });
 
@@ -199,6 +207,25 @@ test('every other page has the same menu, footer, fonts and colours (R13)', asyn
     assert.deepEqual(log.requests.filter((u) => /brand\.utopiamodels\.ai\/v1\/(eagle-)?tokens/.test(u)), [], `${url}: no ivory tokens`);
     await context.close();
   }
+});
+
+test('pages keep their own in-site menus (R13)', async () => {
+  const list = (f) => [...fs.readFileSync(path.join(site, f), 'utf8').matchAll(/<nav data-ee="page-menu"[\s\S]*?<\/nav>/g)].map((m) => [...m[0].matchAll(/href="([^"]+)"/g)].map((h) => h[1]));
+  assert.deepEqual(list('docs.html'), [['#install', '#lanes', '#parts', '#adapters', '#feed', '#config', '#check', '/pricing']]);
+  for (const f of ['leads.html', 'accounts.html']) assert.deepEqual(list(f), [['/leads', '/accounts', '/docs']], f);
+  for (const h of ['install', 'lanes', 'parts', 'adapters', 'feed', 'config', 'check']) assert.match(fs.readFileSync(path.join(site, 'docs.html'), 'utf8'), new RegExp(`id="${h}"`), `#${h} target`);
+  const { page, context } = await open(DESKTOP, '/accounts');
+  assert.ok(await page.locator('[data-ee=page-menu] a[href="/leads"]').isVisible(), '/accounts links to /leads');
+  await context.close();
+});
+
+test('shell.mjs is idempotent and the committed pages carry the current shell', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ee-shell-'));
+  fs.cpSync(site, tmp, { recursive: true, filter: (f) => !f.includes(`${path.sep}vendor${path.sep}`) && !f.includes(`${path.sep}test${path.sep}`) });
+  const run = () => execFileSync(process.execPath, [path.join(site, 'build/shell.mjs')], { env: { ...process.env, SITE: tmp }, encoding: 'utf8' });
+  assert.match(run(), /0 changed/, 'committed pages already match the shell cut from the current index.html');
+  assert.match(run(), /0 changed/, 'a second run changes nothing');
+  fs.rmSync(tmp, { recursive: true, force: true });
 });
 
 test('no horizontal scroll at 390', async () => {
@@ -230,8 +257,13 @@ test('preview picture (R15)', () => {
   for (const url of PAGES) {
     const f = url.endsWith('/') ? `${url}index.html` : `${url}.html`;
     const html = fs.readFileSync(path.join(site, f), 'utf8');
-    assert.match(html, /<meta property="og:image" content="https:\/\/eagleeye\.sh\/assets\/og\.png">/, `${url}: og:image`);
+    // a page with its own picture keeps it (/live is Eagle Live); every other page takes the new preview
+    const want = url === '/live' ? /<meta property="og:image" content="https:\/\/eagleeye\.sh\/assets\/og-live\.png[^"]*">/ : /<meta property="og:image" content="https:\/\/eagleeye\.sh\/assets\/og\.png">/;
+    assert.match(html, want, `${url}: og:image`);
+    assert.doesNotMatch(html, /og-card\.png/, `${url}: the old card is gone`);
   }
+  assert.match(fs.readFileSync(path.join(site, 'live.html'), 'utf8'), /<link rel="icon" href="\/assets\/eagle-live-favicon\.svg[^"]*"/, '/live keeps its icon');
+  assert.doesNotMatch(fs.readFileSync(path.join(site, 'live.html'), 'utf8'), /<link rel="icon"[^>]*href="\/favicon/, '/live does not also get the site icon');
 });
 
 test('demo app still renders sample rows only', async () => {
