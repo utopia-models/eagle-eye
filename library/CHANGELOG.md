@@ -7,6 +7,9 @@ tags: [changelog]
 license: Apache-2.0
 ---
 # Changelog
+## 2026-12-28
+`playbooks/cold-apply-campaign.md`: the advice to warm new domains is withdrawn, because two blocklists list domains for it. A pace and a stop rule instead, and links to the resource kit's shelves.
+
 ## 1.1.0 - 2026-11-27
 Two cited research notes (`research/technical-buyer-outreach.md`, `research/delivery-guarantee-copy.md`). Founder offer: a live link, no access, click through by day 14 or pay nothing.
 Video length 45-75 s at 2.4 words a second in the script rules, the writer prompt and the Upwork playbook.
