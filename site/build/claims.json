@@ -1,0 +1,34 @@
+{
+  "no-lead-cap": {
+    "ok": true,
+    "how": "2026-12-28. `curl https://eagleeye.sh/pricing`: Pro $23 says 'No monthly lead cap' and the table shows 'New leads / month: No cap'; self-host shows 'Unlimited'. Code (main): eagle/server/src/entitlements.ts PRO.leadsPerMonth = null, enforced in feeds.ts matchWorkspace. True for Pro, the subscription the sentence names. The free hosted plan is capped at 100 leads a month and one lead type, so do not say 'no lead cap' of the free hosted app. Not observed on a signed-in hosted account (no sign-up allowed)."
+  },
+  "free-self-host": {
+    "ok": true,
+    "how": "2026-12-28. `gh repo view utopia-models/eagle-eye`: PUBLIC, Apache-2.0. `curl -fsSL https://raw.githubusercontent.com/utopia-models/eagle-eye/main/self-host/install.sh`: 200, asks only for an email, no key or account with us. self-host/docker-compose.yml is in the repo; eagle/server/src/local_owner.ts gives the self-hoster the full plan (no lead cap). Read, not booted: no Docker on the check box. AI drafts need the user's own model key."
+  },
+  "zero-dollar": {
+    "ok": true,
+    "how": "2026-12-28. `curl https://eagleeye.sh/pricing`: 'Free, self-host $0 / month'; eagleeye.sh/self-host: 'What does self-hosting cost? Nothing.' LICENSE is Apache-2.0. $0 is the software; the user pays their own server and model key."
+  },
+  "one-line-install": {
+    "ok": true,
+    "how": "2026-12-28. `curl -fsSL eagleeye.sh/install | EAGLE_EYE_NO_SERVE=1 sh` in an empty folder: installed into ./eagle-eye; `python3 -m http.server` there answered 200. The served script is identical to install.sh on main. It installs the static feed viewer with demo data, not the full server app (that is self-host/install.sh, which needs Docker)."
+  },
+  "api-card": {
+    "ok": true,
+    "how": "2026-12-28. `curl https://app.eagleeye.sh/api/v2/leads/import`: 401 'sign in, or Authorization: Bearer <token>'. README and eagle/server/TENANT-API.md (main) document POST /api/v2/leads/import with a scoped key, minted by eagle/server/src/keys-cli.ts on a self-host. No route or screen found for a hosted user to mint their own key, and eagleeye.sh/docs#adapters (the card's 'Read docs' target) covers adapters and the feed format, not this HTTP API."
+  },
+  "star-button": {
+    "ok": true,
+    "how": "2026-12-28. `curl https://github.com/utopia-models/eagle-eye`: 200; `gh repo view`: PUBLIC, so anyone signed in to GitHub can star it (0 stars today: show no star count)."
+  },
+  "android": {
+    "ok": false,
+    "how": "Planned (R9, R16-R18): no public APK yet and none installed on a clean emulator. Task 7 flips this."
+  },
+  "pro-price": {
+    "ok": true,
+    "how": "2026-12-28. `curl https://eagleeye.sh/pricing`: Pro $23 / month (or $230 a year), 14-day trial, no card. Same in eagle/server/src/billing.ts: PRO.cents = 2300. Full Service and Free are listed beside it."
+  }
+}
