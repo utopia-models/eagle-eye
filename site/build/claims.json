@@ -1,0 +1,70 @@
+{
+  "no-lead-cap": {
+    "ok": true,
+    "how": "2026-12-28. `curl https://eagleeye.sh/pricing`: Pro $23 says 'No monthly lead cap' and the table shows 'New leads / month: No cap'; self-host shows 'Unlimited'. Code (main): eagle/server/src/entitlements.ts PRO.leadsPerMonth = null, enforced in feeds.ts matchWorkspace. True for Pro, the subscription the sentence names. The free hosted plan is capped at 100 leads a month and one lead type, so do not say 'no lead cap' of the free hosted app. Not observed on a signed-in hosted account (no sign-up allowed)."
+  },
+  "free-self-host": {
+    "ok": true,
+    "how": "2026-12-28. `gh repo view utopia-models/eagle-eye`: PUBLIC, Apache-2.0. `curl -fsSL https://raw.githubusercontent.com/utopia-models/eagle-eye/main/self-host/install.sh`: 200, asks only for an email, no key or account with us. self-host/docker-compose.yml is in the repo; eagle/server/src/local_owner.ts gives the self-hoster the full plan (no lead cap). Read, not booted: no Docker on the check box. AI drafts need the user's own model key."
+  },
+  "zero-dollar": {
+    "ok": true,
+    "how": "2026-12-28. `curl https://eagleeye.sh/pricing`: 'Free, self-host $0 / month'; eagleeye.sh/self-host: 'What does self-hosting cost? Nothing.' LICENSE is Apache-2.0. $0 is the software; the user pays their own server and model key."
+  },
+  "one-line-install": {
+    "ok": false,
+    "how": "2026-12-28. FAILS: the command runs, but installs only a demo viewer on sample data, not the product the page describes (R10, so 'soon'). `curl -fsSL eagleeye.sh/install | EAGLE_EYE_NO_SERVE=1 sh` in an empty folder installed into ./eagle-eye; `python3 -m http.server` there answered 200. The served script is identical to install.sh on main; it reports 'The demo feed is eagle-eye/demo/data.json'. The full app is self-host/install.sh, which needs Docker."
+  },
+  "api-card": {
+    "ok": true,
+    "how": "2026-12-28. `curl https://app.eagleeye.sh/api/v2/leads/import`: 401 'sign in, or Authorization: Bearer <token>'. README and eagle/server/TENANT-API.md (main) document POST /api/v2/leads/import with a scoped key, minted by eagle/server/src/keys-cli.ts on a self-host. No route or screen found for a hosted user to mint their own key, and eagleeye.sh/docs#adapters (the card's 'Read docs' target) covers adapters and the feed format, not this HTTP API."
+  },
+  "star-button": {
+    "ok": true,
+    "how": "2026-12-28. `curl https://github.com/utopia-models/eagle-eye`: 200; `gh repo view`: PUBLIC, so anyone signed in to GitHub can star it (0 stars today: show no star count)."
+  },
+  "android": {
+    "ok": false,
+    "how": "Planned (R9, R16-R18): no public APK yet and none installed on a clean emulator. Task 7 flips this."
+  },
+  "pro-price": {
+    "ok": true,
+    "how": "2026-12-28. `curl https://eagleeye.sh/pricing`: Pro $23 / month (or $230 a year), 14-day trial, no card. Same in eagle/server/src/billing.ts: PRO.cents = 2300. Full Service and Free are listed beside it."
+  },
+  "multi-agent": {
+    "ok": true,
+    "how": "2026-12-28, read in code (main), not run. eagle/server/src/keys-cli.ts mints a separate scoped key per named agent, app.ts accepts them side by side on one workspace, and POST /api/v2/leads/import is keyed on source + external_id so a re-post changes nothing (README). Eagle Eye does not start the agents; the user runs them. Minting is self-host/operator only: no self-serve key on the hosted app."
+  },
+  "connected-inbox": {
+    "ok": true,
+    "how": "2026-12-28. eagle/server/src/google_connect.ts (main): consent for gmail.readonly and gmail.send, sync of replies into Accounts, send from the connected mailbox; test/google_connect.test.ts covers it (not run here). Live https://app.eagleeye.sh/app.js has the Connect Google card; /privacy describes the consent. Not proven on a signed-in hosted account, and Google's verification of the hosted app for Gmail scopes was not confirmed. Self-host needs the user's own Google OAuth client (self-host/README.md)."
+  },
+  "agents-own-key": {
+    "ok": true,
+    "how": "2026-12-28, read in code (main), not run. eagle/server/src/keys.ts mintKey: one token per agent with its own name, scopes and expiry, stored hashed; keys-cli.ts mints and revokes it (self-host/README.md, Your agents). `curl https://app.eagleeye.sh/api/v2/leads/import` asks for a Bearer token (401). No self-serve key screen for hosted users."
+  },
+  "follow-ups": {
+    "ok": true,
+    "how": "2026-12-28, read in code (main), not run. POST /api/google/send takes followups [{afterDays, body}] (up to five); google_connect.ts dispatchAll, run by worker.ts every 5 minutes, sends each when due. test/google_connect.test.ts 'campaign: ...' covers it. Needs a connected Google mailbox. A campaign is started by an agent key over the API; the live app.js has no screen to write one, and hosted users have no self-serve key."
+  },
+  "pause-and-cap": {
+    "ok": true,
+    "how": "2026-12-28. Live https://app.eagleeye.sh/app.js has the 'Pause sending' / 'Resume sending' button (PUT /api/settings/google/sending). Code (main): google_connect.ts sendGuard holds every send while paused or at the cap, and every send path goes through it; migration 0065 gives each new workspace 25 emails a day per mailbox. Covers the connected Google mailbox, the product's sending path. Not run here."
+  },
+  "stop-on-reply": {
+    "ok": true,
+    "how": "2026-12-28, read in code (main), not run. google_connect.ts sendGuard returns 'reply received' for a reply from the lead or account and cancelCampaign cancels the queued steps; the worker syncs the mailbox before each dispatch (every 5 minutes). test/google_connect.test.ts 'a reply stops the rest'."
+  },
+  "playbooks-markdown": {
+    "ok": false,
+    "how": "2026-12-28. Plain Markdown playbooks are public in library/playbooks (main), but nothing in the app loads them or a user's own: install.sh and systems/README.md call packages/toolkit/onboard.py, which is not in the repository (GitHub contents API: 404), and EAGLE_KIT_DIR, shown on eagleeye.sh/self-host, is read by no server code. Teaching an agent a workflow through Eagle Eye is not proven."
+  },
+  "adapters": {
+    "ok": true,
+    "how": "2026-12-28. `python3 -I adapters/csv_feed.py --self-test`: PASS. It turns a CSV ledger into the feed (docs/FEED.md) read by the one-line-install viewer; the self-hosted server takes a user's own script through POST /api/v2/leads/import. Apache-2.0, so own logic can be added; there is no plugin or hook system inside the app."
+  },
+  "no-account-needed": {
+    "ok": true,
+    "how": "2026-12-28, read in code (main), not booted. self-host/install.sh and README ask only for an email: no sign-up with Utopia or any service, no key, and /pricing says 'On your own machine, no account'. It does make a local login (local_owner.ts: that email plus a generated password) and you sign in with it. AI drafts need the user's own Anthropic or OpenAI key."
+  }
+}
