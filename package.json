@@ -9,5 +9,8 @@
     "dev": "python3 -m http.server 8000",
     "check": "node scripts/layout-check.mjs http://localhost:8000/ shots"
   },
-  "devDependencies": { "playwright": "^1.64.0" }
+  "devDependencies": {
+    "linkedom": "^0.18.15",
+    "playwright": "^1.64.0"
+  }
 }

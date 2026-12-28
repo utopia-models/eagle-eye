@@ -1,0 +1,1 @@
+var e={consoleMarketingEnabled:!1,baseUrl:`https://opencode.ai`,github:{repoUrl:`https://github.com/anomalyco/opencode`,starsFormatted:{compact:`220K`,full:`220,000`}},social:{twitter:`https://x.com/opencode`,discord:`https://discord.gg/opencode`},stats:{contributors:`1,000+`,contributorsCompact:`1K+`,commits:`20,000`,monthlyUsers:`22M`}};export{e as t};

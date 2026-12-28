@@ -1,0 +1,1 @@
+import{s as e}from"./entry-Cpht501V.js";import{z as t}from"./web-DiL2Zc0g.js";function n(n){t(e(n))}[`[role="menu"]`,`[data-slot="menu"]`,`[data-slot="submenu"]`,`[popover]`,`dialog`,`details[data-component="contents-menu"]`,`details[data-menu]`,`[data-component="site-menu-sheet"]`,`[data-slot="section-body"]`].join(`, `);export{n as t};

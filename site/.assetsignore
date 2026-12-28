@@ -1,2 +1,6 @@
 test
+build
+vendor/opencode/index.html
+vendor/opencode/SOURCE
 .assetsignore
+vendor/opencode/LICENSE

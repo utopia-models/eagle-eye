@@ -4,7 +4,22 @@
     "eagle/ui/static/opt/brand-tokens.css",
     "eagle/mobile/src/theme/index.ts",
     "eagle/mobile/app.config.ts",
-    "eagle/video/graphics/remotion/src/tokens.ts"
+    "eagle/video/graphics/remotion/src/tokens.ts",
+    "site/vendor/opencode/**",
+    "site/index.html",
+    "site/assets/home-art.css",
+    "site/docs.html",
+    "site/open.html",
+    "site/pricing.html",
+    "site/self-host.html",
+    "site/start.html",
+    "site/live.html",
+    "site/privacy.html",
+    "site/terms.html",
+    "site/acceptable-use.html",
+    "site/leads.html",
+    "site/accounts.html",
+    "site/demo/index.html"
   ],
   "ignore": [
     "design/**",

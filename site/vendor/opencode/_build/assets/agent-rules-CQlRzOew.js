@@ -1,0 +1,1 @@
+import{d as e,l as t}from"./entry-Cpht501V.js";import{u as n}from"./src-D8LRtq9N.js";import{i as r}from"./language-vGp-hJWn.js";import{n as i,t as a}from"./copy-CFxV6Cen.js";function o(o){let s=r(n(e.dataset.locale)??`en`,`/brand.md`);o.addEventListener(`click`,()=>void a(o,()=>i(s),t(`[aria-live]`,o)))}export{o as default};

@@ -1,4 +1,4 @@
-// eagleeye.sh: copy buttons (install rows + step 01) and the phone menu.
+// eagleeye.sh: copy buttons (install rows + step 01) and the feature rows. The menu is OpenCode's shell (site/build/shell.mjs).
 (() => {
   const copy = async (text) => {
     try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
@@ -24,10 +24,4 @@
   const phone = matchMedia('(max-width: 900px)');
   const setRows = () => document.querySelectorAll('.features details').forEach((d) => { d.open = !phone.matches; });
   setRows(); phone.addEventListener('change', setRows);
-  const rail = document.querySelector('.rail');
-  const btn = document.querySelector('.menu-btn');
-  if (rail && btn) btn.addEventListener('click', () => {
-    const open = rail.classList.toggle('open');
-    btn.setAttribute('aria-expanded', String(open));
-  });
 })();

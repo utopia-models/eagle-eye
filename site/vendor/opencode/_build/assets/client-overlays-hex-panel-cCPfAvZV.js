@@ -1,0 +1,1 @@
+var e=JSON.parse(`{"dict":{"site.hexPromo.titleDevice":"喜欢跟设备说话？","site.hexPromo.titleComputer":"喜欢跟电脑说话？","site.hexPromo.body":"Hex 是免费开源的语音听写工具，支持 Mac、Windows、Linux 和移动设备。","site.hexPromo.get":"获取 Hex","site.newTab":"{{label}}（在新标签页中打开）","site.hexPromo.appStoreLabel":"在 App Store 下载 Hex","site.hexPromo.later":"以后再说"},"content":{},"same":[]}`);export{e as default};

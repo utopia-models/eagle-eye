@@ -1,0 +1,10 @@
+OpenCode homepage (/), vendored as built.
+repo:    https://github.com/anomalyco/opencode
+commit:  a8fe768419b218adf18861efc1f11dd5c4de6dad
+build:   bun install && cd services/site && bun script/build.ts --mode production   (node v24.24.0, bun 1.4.3)
+saved:   / from the production build served locally by services/site/perf/serve.ts (workerd; outbound fetches answered offline).
+         The build needed no Cloudflare secrets; serving it locally is how OpenCode renders a static page outside Cloudflare.
+script:  site/build/vendor.sh
+date:    2026-12-28
+licence: LICENSE (OpenCode, MIT), OFL.txt (OpenMono, SIL OFL 1.1)
+not vendored: media-manifest.txt videos (<source data-omitted-src>), outside images (GitHub avatars).
