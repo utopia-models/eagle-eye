@@ -7,20 +7,17 @@
      Public pages are light; the preview band takes the dark values with data-theme="dark". Pale gold is a fill, never text on ivory. */
   --mono: var(--uto-font-family-mono, 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
   --sans: var(--uto-font-family-sans, Geist, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);
-  color-scheme: light;
 }
-/* /demo/ is the app on sample data and follows the device: no data-theme on <html> (fleet#19109). */
-:root:not([data-theme]) { color-scheme: light dark; }
 
-*, *::before, *::after { box-sizing: border-box; }
-html { background: var(--uto-color-bg); -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--uto-color-bg); color: var(--uto-color-ink); font: 400 15px/24px var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-a { color: inherit; }
-img, video { display: block; max-width: 100%; }
-h1, h2, h3 { font-family: var(--mono); font-weight: 400; margin: 0; }
-p, ul, ol { margin: 0; padding: 0; }
-ul, ol { list-style: none; }
-code, pre { font-family: var(--mono); }
+/* fleet#19270: pages sit inside OpenCode's shell (site/build/shell.mjs); these base rules reach only the page's own content,
+   at zero specificity, and the tokens above are pointed at OpenCode's by /assets/page.css. */
+:where([data-ee-page]) *, :where([data-ee-page]) *::before, :where([data-ee-page]) *::after { box-sizing: border-box; }
+:where([data-ee-page]) a { color: inherit; }
+:where([data-ee-page]) :is(img, video) { display: block; max-width: 100%; }
+:where([data-ee-page]) :is(h1, h2, h3) { font-family: var(--mono); font-weight: 400; margin: 0; }
+:where([data-ee-page]) :is(p, ul, ol) { margin: 0; padding: 0; }
+:where([data-ee-page]) :is(ul, ol) { list-style: none; }
+:where([data-ee-page]) :is(code, pre) { font-family: var(--mono); }
 .skip { position: absolute; left: 8px; top: 8px; width: 1px; height: 1px; overflow: hidden; }
 .skip:focus { width: auto; height: auto; padding: 8px 12px; background: var(--uto-color-accent); color: var(--uto-color-accent-ink); z-index: 10; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -39,7 +36,6 @@ code, pre { font-family: var(--mono); }
 .menu-btn { display: none; }
 
 /* ── main column ── */
-main, .foot-main { margin-left: 289.6px; padding: 82px 24px 0 16px; max-width: 1440px; }
 .col { max-width: 1110px; }
 
 /* hero */
@@ -146,7 +142,6 @@ main, .foot-main { margin-left: 289.6px; padding: 82px 24px 0 16px; max-width: 1
   .gh { position: absolute; top: 15px; right: 56px; }
   .menu-btn { display: grid; place-items: center; position: absolute; top: 15px; right: 12px; width: 40px; height: 40px; border: 0; background: none; color: var(--uto-color-ink); cursor: pointer; z-index: 6; }
   .menu-btn svg { width: 20px; height: 20px; }
-  main, .foot-main { margin-left: 0; padding: 92px 24px 0; }
   .hero h1 { font-size: 40px; line-height: 42px; letter-spacing: -.02em; margin-top: 0; }
   .lead { margin-top: 24px; }
   .demo-media { aspect-ratio: 4 / 3; margin: 0 -4px; }

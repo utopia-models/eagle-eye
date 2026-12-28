@@ -1,0 +1,42 @@
+/* eagleeye.sh pages inside OpenCode's shell (fleet#19270 R13): each page keeps its own content sheet (/styles.css or Eagle UI),
+   and the names those sheets read are pointed at OpenCode's colour and font tokens from the shell, so the content takes the
+   homepage's white, ink, rules, blue and type, in light and dark. No colour of its own: every value is an OpenCode token. */
+[data-site] [data-ee-page][data-ee-page] {
+  --uto-color-bg: var(--bg);
+  --uto-color-surface: var(--bg-weak);
+  --uto-color-ink: var(--text-strong);
+  --uto-color-ink-2: var(--text);
+  --uto-color-link: var(--link);
+  --uto-color-accent: var(--bg-strong);
+  --uto-color-accent-ink: var(--text-inverted);
+  --uto-color-geist-gray-alpha-500: var(--border);
+  --uto-color-geist-gray-alpha-1000: var(--text-strong);
+  --uto-color-geist-gray-800: var(--text-weak);
+  --uto-color-success: var(--color-success);
+  --uto-color-error: var(--color-danger);
+  --uto-font-family-sans: var(--font-sans);
+  --uto-font-family-mono: var(--font-mono);
+  --sans: var(--font-sans);
+  --mono: var(--font-mono);
+  /* Eagle UI (/pricing) */
+  --eui-bg: var(--bg); --eui-bg-deep: var(--bg-weak);
+  --eui-surface: var(--bg-weak); --eui-surface-hover: var(--bg-weaker); --eui-surface-active: var(--bg-weaker);
+  --eui-line: var(--border); --eui-line-hi: var(--border-strong);
+  --eui-ink: var(--text-strong); --eui-ink-2: var(--text); --eui-ink-3: var(--text-weak);
+  --eui-accent: var(--bg-strong); --eui-accent-ink: var(--text-inverted); --eui-accent-hi: var(--bg-strong-hover);
+  --eui-focus: var(--link); --eui-link: var(--link);
+  --eui-accent-subtle: var(--bg-weak); --eui-accent-text: var(--text-strong);
+  --eui-success: var(--color-success); --eui-warning: var(--color-warning); --eui-error: var(--color-danger); --eui-error-ink: var(--text-inverted);
+  --eui-sans: var(--font-sans); --eui-mono: var(--font-mono);
+  --eui-r-control: 0; --eui-r-card: 0; --eui-r-pill: 999px;
+  --eui-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--link);
+  --eui-gutter: 0;
+  color-scheme: inherit;
+  color: var(--text-strong);
+  font: 400 15px/24px var(--font-sans);
+  background: transparent;
+}
+[data-site] [data-ee-page] { min-width: 0; }
+/* the shell colours every link in [data-site]; a filled button keeps its own ink */
+[data-site] [data-ee-page] :is(a.btn:not(.btn-2), a.eui-btn:not(.eui-btn--secondary, .eui-btn--tertiary)) { color: var(--uto-color-accent-ink); }
+[data-site] [data-ee-page] .band a.btn-2 { color: var(--uto-color-ink); }
