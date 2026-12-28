@@ -1,0 +1,1 @@
+var e=JSON.parse(`{"dict":{"site.hexPromo.titleDevice":"對著裝置說，就能輸入","site.hexPromo.titleComputer":"對著電腦說，就能輸入","site.hexPromo.body":"Hex 是免費開源的語音聽寫工具，支援 Mac、Windows、Linux 和行動裝置。","site.hexPromo.get":"取得 Hex","site.newTab":"{{label}}（在新分頁中開啟）","site.hexPromo.appStoreLabel":"在 App Store 下載 Hex","site.hexPromo.later":"下次再說"},"content":{},"same":[]}`);export{e as default};

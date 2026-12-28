@@ -1,0 +1,1 @@
+var e=/\.(mp4|webm|mov|mp3|wav|ogg|m4a|zip|glb|gltf)$/i;function t(t){return!t.startsWith(`/`)||t.startsWith(`/files/site/2026-11`)||!e.test(t.split(/[?#]/)[0])?t:`/files/site/2026-11${t}`}var n=t(`/opencode-brand-assets.zip`);export{t as n,n as t};

@@ -1,0 +1,1 @@
+var e=.3,t=`0px 0px -15% 0px`;function n(e){return performance.now()+(e?300:0)}function r(e){return e.isIntersecting&&e.intersectionRatio>=.3}export{e as i,t as n,n as r,r as t};
