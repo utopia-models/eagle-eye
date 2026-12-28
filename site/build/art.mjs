@@ -60,9 +60,9 @@ const desktop = () => svg('desktop', `<g transform="translate(40 127) scale(${+(
 <path d="M31 221.5h7M34.5 218v7" stroke="#8a8a8a" stroke-width=".7"/>
 <text x="50.6" y="224.2" ${sans} font-size="7.6" fill="#b5b5b5">Claude Opus 5.5</text><path d="M114 220.5l2 2 2-2" stroke="#8a8a8a" stroke-width=".7" fill="none"/>
 <rect x="262.4" y="213.5" width="16" height="16" rx="3" fill="#6e6e6e"/><path d="M270.4 225.5v-8m-3 3l3-3 3 3" stroke="#1c1c1c" stroke-width=".9" fill="none"/>
-<rect x="29.6" y="243" width="9" height="9" rx="2" fill="#6e6e6e"/><text x="34.1" y="249.8" ${sans} font-size="6" text-anchor="middle" fill="#161616" font-weight="600">E</text>
+<g class="ee-wide"><rect x="29.6" y="243" width="9" height="9" rx="2" fill="#6e6e6e"/><text x="34.1" y="249.8" ${sans} font-size="6" text-anchor="middle" fill="#161616" font-weight="600">E</text>
 <text x="42" y="250.2" ${sans} font-size="7.6" fill="#b5b5b5">your-network</text><text x="93" y="250.2" ${sans} font-size="7.6" fill="#5c5c5c">/</text>
-<rect x="99.5" y="244" width="7" height="5" rx=".8" stroke="#8a8a8a" stroke-width=".7" fill="none"/><path d="M101 251h4" stroke="#8a8a8a" stroke-width=".7"/><text x="110" y="250.2" ${sans} font-size="7.6" fill="#b5b5b5">Local</text>`);
+<rect x="99.5" y="244" width="7" height="5" rx=".8" stroke="#8a8a8a" stroke-width=".7" fill="none"/><path d="M101 251h4" stroke="#8a8a8a" stroke-width=".7"/><text x="110" y="250.2" ${sans} font-size="7.6" fill="#b5b5b5">Local</text></g>`);
 
 const terminal = () => svg('terminal', `<rect x="71" y="135" width="240" height="81" fill="#1f1f1f"/><rect x="66" y="135" width="1.2" height="81" fill="#5b9cf5"/>
 <rect class="ee-cursor" x="89" y="153" width="9" height="18" fill="#eee"/>

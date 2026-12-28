@@ -38,6 +38,7 @@ test('claims.json: every claim has a verdict and how it was checked', () => {
   assert.deepEqual(Object.keys(c).sort(), [...CLAIMS].sort());
   for (const k of CLAIMS) { assert.equal(typeof c[k].ok, 'boolean', k); assert.ok(typeof c[k].how === 'string' && c[k].how.trim(), k); }
   assert.match(c['pro-price'].how, /\/pricing/);
-  assert.equal(c['one-line-install'].ok, false);   // the command installs a demo viewer, not the product
+  assert.equal(c['one-line-install'].ok, true);   // fix 2: /install is self-host/install.sh, proven by one real run with Docker
+  assert.match(c['one-line-install'].how, /sign-in\/email with the printed password 200/);
   assert.equal(c.android.ok, false);   // flips when the APK is installed on a clean emulator (R18)
 });

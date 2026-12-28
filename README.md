@@ -12,15 +12,14 @@ network). It reads one JSON feed and redraws every 5 seconds, on a phone, a lapt
 
 ## Quick start
 
-```bash
-curl -fsSL eagleeye.sh/install | sh      # downloads into ./eagle-eye and serves the demo on http://localhost:8000
-```
-
-### Self-host the full app (server, sign-in, database)
+The full app (server, sign-in, database) on your own machine, with Docker:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/utopia-models/eagle-eye/main/self-host/install.sh | sh   # one command: checks Docker, asks your email, starts it on http://localhost:8798
+curl -fsSL eagleeye.sh/install | sh      # checks Docker, asks your email, starts it on http://localhost:8798 and prints your sign-in
 ```
+
+No terminal to answer (a server, CI): `curl -fsSL eagleeye.sh/install | OWNER_EMAIL=you@example.com sh`.
+Only the viewer on sample data, no Docker: `curl -fsSL eagleeye.sh/install/demo | sh` (serves the demo on http://localhost:8000).
 
 Or by hand:
 
@@ -35,7 +34,7 @@ Rather not run it? [Pro: we host it, $23/mo](https://app.eagleeye.sh/) · [Full 
 ### The whole suite
 
 ```bash
-curl -fsSL eagleeye.sh/install | EAGLE_EYE_SUITE=1 sh   # Eagle Eye, plus Eagle Live and Agent Eagle beside it
+curl -fsSL eagleeye.sh/install/demo | EAGLE_EYE_SUITE=1 sh   # the Eagle Eye viewer, plus Eagle Live and Agent Eagle beside it
 ```
 
 [Eagle Live](https://github.com/utopia-models/vizier) is the call copilot an agent drives over HTTP or MCP: one window on top of your call, hidden from screen capture;
@@ -148,7 +147,7 @@ To have the server read the public job boards itself every 10 minutes, set `EAGL
 
 ## The one-shot systems
 
-The installer can onboard you, and only if you ask: with `EAGLE_EYE_ONBOARD=1` and the `claude` CLI present it reads your
+The demo installer (`eagleeye.sh/install/demo`) can onboard you once `packages/toolkit/onboard.py` ships (it is not in this release; the installer says so and skips it), and only if you ask: with `EAGLE_EYE_ONBOARD=1` and the `claude` CLI present it reads your
 folder's README, about and package files, sends them to your AI, picks a [System](systems/README.md) and drafts your offer
 and targeting. Each System copies and cites a real operator from [the kit](library/kit/README.md); say
 `EAGLE_EYE_BASIS=hormozi` (or `max`, `fazio`) to choose whose. By default it reads and sends nothing.
@@ -157,8 +156,8 @@ The Upwork and founder-video one-shot systems ship as a resource pack. See [`doc
 
 ## The landing page
 
-`site/` is the static page served at [eagleeye.sh](https://eagleeye.sh) (Cloudflare Worker `eagleeye-site`, `site-worker/`). `install.sh`
-is served at `eagleeye.sh/install`.
+`site/` is the static page served at [eagleeye.sh](https://eagleeye.sh) (Cloudflare Worker `eagleeye-site`, `site-worker/`). `self-host/install.sh`
+is served at `eagleeye.sh/install`, and the demo viewer's `install.sh` at `eagleeye.sh/install/demo`.
 
 ## Check the layout
 

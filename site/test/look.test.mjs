@@ -171,6 +171,59 @@ test('footer letters drag', async () => {
   await context.close();
 });
 
+// Follow-up fix 1 (the lead's live check). Footer letters as the approved picture (refs/c7-ours-1440.png,
+// laid out by refs/full.js): 30 units per letter, 12 for the l, a 12-unit gap between "eagle" and "eye".
+const letterBoxes = (page) => page.$$eval('[data-component=wordmark] [data-slot=letter]', (gs) => {
+  const face = document.querySelector('[data-component=wordmark] svg[data-slot=face]').getBoundingClientRect();
+  return gs.map((g) => { const b = g.querySelector('[data-slot=fill]').getBoundingClientRect(); return { ch: g.getAttribute('aria-label')[0], x: (b.x - face.x) * 234 / face.width, w: b.width * 234 / face.width, y: b.y }; });
+});
+for (const [name, options] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+  test(`footer letters: narrow l, a word gap, one line (${name})`, async () => {
+    const { page, context } = await open(options, '/');
+    await page.locator('[data-component=wordmark] svg[data-slot=face]').scrollIntoViewIfNeeded();
+    await page.waitForSelector('[data-component=wordmark] svg[data-slot=face][data-ready]', { timeout: 15000 });
+    const b = await letterBoxes(page);
+    assert.deepEqual(b.map((l) => Math.round(l.x)), [0, 30, 60, 90, 102, 144, 174, 204], 'letter x in units');
+    assert.equal(Math.round(b[3].w), 6, 'the l is 6 units wide');
+    const ys = b.filter((l) => l.ch !== 'l').map((l) => Math.round(l.y));
+    assert.equal(new Set(ys).size, 1, `one line: ${ys}`);
+    await context.close();
+  });
+}
+
+test('phone: the announcement sits 32px up, as on opencode.ai', async () => {
+  const { page, context } = await open(PHONE, '/');
+  const m = await page.$eval('[data-component=announcement]', (e) => [getComputedStyle(e).marginTop, Math.round(e.querySelector('[data-slot=new]').getBoundingClientRect().y + scrollY)]);
+  assert.deepEqual(m, ['-32px', 67]);
+  await context.close();
+  // Card height follows the viewport; at 390x844 OpenCode's first card is 384.8px tall.
+  const tall = await open({ ...PHONE, viewport: { width: 390, height: 844 } }, '/');
+  assert.equal(Math.round(await tall.page.$eval('[data-component=product-card]', (c) => c.getBoundingClientRect().height)), 385);
+  await tall.context.close();
+});
+
+test('phone: nothing of the Desktop art sits behind its title', async () => {
+  const { page, context } = await open(PHONE, '/');
+  const r = await page.$eval('[data-card-art=desktop]', (svg) => [...svg.querySelectorAll('text')].filter((t) => /your-network|Local/.test(t.textContent)).map((t) => t.getBoundingClientRect().width));
+  assert.ok(r.length === 2 && r.every((w) => w === 0), `the your-network line is hidden: ${r}`);
+  await context.close();
+});
+
+for (const [name, options] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+  test(`Works with: names centred and evenly spaced (${name})`, async () => {
+    const { page, context } = await open(options, '/');
+    const m = await page.$eval('[data-section=logos]', (wall) => {
+      const lb = wall.querySelector('[data-slot=label]').getBoundingClientRect();
+      const bs = [...wall.querySelectorAll('[data-ee=work]')].map((n) => n.getBoundingClientRect()).filter((b) => b.width > 0);
+      return { label: lb.y + lb.height / 2, labelRow: lb.bottom, mids: bs.map((b) => b.y + b.height / 2), gaps: bs.slice(1).map((b, i) => b.x - bs[i].right) };
+    });
+    if (name === 'desktop') m.mids.forEach((y) => assert.ok(Math.abs(y - m.label) <= 1, `name centre ${y} vs label ${m.label}`));
+    else assert.equal(new Set(m.mids.map(Math.round)).size, 1, 'names share one line under the label');
+    assert.ok(m.gaps.length >= 2 && Math.max(...m.gaps) - Math.min(...m.gaps) <= 1, `even gaps: ${m.gaps}`);
+    await context.close();
+  });
+}
+
 // R6: no keyboard shortcut or logo gesture opens OpenCode's search palette, brand menu or other overlays.
 const overlayCheck = (page) => page.evaluate(() => {
   const shown = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity > 0; };

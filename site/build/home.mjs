@@ -70,6 +70,13 @@ one('title', head).insertAdjacentHTML('afterend', [
 [data-ee=tool]{font:600 18px/1 Inter,sans-serif;letter-spacing:-.02em;color:var(--text);white-space:nowrap}
 @media (max-width:40rem){[data-component=logo-wall]:not([data-ee]) [data-slot=slot]:nth-child(n+4){display:none}}
 [data-site] [data-component=announcement][data-style=chip]{grid-template-rows:1fr;opacity:1;visibility:visible}
+@media (width<=60rem){[data-site][data-home-announcement=on] [data-component=announcement]:is([data-style=text],[data-style=chip]){margin-top:-2rem}}
+[data-section=logos] [data-slot=logos]{display:flex!important;justify-content:space-between;align-items:stretch}
+[data-section=logos] [data-slot=logos]>[data-slot=slot]:nth-child(n){position:relative;inset:auto;width:auto;min-height:var(--logo-row,100%)}
+[data-section=logos] [data-slot=logos]>[data-slot=slot]:empty{display:none}
+[data-section=logos] [data-slot=slot]>[data-slot=brand]{position:static;height:100%}
+[data-site] [data-component=wordmark] svg[data-slot=face] [data-slot=stage]>[data-slot=letter][data-letter]{transform:translate(calc(var(--ee-dx,0) * 1px),var(--lift,0px))}
+@media (width<=40rem){[data-site] [data-component=wordmark] svg[data-slot=face][data-slot]{aspect-ratio:234/48}[data-site] [data-component=wordmark] svg[data-slot=face] [data-slot=stage][data-slot]{transform:none}}
 [data-site] button[data-slot=orb]{display:none!important}
 </style>`,
   ...ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`),
@@ -148,7 +155,7 @@ const slots = q('[data-slot=slot]', wall);
 slots.forEach((s, i) => {
   if (i >= worksWith.length) { s.innerHTML = ''; return; }
   const n = worksWith[i];
-  s.innerHTML = `<span data-ee="work"><span data-ee="mark" style="--logo:url(${logo[n]})"></span>${n}</span>`;
+  s.innerHTML = `<span data-slot="brand"><span data-ee="work"><span data-ee="mark" style="--logo:url(${logo[n]})"></span>${n}</span></span>`;
 });
 
 // ---- What is (R12a); the feature items carry their claims.

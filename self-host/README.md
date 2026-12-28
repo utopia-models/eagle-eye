@@ -139,7 +139,10 @@ nothing is added. Settings > Job boards and filters pauses it again without a re
 ## Update, back up, remove
 
 ```bash
-git pull && docker compose up -d --build                         # update; migrations run on start
+# update, installed with eagleeye.sh/install (no .git): run from the folder that holds eagle-eye/; the backup name is new each time,
+# so the installer reuses the newest .env (same sign-in, same database password); migrations run on start
+b=eagle-eye.old-$(date +%Y%m%d-%H%M%S) && mv eagle-eye "$b" && curl -fsSL eagleeye.sh/install | EAGLE_EYE_ENV="$b/self-host/.env" sh
+git pull && docker compose up -d --build                         # update, cloned with git
 docker compose exec db pg_dump -U postgres eagleeye > backup.sql  # back up (keep .env with it)
 docker compose down          # stop (data stays in the volume);  docker compose down -v  also deletes the data
 ```

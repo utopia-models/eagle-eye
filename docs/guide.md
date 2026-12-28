@@ -10,7 +10,17 @@ Video: "See every agent: Eagle Eye in 100 Seconds" on the [Utopia Models channel
 curl -fsSL eagleeye.sh/install | sh
 ```
 
-That downloads Eagle Eye into `./eagle-eye` and serves the demo feed on http://localhost:8000. No build, no
+That needs Docker. It downloads Eagle Eye into `./eagle-eye`, asks your email, starts the server, the database and the
+app on http://localhost:8798 and prints the password you sign in with. With no terminal to answer (a server, CI):
+`curl -fsSL eagleeye.sh/install | OWNER_EMAIL=you@example.com sh`. More: [self-host/README.md](../self-host/README.md).
+
+### Only the viewer, no Docker
+
+```bash
+curl -fsSL eagleeye.sh/install/demo | sh
+```
+
+That downloads the feed viewer into `./eagle-eye` and serves the demo feed on http://localhost:8000. No build, no
 dependencies, no account.
 
 ## How it works
