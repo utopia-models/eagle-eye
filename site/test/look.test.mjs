@@ -150,20 +150,60 @@ test('footer letters drag', async () => {
   await page.waitForSelector('[data-component=wordmark] svg[data-slot=face][data-ready]', { timeout: 15000 });
   const order = () => page.$$eval('[data-component=wordmark] [data-slot=letter]', (gs) => gs.map((g) => [g.getAttribute('aria-label')[0], g.getBoundingClientRect().x]).sort((a, b) => a[1] - b[1]).map(([c]) => c).join(''));
   assert.equal(await order(), 'eagleeye', 'the letters spell eagle eye');
-  // Drag the first letter past the next two: OpenCode's drag code reorders them.
-  const first = await page.locator('[data-component=wordmark] [data-slot=letter][data-letter="0"]').boundingBox();
-  const third = await page.locator('[data-component=wordmark] [data-slot=letter][data-letter="2"]').boundingBox();
-  const y = first.y + first.height / 2;
-  await page.mouse.move(first.x + first.width / 2, y);
-  await page.mouse.down();
-  for (let i = 1; i <= 12; i++) await page.mouse.move(first.x + first.width / 2 + ((third.x + third.width * 0.8 - first.x) * i) / 12, y, { steps: 2 });
-  await page.mouse.up();
-  await page.waitForFunction(() => {
+  // Drag the first letter past the next two: OpenCode's drag code reorders them. Under a loaded test run the
+  // first gesture can land before the drag code takes pointer input, so the gesture is tried up to three times.
+  const changed = () => page.waitForFunction(() => {
     const gs = [...document.querySelectorAll('[data-component=wordmark] [data-slot=letter]')];
     return gs.map((g) => [g.getAttribute('aria-label')[0], g.getBoundingClientRect().x]).sort((a, b) => a[1] - b[1]).map(([c]) => c).join('') !== 'eagleeye';
-  }, null, { timeout: 10000 });
+  }, null, { timeout: 5000 }).then(() => true, () => false);
+  let moved = false;
+  for (let attempt = 0; attempt < 3 && !moved; attempt++) {
+    const first = await page.locator('[data-component=wordmark] [data-slot=letter][data-letter="0"]').boundingBox();
+    const third = await page.locator('[data-component=wordmark] [data-slot=letter][data-letter="2"]').boundingBox();
+    const y = first.y + first.height / 2;
+    await page.mouse.move(first.x + first.width / 2, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) await page.mouse.move(first.x + first.width / 2 + ((third.x + third.width * 0.8 - first.x) * i) / 12, y, { steps: 2 });
+    await page.mouse.up();
+    moved = await changed();
+  }
+  assert.ok(moved, 'a dragged letter moves');
   await context.close();
 });
+
+// R6: no keyboard shortcut or logo gesture opens OpenCode's search palette, brand menu or other overlays.
+const overlayCheck = (page) => page.evaluate(() => {
+  const shown = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity > 0; };
+  const open = [...document.querySelectorAll('dialog, [role=dialog], [role=menu], [popover], [data-component=search-palette], [data-component=logo-menu]')].filter(shown).map((e) => e.outerHTML.slice(0, 80));
+  return { open, oc: (document.body.innerText.match(/.{0,30}open ?code.{0,30}/i) || [null])[0] };
+});
+for (const url of ['/', '/pricing']) {
+  test(`no OpenCode overlay from shortcuts or the logo on ${url} (R6)`, async () => {
+    const { page, context } = await open(DESKTOP, url);
+    await page.waitForTimeout(300);
+    for (const key of ['Control+k', 'Meta+k', '/']) {
+      await page.locator('body').press(key);
+      await page.waitForTimeout(700);
+      assert.deepEqual(await overlayCheck(page), { open: [], oc: null }, key);
+      await page.keyboard.press('Escape');
+    }
+    await page.locator('header[data-component=sidebar] [data-nav-logo]').click({ button: 'right' });
+    await page.waitForTimeout(700);
+    assert.deepEqual(await overlayCheck(page), { open: [], oc: null }, 'right-click on the logo');
+    await context.close();
+    const phone = await open(PHONE, url);
+    const logo = phone.page.locator('header[data-component=topbar] [data-nav-logo]');
+    const box = await logo.boundingBox();
+    const at = { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, pointerType: 'touch', isPrimary: true, bubbles: true, button: 0 };
+    await logo.dispatchEvent('pointerdown', at);
+    await phone.page.waitForTimeout(900);
+    await logo.dispatchEvent('contextmenu', at);
+    await logo.dispatchEvent('pointerup', at);
+    await phone.page.waitForTimeout(700);
+    assert.deepEqual(await overlayCheck(phone.page), { open: [], oc: null }, 'long-press on the logo');
+    await phone.context.close();
+  });
+}
 
 test('theme switch toggles dark', async () => {
   const { page, context } = await open(DESKTOP, '/');

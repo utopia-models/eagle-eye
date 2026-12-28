@@ -2,7 +2,7 @@
 // Port of the `ours` branch of docs/superpowers/specs/2026-12-28-eagleeye-site/refs/full.js, done at build
 // time: OpenCode's markup, classes and client script stay; only words, links, logos and pictures change.
 // Run from the repo root:  node site/build/home.mjs
-import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createHash } from 'node:crypto';
 import { parseHTML } from 'linkedom';
 import { art } from './art.mjs';
 import { faceMarkup, patchModule } from './face.mjs';
@@ -13,6 +13,8 @@ const src = fs.readFileSync(path.join(site, 'vendor/opencode/index.html'), 'utf8
 const facts = JSON.parse(fs.readFileSync(path.join(site, 'build/facts.json'), 'utf8'));
 const claims = JSON.parse(fs.readFileSync(path.join(site, 'build/claims.json'), 'utf8'));
 const { document } = parseHTML(src);
+// ?v=<content hash> so an edited stylesheet reaches returning visitors (assets are cached for a week).
+const version = (f) => createHash('sha256').update(fs.readFileSync(path.join(site, f))).digest('hex').slice(0, 8);
 
 const q = (s, r = document) => [...r.querySelectorAll(s)];
 const one = (s, r = document) => { const e = r.querySelector(s); if (!e) throw new Error(`home.mjs: missing ${s}`); return e; };
@@ -57,7 +59,7 @@ one('title', head).insertAdjacentHTML('afterend', [
   '<link rel="icon" type="image/svg+xml" href="/favicon.svg">', '<link rel="icon" type="image/png" href="/favicon-64.png" sizes="64x64">',
   '<link rel="shortcut icon" href="/favicon.ico">', '<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">',
   '<link rel="manifest" href="/manifest.webmanifest">', `<meta name="apple-mobile-web-app-title" content="${NAME}">`,
-  '<link rel="stylesheet" href="/assets/home-art.css">',
+  `<link rel="stylesheet" href="/assets/home-art.css?v=${version('assets/home-art.css')}">`,
   // The few things OpenCode's page has no class for: the "soon" tag (R9), the Works-with names and the tool names, as refs/full.js drew them.
   `<style id="ee-home">
 [data-ee=soon]{font:400 11px/1 OpenMono,monospace;color:var(--text-weak);margin-inline-start:6px;vertical-align:middle;letter-spacing:0;text-transform:none}

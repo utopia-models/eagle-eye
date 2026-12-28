@@ -63,7 +63,7 @@ test('no product screenshot (R5)', () => {
     assert.equal(q('img,video,picture', m).length, 0);
     assert.ok(m.querySelector('svg[data-ours]'), 'card art is in the media slot');
   }
-  assert.match(html, /href="\/assets\/home-art\.css"/);
+  assert.match(html, /href="\/assets\/home-art\.css\?v=[0-9a-f]{8}"/);
 });
 
 const soon = (li) => !!li.querySelector('[data-ee=soon]');

@@ -2,13 +2,15 @@
 // The shell is not redrawn: it is cut from the built site/index.html (OpenCode's page, Task 2) and wrapped around each page's own content.
 // Run after the homepage build:  node site/build/home.mjs && node site/build/shell.mjs
 // Idempotent: a page already in the shell keeps the content between its ee-page markers and only gets the shell refreshed.
-import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createHash } from 'node:crypto';
 
 const site = path.resolve(process.env.SITE || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const PAGES = ['docs', 'open', 'pricing', 'self-host', 'start', 'live', 'privacy', 'terms', 'acceptable-use', 'leads', 'accounts', 'demo/index'];
 const OG = 'https://eagleeye.sh/assets/og.png';
 const OG_ALT = 'Eagle Eye, the #1 networking machine';
 const read = (f) => fs.readFileSync(path.join(site, f), 'utf8');
+// ?v=<content hash> so an edited stylesheet reaches returning visitors (assets are cached for a week).
+const PAGE_CSS_V = createHash('sha256').update(read('assets/page.css')).digest('hex').slice(0, 8);
 const cut = (s, a, b, from = 0) => { const i = s.indexOf(a, from); const j = s.indexOf(b, i + a.length); if (i < 0 || j < 0) throw new Error(`shell: ${a} .. ${b} not found`); return [i, j]; };
 
 // ---- the shell, from the built homepage ----
@@ -38,7 +40,7 @@ if (!/data-component="site-footer"/.test(suffix) || !/data-component="sidebar"/.
 function parts(src, name) {
   if (src.includes('<!-- ee-page -->')) {   // already in the shell: read back what we wrote
     const between = (a, b) => { const [i, j] = cut(src, a, b); return src.slice(i + a.length, j).trim(); };
-    return { head: between('<!-- ee-head -->', '<!-- /ee-head -->'), cls: src.match(/<div data-ee-page="" class="([^"]*)">/)[1],
+    return { head: between('<!-- ee-head -->', '<!-- /ee-head -->').replace(/<link rel="stylesheet" href="\/assets\/page\.css(?:\?v=[^"]*)?">/, `<link rel="stylesheet" href="/assets/page.css?v=${PAGE_CSS_V}">`), cls: src.match(/<div data-ee-page="" class="([^"]*)">/)[1],
       content: between('<!-- ee-page -->', '<!-- /ee-page -->'), scripts: between('<!-- ee-scripts -->', '<!-- /ee-scripts -->') };
   }
   const head = src.slice(src.indexOf('<head>') + 6, src.indexOf('</head>'));
@@ -52,9 +54,9 @@ function parts(src, name) {
   let metas = tags(/<meta (?:name|property)="(?:description|robots|og:[^"]+|twitter:[^"]+)"[^>]*>/g).map(og);
   if (!metas.some((m) => m.includes('property="og:image"'))) metas.push(`<meta property="og:image" content="${OG}">`, '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">', `<meta property="og:image:alt" content="${OG_ALT}">`);
   if (!metas.some((m) => m.includes('name="twitter:card"'))) metas.push('<meta name="twitter:card" content="summary_large_image">');
-  const sheets = tags(/<link rel="stylesheet"[^>]*>/g).filter((l) => !/brand\.utopiamodels\.ai\/v1\/(eagle-)?tokens\.css|\/fonts\/fonts\.css/.test(l));
+  const sheets = tags(/<link rel="stylesheet"[^>]*>/g).filter((l) => !/brand\.utopiamodels\.ai\/v1\/(eagle-)?tokens\.css|\/fonts\/fonts\.css|\/assets\/page\.css/.test(l));
   const pageHead = [...tags(/<title>[\s\S]*?<\/title>/g), ...metas, ...tags(/<link rel="canonical"[^>]*>/g), ...ownIcons, ...sheets,
-    '<link rel="stylesheet" href="/assets/page.css">', ...tags(/<style\b[\s\S]*?<\/style>/g), ...tags(/<script\b[\s\S]*?<\/script>/g)].join('\n');
+    `<link rel="stylesheet" href="/assets/page.css?v=${PAGE_CSS_V}">`, ...tags(/<style\b[\s\S]*?<\/style>/g), ...tags(/<script\b[\s\S]*?<\/script>/g)].join('\n');
   let body = src.slice(src.indexOf('<body'), src.lastIndexOf('</body>'));
   const bodyCls = (body.match(/^<body[^>]*class="([^"]*)"/) || [])[1] || '';
   const m = body.match(/<main\b([^>]*)>([\s\S]*)<\/main>/);
