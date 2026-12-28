@@ -1,14 +1,24 @@
 // The footer's draggable letters (R4, R7): OpenCode's wordmark face, spelling "eagleeye" with our glyphs.
-// OpenCode's drag code (vendor/opencode/_build/assets/wordmark-*.js) draws eight letters, 30 units apart,
-// from the shape list in its data module; faceData() is that list for our letters, and faceMarkup() is
-// the server render of the face (services/site/src/component/site/marks.tsx at the pin) with those shapes.
-// The corner timings are OpenCode's own computation from the same module, ported.
+// OpenCode's drag code (vendor/opencode/_build/assets/wordmark-*.js) draws eight letters from the shape list
+// in its data module; faceData() is that list for our letters, and faceMarkup() is the server render of the
+// face (services/site/src/component/site/marks.tsx at the pin) with those shapes. The corner timings are
+// OpenCode's own computation from the same module, ported.
+// OpenCode's letters sit in equal 30-unit cells. Ours follow the approved picture (refs/c7-ours-1440.png,
+// laid out by refs/full.js): 30 units per letter, 12 for the narrow l, and a 12-unit word gap after "eagle".
+// patchModule() teaches the drag code those cells, and keeps the face on one line on phones (refs/c7-ours-390.png).
 import { G } from './art.mjs';
 
 export const WORD = 'eagleeye';
-const STEP = 30;
-// The narrow l sits in the middle of its 30-unit slot.
-const SHIFT = { l: 12 };
+/** A letter's advance: 30 units, 12 for the l (6 wide, 6 spacing). */
+export const ADVANCE = (ch) => (ch === 'l' ? 12 : 30);
+/** The word gap: 12 units after the fifth slot, between "eagle" and "eye". */
+export const GAP_AFTER = 4, GAP = 12;
+/** Each slot's x for letters in this order (indexes into WORD). */
+export function slotX(order) {
+  let x = 0;
+  return order.map((li, s) => { const at = x; x += ADVANCE(WORD[li]) + (s === GAP_AFTER ? GAP : 0); return at; });
+}
+export const HOME = slotX([...WORD].map((_, i) => i));
 
 const move = (d, dx) => d.replace(/([MH])(-?\d+(?:\.\d+)?)/g, (_, c, x) => `${c}${+x + dx}`);
 
@@ -17,7 +27,7 @@ export function faceData() {
   return [...WORD].flatMap((ch, i) => {
     const solid = G[ch].find(([, inner]) => !inner)[0];
     const inner = (G[ch].find(([, isInner]) => isInner) || [solid])[0];
-    const dx = i * STEP + (SHIFT[ch] || 0);
+    const dx = HOME[i];
     return [{ kind: 'inner', d: move(inner, dx) }, { kind: 'open', d: move(solid, dx) }];
   });
 }
@@ -65,15 +75,37 @@ export function faceMarkup() {
       if ((at.get(k)?.at ?? 1) > v) at.set(k, { point: c.point, at: v });
     }
     const nodes = [...at.values()].map(({ point: [x, y], at: v }) => `<rect data-slot="node" style="--at:${v.toFixed(3)}" x="${+(x - 0.45).toFixed(2)}" y="${+(y - 0.45).toFixed(2)}" width="0.9" height="0.9" />`).join('');
-    return `<g data-slot="letter" data-letter="${i}" style="--slot:${i};--home:${i};--i:${i}" role="option" aria-roledescription="draggable letter" aria-label="${ch}, position ${i + 1} of ${WORD.length}" aria-selected="false" aria-posinset="${i + 1}" aria-setsize="${WORD.length}" tabindex="${i ? -1 : 0}"><path d="${solid}" data-slot="fill" /><path d="${inner}" data-slot="outline" /><path d="${solid}" data-slot="outline" />${nodes}<rect data-slot="focus" x="${i * STEP - 3}" y="-3" width="30" height="54" /></g>`;
+    return `<g data-slot="letter" data-letter="${i}" style="--slot:${i};--home:${i};--i:${i};--ee-dx:0" role="option" aria-roledescription="draggable letter" aria-label="${ch}, position ${i + 1} of ${WORD.length}" aria-selected="false" aria-posinset="${i + 1}" aria-setsize="${WORD.length}" tabindex="${i ? -1 : 0}"><path d="${solid}" data-slot="fill" /><path d="${inner}" data-slot="outline" /><path d="${solid}" data-slot="outline" />${nodes}<rect data-slot="focus" x="${HOME[i] - 3}" y="-3" width="${ADVANCE(ch)}" height="54" /></g>`;
   }).join('');
   return `<svg viewBox="0 0 234 48" preserveAspectRatio="xMinYMin meet" data-slot="face" style="--wm-letter:700ms;--wm-stagger:150ms;--wm-hairline:1px;--wm-pattern:url(#mark-hatch-001);--wm-pattern-active:url(#mark-hatch-001-active)" data-play="" role="listbox" aria-label="eagle eye" aria-describedby="000" aria-orientation="horizontal"><defs><pattern id="mark-hatch-001" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1" /></pattern><pattern id="mark-hatch-001-active" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1" data-slot="active" /></pattern></defs><g data-slot="stage">${letters}</g></svg>`;
 }
 
-/** OpenCode's wordmark data module with our shapes and word in place of its own. */
+// Exact edits to OpenCode's drag code, each [name, from, to]. Each must match once or already be applied.
+const EE = 'var EEW=o.map(e=>e.char===`l`?12:30),EEX=v=>{let x=0;return v.map((e,s)=>{let p=x;x+=EEW[e]+(s===4?12:0);return p})},EEH=EEX(o.map((e,t)=>t));';
+const EDITS = [
+  // The cells: our widths and word gap (slotX above, inlined).
+  ['cells', 'function g(t,n){let r=t.querySelector(', `/*ee:cells*/${EE}function g(t,n){let r=t.querySelector(`],
+  // Each letter's offset from its home x, for the stylesheet (--ee-dx, in units).
+  ['offset', 'e.style.setProperty(`--i`,String(r)),', 'e.style.setProperty(`--i`,String(r)),e.style.setProperty(`--ee-dx`,String(EEX(v)[r]-EEH[t])),'],
+  // The dragged letter follows the pointer from its own cell.
+  ['drag', 'let e=O(M.slot),', 'let e={x:EEX(M.before)[M.slot],y:0},'],
+  ['home', '${t-M.letter*30}px', '${t-EEH[M.letter]}px'],
+  // Its new slot: how many other letters' centres lie left of its centre.
+  ['drop', 'let r=E()?o.length/c:1,a=o.length/r,s=w(M.letter),u=(e,t,n,r)=>{let i=Math.floor((e-n/2-m)/n)+1,a=Math.ceil((e+n/2+m)/n)-1;return Math.max(0,Math.min(r-1,i>t?i:a<t?a:t))},d=u(n,Math.floor(s/a),l,r),f=u(t,s%a,30,a),p=d*a+f;',
+    'let s=w(M.letter),X=EEX(v),cc=t+EEW[M.letter]/2,p=v.filter(e=>e!==M.letter&&X[w(e)]+EEW[e]/2<cc).length;'],
+  // One line on phones too: OpenCode's 4-per-row phone grid is off.
+  ['one-line', 'u=`(max-width: 40rem)`', 'u=`(max-width: 0px)`/*ee:one-line*/'],
+];
+
+/** OpenCode's wordmark data module with our shapes, word and cells in place of its own. */
 export function patchModule(js) {
   const list = `var t=${JSON.stringify(faceData()).replace(/"(kind|d)":/g, '$1:').replace(/"/g, '`')};function n(`;
-  const out = js.replace(/var t=\[\{kind:[\s\S]*?\}\];function n\(/, list).replace(/\[\.\.\.`(?:opencode|eagleeye)`\]/, `[...\`${WORD}\`]`);
+  let out = js.replace(/var t=\[\{kind:[\s\S]*?\}\];function n\(/, list).replace(/\[\.\.\.`(?:opencode|eagleeye)`\]/, `[...\`${WORD}\`]`);
   if (!out.includes(`[...\`${WORD}\`]`) || !out.includes(list)) throw new Error('face: wordmark data module did not match');
+  for (const [name, from, to] of EDITS) {
+    if (out.includes(to)) continue;
+    if (out.split(from).length !== 2) throw new Error(`face: wordmark edit "${name}" did not match once`);
+    out = out.replace(from, () => to);
+  }
   return out;
 }

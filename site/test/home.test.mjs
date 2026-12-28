@@ -161,3 +161,16 @@ test('footer wordmark spells eagle eye', () => {
   assert.match(mod, /\[\.\.\.`eagleeye`\]/);
   assert.doesNotMatch(mod, /`opencode`/);
 });
+
+test('footer letters sit in the approved picture\'s cells (fix 1)', () => {
+  // refs/full.js: 30 units per letter, 12 for the l, and 12 more between "eagle" and "eye".
+  const face = one('[data-component=wordmark] svg[data-slot=face]');
+  const left = (d) => Math.min(...[...d.matchAll(/[MH](-?[\d.]+)/g)].map((m) => +m[1]));
+  const x = q('[data-slot=letter]', face).map((g) => left(one('[data-slot=fill]', g).getAttribute('d')));
+  assert.deepEqual(x, [0, 30, 60, 90, 102, 144, 174, 204], 'each letter\'s left edge, in units');
+  const dir = path.join(site, 'vendor/opencode/_build/assets');
+  const mod = fs.readdirSync(dir).filter((f) => /^wordmark-.*\.js$/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).find((js) => /var t=\[\{kind:/.test(js));
+  assert.match(mod, /\/\*ee:cells\*\//, 'the drag code knows our cells');
+  assert.match(mod, /--ee-dx/, 'each letter carries its offset');
+  assert.match(mod, /\/\*ee:one-line\*\//, 'one line on phones');
+});

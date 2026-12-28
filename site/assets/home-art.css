@@ -15,6 +15,11 @@
   [data-slot="media"] [data-ours] {
     translate: 0 -38px;
   }
+
+  /* The Desktop card's "your-network / Local" line would sit behind the card's title there. */
+  [data-ours] .ee-wide {
+    display: none;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
