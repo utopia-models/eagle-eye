@@ -7,7 +7,8 @@
 #   OWNER_EMAIL=you@x.com   skip the question (needed when there is no terminal): curl -fsSL eagleeye.sh/install | OWNER_EMAIL=you@x.com sh
 #   EAGLE_EYE_NO_START=1    set up .env only
 #   EAGLE_EYE_ENV=path      use this .env (an older install's self-host/.env) instead of writing a new one: how you update
-#   Update: mv eagle-eye eagle-eye.old && curl -fsSL eagleeye.sh/install | EAGLE_EYE_ENV=eagle-eye.old/self-host/.env sh
+#   Update (a new backup name each time, so the newest .env is the one reused):
+#     b=eagle-eye.old-$(date +%Y%m%d-%H%M%S) && mv eagle-eye "$b" && curl -fsSL eagleeye.sh/install | EAGLE_EYE_ENV="$b/self-host/.env" sh
 # Licensed under the Apache License 2.0. Source: https://github.com/utopia-models/eagle-eye
 set -eu
 
@@ -42,7 +43,8 @@ main() {
     cp -R "$tmp/src/." "$dir/"
   else
     say "Using the existing ${dir} as it is (not updated; your .env is kept)."
-    say "To update: mv ${dir} ${dir}.old && curl -fsSL eagleeye.sh/install | EAGLE_EYE_ENV=${dir}.old/self-host/.env sh"
+    b="${dir}.old-$(date +%Y%m%d-%H%M%S)"
+    say "To update: mv ${dir} ${b} && curl -fsSL eagleeye.sh/install | ${EAGLE_EYE_DIR:+EAGLE_EYE_DIR=${dir} }EAGLE_EYE_ENV=${b}/self-host/.env sh"
   fi
 
   if [ -n "${EAGLE_EYE_ENV:-}" ] && [ ! -f "$dir/self-host/.env" ]; then
@@ -76,10 +78,10 @@ main() {
   [ -n "${EAGLE_EYE_NO_START:-}" ] && { say "Ready. Start it: cd ${dir}/self-host && docker compose up -d"; exit 0; }
 
   port="$(grep '^EAGLE_PORT=' .env | cut -d= -f2-)"; port="${port:-8798}"
-  move_port="pick another port: docker compose down -v (deletes this install's data, none yet on a first install), then EAGLE_PORT=9000 ./init.sh you@example.com --force, then run this again"
+  move_port="pick another port: cd $(pwd), set EAGLE_PORT=9000 and EAGLE_URL=http://localhost:9000 in .env (keeps your data and sign-in), then run this again"
   # the port must be free before the first start, unless it is this install's own server already listening there
   if [ -z "$(docker compose ps -q eagle 2>/dev/null)" ] && command -v curl >/dev/null 2>&1; then
-    rc=0; curl -s -o /dev/null --max-time 3 "http://127.0.0.1:${port}/" || rc=$?
+    rc=0; curl -s --noproxy '*' -o /dev/null --max-time 3 "http://127.0.0.1:${port}/" || rc=$?
     [ "$rc" -eq 7 ] || die "port ${port} is taken by another program on this machine; ${move_port}"
   fi
   say "Starting (first start builds the image: about a minute)"
