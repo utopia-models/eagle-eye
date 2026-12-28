@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'; import fs from 'node:fs'; import test f
 
 const KIT_MAP = process.env.KIT_MAP || '/home/architect/work/ee-research/resource-kit/map.yaml';
 const read = (f) => JSON.parse(fs.readFileSync(new URL(`../build/${f}`, import.meta.url), 'utf8'));
-const CLAIMS = ['no-lead-cap', 'free-self-host', 'zero-dollar', 'one-line-install', 'api-card', 'star-button', 'android', 'pro-price'];
+const CLAIMS = ['no-lead-cap', 'free-self-host', 'zero-dollar', 'one-line-install', 'api-card', 'star-button', 'android', 'pro-price',
+  'multi-agent', 'connected-inbox', 'agents-own-key', 'follow-ups', 'pause-and-cap', 'stop-on-reply', 'playbooks-markdown', 'adapters', 'no-account-needed'];
 
 // Counted here line by line, on its own: every id in the entries list, minus the ids of entries marked rejected.
 function kitCount() {
@@ -20,9 +21,14 @@ function kitCount() {
   return [...keep].filter((k) => !drop.has(k)).length;
 }
 
-test('facts.json: kit matches map.yaml, commits and date are set', () => {
+test('facts.json: kit matches map.yaml', (t) => {
+  if (!fs.existsSync(KIT_MAP)) return t.skip(`no resource kit at ${KIT_MAP}; set KIT_MAP`);
+  assert.equal(read('facts.json').kit, kitCount());
+});
+
+test('facts.json: kit, commits and date are set', () => {
   const f = read('facts.json');
-  assert.equal(f.kit, kitCount());
+  assert.ok(Number.isInteger(f.kit) && f.kit > 0);
   assert.ok(Number.isInteger(f.commits) && f.commits > 0);
   assert.ok(!Number.isNaN(Date.parse(f.checkedAt)));
 });
@@ -32,5 +38,6 @@ test('claims.json: every claim has a verdict and how it was checked', () => {
   assert.deepEqual(Object.keys(c).sort(), [...CLAIMS].sort());
   for (const k of CLAIMS) { assert.equal(typeof c[k].ok, 'boolean', k); assert.ok(typeof c[k].how === 'string' && c[k].how.trim(), k); }
   assert.match(c['pro-price'].how, /\/pricing/);
+  assert.equal(c['one-line-install'].ok, false);   // the command installs a demo viewer, not the product
   assert.equal(c.android.ok, false);   // flips when the APK is installed on a clean emulator (R18)
 });
