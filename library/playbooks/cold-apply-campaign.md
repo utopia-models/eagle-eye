@@ -2,7 +2,7 @@
 id: playbook.cold-apply-campaign
 title: Cold apply and cold outreach campaign - volume with a gate in front of every send
 kind: playbook
-version: 1.0.0
+version: 1.1.0
 tags: [cold-email, outbound, applications, campaign, deliverability]
 diataxis: how-to
 inputs: [target_list, offer]
@@ -24,7 +24,9 @@ license: Apache-2.0
 ## 3. Mechanics (research/cold-email-mechanics.md)
 - Plain text, no tracking pixel, one new angle per day per campaign, business hours in the target's time zone, 3-4 follow-ups.
 - Touch 1: about 60 words, line 1 quotes their post, one question, no link from a fresh domain. Touch 2 carries the one link (their page). Touch 3 a one-line bump. Touch 4 closes the loop.
-- Warm new domains before volume; cap sends per inbox per day to the provider's safe range; stop a domain on a spike in bounces.
+- No warm-up service, and no domain bought to look like yours: Spamhaus says a domain that uses such a service will be listed ([sender guidelines](https://www.spamhaus.org/sender-guidelines/)), and Validity lists one after a single proven warm-up message ([policy](https://lookup.validity.tools/listing-policy)). Start with a few real mails a day and add slowly.
+- 10 to 15 new people per inbox a day; pause the inbox at 2% bounces and the domain at the first complaint. This pace is our reading: vendors stop at 25 to 30 a day with follow-ups.
+- What gets an answer, each rule with an example and its evidence: the resource kit's shelves [Automatic campaigns](https://github.com/utopia-models/resource-kit/blob/main/groups/campaigns.md) and [Hermes by hand](https://github.com/utopia-models/resource-kit/blob/main/groups/hermes.md).
 - Check each draft with copy-rules/outbound-email.yaml.
 
 ## 4. Volume vs personalization
