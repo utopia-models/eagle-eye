@@ -75,6 +75,7 @@ test('soon tags', () => {
   const tl = q('[data-section=tools] li');
   assert.deepEqual(tl.map((li) => squash(li.textContent).replace(/ ?soon$/, '')), [...tools, ...soonTools]);
   assert.deepEqual(tl.map(soon), [...tools.map(() => false), ...soonTools.map(() => true)]);
+  assert.equal(tl.filter((li) => !soon(li)).length, facts.tools);
   const failing = Object.entries(claims).filter(([, c]) => !c.ok).map(([k]) => k);
   for (const k of failing) {
     const els = q(`[data-claim~="${k}"]`);
@@ -119,10 +120,10 @@ test('links', () => {
 test('open source numbers', () => {
   const os = one('[data-section=openSource]');
   assert.equal(squash(one('[data-slot=lead]', os).textContent),
-    `With over ${floor10(facts.kit)} playbook sources and over ${floor10(facts.commits)} commits, Eagle Eye is built in the open so anyone can network without the manual work.`);
-  assert.deepEqual(q('[data-component=slot-stat]', os).map((e) => e.getAttribute('aria-label')), [String(facts.kit), '$0', String(facts.commits)]);
-  assert.deepEqual(q('[data-component=slot-stat]', os).map((e) => squash(e.textContent).replace(/ /g, '')), [String(facts.kit), '$0', String(facts.commits)]);
-  assert.deepEqual(q('dt', os).map((e) => e.textContent.trim()), ['Playbook sources', 'To self-host', 'Commits']);
+    `With over ${floor10(facts.kit)} playbook sources and ${facts.tools} tools that connect today, Eagle Eye is built in the open so anyone can network without the manual work.`);
+  assert.deepEqual(q('[data-component=slot-stat]', os).map((e) => e.getAttribute('aria-label')), [String(facts.kit), '$0', String(facts.tools)]);
+  assert.deepEqual(q('[data-component=slot-stat]', os).map((e) => squash(e.textContent).replace(/ /g, '')), [String(facts.kit), '$0', String(facts.tools)]);
+  assert.deepEqual(q('dt', os).map((e) => e.textContent.trim()), ['Playbook sources', 'To self-host', 'Tools that connect']);
   const lic = squash(one('[data-slot=licence]', os).textContent.replace(/\(opens in a new tab\)/g, ''));
   assert.equal(lic.replace(/ \./g, '.'), 'Apache-2.0 licensed. Built in the open by Utopia Models.');
   assert.equal(q('img', os).length, 0);

@@ -35,11 +35,11 @@ export const T = [
   ['High-quality inference for frontier and open-weight models, low-cost subscriptions with generous limits, and the tools your team needs to manage spend and collaborate effectively.', 'One home for your leads and accounts, a low-cost subscription with no lead cap, and the tools your team needs to follow up and collaborate effectively.'],
   ['Press', 'Resource kit'], ['Models', 'Playbooks'], ['Enterprise', 'Full Service'],
 ];
-export const tools = ['Gmail', 'Calendar', 'Contacts', 'LinkedIn', 'Upwork', 'Claude Code', 'CSV', 'JSON'];
+export const tools = ['Gmail', 'Contacts', 'LinkedIn', 'Upwork', 'Claude Code', 'CSV', 'JSON'];
 
 // R9: planned today, shown with the "soon" tag.
 export const soonModels = ['google', 'xai', 'deepseek', 'mistral', 'moonshotai', 'meta'];
-export const soonTools = ['Slack', 'Notion', 'Linear', 'GitHub'];
+export const soonTools = ['Calendar', 'Slack', 'Notion', 'Linear', 'GitHub'];
 
 // R9: the "Works with" strip.
 export const worksWith = ['Anthropic', 'OpenAI', 'Google', 'LinkedIn'];

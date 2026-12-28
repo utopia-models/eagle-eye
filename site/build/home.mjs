@@ -219,15 +219,17 @@ const tUl = one('ul[data-component=tools]', tg);
 tUl.setAttribute('aria-label', `Services ${NAME} connects to`);
 const tl = q(':scope > li', tUl);
 const byName = Object.fromEntries(tl.map((li) => [one('[data-slot=name]', li).textContent.trim(), li]));
-const planned = soonTools.map((n) => { const e = byName[n].cloneNode(true); e.insertAdjacentHTML('beforeend', SOON); return e; });
-tl.forEach((li, i) => { one('[data-slot=mark]', li).innerHTML = `<span data-ee="tool">${tools[i]}</span>`; });
+const named = (li, name) => { one('[data-slot=mark]', li).innerHTML = `<span data-ee="tool">${name}</span>`; return li; };
+// A planned connector keeps OpenCode's wordmark where its page has one; Calendar has none, so it is drawn as our tools are.
+const planned = soonTools.map((n) => { const e = byName[n] ? byName[n].cloneNode(true) : named(tl[0].cloneNode(true), n); e.insertAdjacentHTML('beforeend', SOON); return e; });
+tl.forEach((li, i) => { if (i < tools.length) named(li, tools[i]); else li.remove(); });
 planned.forEach((e) => tUl.append(e));
 
-// ---- Open source (R11): the kit and commit numbers read at build time, our licence, no faces.
+// ---- Open source (R11): the kit and tool numbers from facts.json, our licence, no faces.
 const os = one('[data-section=openSource]');
-one('[data-slot=lead]', os).innerHTML = `With over <strong>${floor10(facts.kit)}</strong> playbook sources and over <strong>${floor10(facts.commits)}</strong> commits, Eagle Eye is built in the open so anyone can network without the manual work.`;
+one('[data-slot=lead]', os).innerHTML = `With over <strong>${floor10(facts.kit)}</strong> playbook sources and <strong>${facts.tools}</strong> tools that connect today, Eagle Eye is built in the open so anyone can network without the manual work.`;
 const reels = (v) => [...String(v)].map((ch) => (/\d/.test(ch) ? `<span data-slot="reel"><span data-slot="strip"><span>${ch}</span></span></span>` : `<span>${ch}</span>`)).join('');
-const stats = [[facts.kit, 'Playbook sources', ''], ['$0', 'To self-host', 'zero-dollar'], [facts.commits, 'Commits', '']];
+const stats = [[facts.kit, 'Playbook sources', ''], ['$0', 'To self-host', 'zero-dollar'], [facts.tools, 'Tools that connect', '']];
 q('dl[data-component=stats] > div', os).forEach((d, i) => {
   const [v, l, c] = stats[i];
   one('dt', d).textContent = l;

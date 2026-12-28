@@ -1,6 +1,7 @@
 // The numbers the homepage states and the check of each plain claim (fleet#19270, R10/R11). No network, no live host.
 //   node --test site/test/facts.test.mjs      KIT_MAP=<resource-kit>/map.yaml to read another clone
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import test from 'node:test';
+import { tools, soonTools } from '../build/strings.mjs';
 
 const KIT_MAP = process.env.KIT_MAP || '/home/architect/work/ee-research/resource-kit/map.yaml';
 const read = (f) => JSON.parse(fs.readFileSync(new URL(`../build/${f}`, import.meta.url), 'utf8'));
@@ -26,10 +27,39 @@ test('facts.json: kit matches map.yaml', (t) => {
   assert.equal(read('facts.json').kit, kitCount());
 });
 
-test('facts.json: kit, commits and date are set', () => {
+// The file that shows each connection, and what in it does the connecting. Written out here on its own, not read from facts.mjs.
+const CODE = {
+  Gmail: ['eagle/server/src/google_connect.ts', 'gmail.googleapis.com/gmail/v1/users/me/messages/send'],
+  Contacts: ['eagle/server/src/connect.ts', 'parseGoogleCsv(google)'],
+  LinkedIn: ['eagle/server/src/connect.ts', 'importLinkedin(tx'],
+  Upwork: ['eagle/server/src/product_extra.ts', '"/api/inbound/upwork-alert"'],
+  'Claude Code': ['eagle/server/src/keys-cli.ts', 'mintKey('],
+  CSV: ['eagle/server/src/leads_import.ts', 'parseCsv(t)'],
+  JSON: ['eagle/server/src/leads_import.ts', 'JSON.parse(t)'],
+};
+
+test('facts.json: tools is the number of tools with code that connects them', () => {
+  const f = read('facts.json');
+  for (const [name, [file, needle]] of Object.entries(CODE)) {
+    assert.ok(fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').includes(needle), `${name}: ${needle} is gone from ${file}`);
+  }
+  assert.equal(f.tools, Object.keys(CODE).length);
+  assert.deepEqual(f.toolNames, Object.keys(CODE));
+  assert.deepEqual(f.toolsFrom, Object.fromEntries(Object.entries(CODE).map(([k, [file]]) => [k, file])));
+  assert.deepEqual(f.toolNames, tools);   // every plain-tagged tool on the homepage is counted
+  assert.equal('commits' in f, false);
+});
+
+test('Calendar is not counted: only the OAuth scope asks for it, no code calls the Calendar API', () => {
+  const dir = new URL('../../eagle/server/src/', import.meta.url);
+  const calls = fs.readdirSync(dir).filter((n) => /googleapis\.com\/calendar|calendar\/v3/.test(fs.readFileSync(new URL(n, dir), 'utf8')));
+  assert.deepEqual(calls, []);
+  assert.ok(soonTools.includes('Calendar'));
+});
+
+test('facts.json: kit and date are set', () => {
   const f = read('facts.json');
   assert.ok(Number.isInteger(f.kit) && f.kit > 0);
-  assert.ok(Number.isInteger(f.commits) && f.commits > 0);
   assert.ok(!Number.isNaN(Date.parse(f.checkedAt)));
 });
 

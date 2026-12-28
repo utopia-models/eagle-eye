@@ -1,5 +1,23 @@
 {
   "kit": 594,
-  "commits": 112,
-  "checkedAt": "2026-12-28T11:46:55.216Z"
+  "tools": 7,
+  "toolNames": [
+    "Gmail",
+    "Contacts",
+    "LinkedIn",
+    "Upwork",
+    "Claude Code",
+    "CSV",
+    "JSON"
+  ],
+  "toolsFrom": {
+    "Gmail": "eagle/server/src/google_connect.ts",
+    "Contacts": "eagle/server/src/connect.ts",
+    "LinkedIn": "eagle/server/src/connect.ts",
+    "Upwork": "eagle/server/src/product_extra.ts",
+    "Claude Code": "eagle/server/src/keys-cli.ts",
+    "CSV": "eagle/server/src/leads_import.ts",
+    "JSON": "eagle/server/src/leads_import.ts"
+  },
+  "checkedAt": "2026-12-28T16:51:05.813Z"
 }
